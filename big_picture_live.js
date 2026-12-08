@@ -37,7 +37,142 @@
     return Math.round(18 + ((v + 3) / 6) * 82) + '%';
   }
 
+  /* ---------------- F&O index direction (2026-12-08) ----------------
+     Renders `data.fno_direction` (unified_intel/fno_public.py) into #fno-index-direction. The
+     section stays hidden when the payload is null; the chart is skipped (tables still render) when
+     the self-hosted library failed to load. Colours come from the page's CSS variables, never
+     literals, so the section follows the site palette. */
+  var FNO_SCOPE = { ALL_NSE_6: 'All NSE indices' };
+  function cssVar(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    return (v && v.trim()) || fallback;
+  }
+  function sgn(v) {
+    if (!isNum(v)) { return '—'; }      /* Number(null) is 0: test before converting */
+    v = Number(v);
+    var s = Math.abs(v) >= 100 ? Math.round(Math.abs(v)).toLocaleString('en-IN')
+                                : (Math.round(Math.abs(v) * 10) / 10).toLocaleString('en-IN');
+    return (v > 0 ? '+' : v < 0 ? MINUS : '') + s;
+  }
+  function isNum(v) { return v !== null && v !== undefined && v !== '' && isFinite(Number(v)); }
+  /* goodWhenNegative: on call tables covering (negative) is the supportive reading. */
+  function toneClass(v, goodWhenNegative) {
+    if (!isNum(v) || Number(v) === 0) { return ''; }
+    var good = goodWhenNegative ? Number(v) < 0 : Number(v) > 0;
+    return good ? 'up' : 'down';
+  }
+  function pivotTable(id, piv, goodWhenNegative) {
+    var t = document.getElementById(id);
+    if (!t) { return; }
+    var bins = (piv && piv.bins) || [], rows = (piv && piv.rows) || [];
+    t.querySelector('thead').innerHTML = '<tr><th>Expiry</th>' + bins.map(function (b) {
+      return '<th>DTE ' + esc(b) + '</th>'; }).join('') + '</tr>';
+    t.querySelector('tbody').innerHTML = rows.length ? rows.map(function (r) {
+      return '<tr><td>' + esc(r.ym) + '</td>' + bins.map(function (b) {
+        var v = (r.cells || {})[String(b)];
+        if (!isNum(v)) { return '<td class="nil">—</td>'; }
+        var tone = toneClass(v, goodWhenNegative);
+        return '<td class="' + (tone === 'up' ? 'pos' : tone === 'down' ? 'neg' : '') + '">' + sgn(v) + '</td>';
+      }).join('') + '</tr>';
+    }).join('') : '<tr><td colspan="' + (bins.length + 1) + '" class="nil">No data</td></tr>';
+  }
+  var fnoChart = null;
+  function fnoChartRender(nc) {
+    var el = document.getElementById('fno-chart');
+    var L = window.LightweightCharts;
+    if (!el || !nc || !(nc.dates || []).length || !L) {
+      if (el) { el.hidden = true; }
+      return;
+    }
+    if (fnoChart) { fnoChart.remove(); fnoChart = null; }
+    var line = cssVar('--line', 'rgba(15,23,42,.08)'), mut = cssVar('--mut', '#475569');
+    var good = cssVar('--good', '#059669'), hl = cssVar('--hl', '#2563eb');
+    fnoChart = L.createChart(el, {
+      autoSize: true,
+      layout: { background: { type: 'solid', color: 'transparent' }, textColor: mut,
+                fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+      grid: { vertLines: { color: line }, horzLines: { color: line } },
+      rightPriceScale: { visible: true, borderColor: line },
+      leftPriceScale: { visible: true, borderColor: line },
+      timeScale: { borderColor: line },
+      crosshair: { mode: 0 }
+    });
+    var net = nc.dates.map(function (_, i) {
+      var pe = (nc.cum_pe || [])[i], ce = (nc.cum_ce || [])[i];
+      return (isNum(pe) && isNum(ce)) ? Math.round((pe - ce) * 10) / 10 : null;
+    });
+    function series(vals) {
+      var out = [];
+      nc.dates.forEach(function (d, i) { if (isNum(vals[i])) { out.push({ time: d, value: Number(vals[i]) }); } });
+      return out;
+    }
+    var sSpot = fnoChart.addLineSeries({ color: good, lineWidth: 2, priceScaleId: 'right',
+                                         priceLineVisible: false, priceFormat: { type: 'price', precision: 0, minMove: 1 } });
+    var sNet = fnoChart.addLineSeries({ color: hl, lineWidth: 2, priceScaleId: 'left',
+                                        priceLineVisible: false, priceFormat: { type: 'price', precision: 0, minMove: 1 } });
+    sSpot.setData(series(nc.spot || []));
+    sNet.setData(series(net));
+    fnoChart.timeScale().fitContent();
+    var legend = document.getElementById('fno-legend'), base = legend ? legend.innerHTML : '';
+    fnoChart.subscribeCrosshairMove(function (p) {
+      if (!legend) { return; }
+      var i = p && p.time ? nc.dates.indexOf(p.time) : -1;
+      if (i < 0) { legend.innerHTML = base; return; }
+      legend.innerHTML = '<b>' + esc(shortDate(nc.dates[i])) + ' ' + esc(String(nc.dates[i]).slice(0, 4)) +
+        '</b> · <span class="k-spot">NIFTY spot ' + (isNum(nc.spot[i]) ? Number(nc.spot[i]).toLocaleString('en-IN') : '—') +
+        '</span> · <span class="k-flow">Net flow PE−CE ' + sgn(net[i]) + '</span>';
+    });
+  }
+  function renderFno(fno) {
+    var sec = document.getElementById('fno-index-direction');
+    if (!sec) { return; }
+    var s = fno && fno.index_summary;
+    if (!s || !fno.index_pivots) { sec.hidden = true; return; }
+    sec.hidden = false;
+    function set(id, html) { var e = document.getElementById(id); if (e) { e.innerHTML = html; } }
+    set('fno-asof', 'as of ' + esc(shortDate(s.as_of)) + ' ' + esc(String(s.as_of || '').slice(0, 4)));
+    var bias = document.getElementById('fno-bias');
+    if (bias) {
+      var st = toneClass(s.nifty_cum_ce, true), sk = toneClass(s.stocks_cum_opt, false);
+      bias.className = 'badge ' + (st === 'up' && sk !== 'down' ? 'good' : st === 'down' && sk === 'down' ? 'bad' : 'warn');
+      bias.textContent = s.bias || '—';
+    }
+    set('fno-fii-net', sgn(s.fii_net_contracts) + ' contracts');
+    set('fno-fii-judg', esc(s.fii_judgement || '—') + (isNum(s.fii_oi_pct) ? ' · ' + esc(s.fii_oi_pct) + '% of index OI' : ''));
+    function kpi(id, v, goodWhenNegative) {
+      var e = document.getElementById(id);
+      if (!e) { return; }
+      e.textContent = sgn(v);
+      e.className = 'kpi-value ' + toneClass(v, goodWhenNegative);
+    }
+    kpi('fno-k-ce', s.nifty_cum_ce, true);
+    kpi('fno-k-pe', s.nifty_cum_pe, false);
+    kpi('fno-k-stk', s.stocks_cum_opt, false);
+    set('fno-k-nse', '<span class="' + toneClass(s.nse6_cum_ce, true) + '">' + sgn(s.nse6_cum_ce) +
+      '</span> <span class="sep">/</span> <span class="' + toneClass(s.nse6_cum_pe, false) + '">' + sgn(s.nse6_cum_pe) + '</span>');
+    var sel = document.getElementById('idx-pivot-select');
+    var keys = Object.keys(fno.index_pivots).filter(function (k) {
+      return ((fno.index_pivots[k] || {}).rows || []).length; });
+    if (sel) {
+      sel.innerHTML = keys.map(function (k) {
+        return '<option value="' + esc(k) + '">' + esc(FNO_SCOPE[k] || k) + '</option>'; }).join('');
+      var draw = function () {
+        var k = sel.value;
+        pivotTable('fno-t-ce', fno.index_pivots[k], true);
+        pivotTable('fno-t-pe', (fno.index_pe_pivots || {})[k], false);
+        set('fno-pe-scope', esc(FNO_SCOPE[k] || k));
+      };
+      sel.onchange = draw;
+      draw();
+    }
+    pivotTable('fno-t-stk', fno.stocks_cumsum_pivot, false);
+    fnoChartRender(fno.nifty_cumsum_chart);
+  }
+
   function update(data) {
+    try { renderFno(data.fno_direction); } catch (e) {
+      var s = document.getElementById('fno-index-direction'); if (s) { s.hidden = true; }
+    }
     var regime = data.regime || {}, breadth = regime.breadth || {};
     // The page-head `.asof` block ("Data as of <date> / Live Unified Intel snapshot") was REMOVED
     // 2026-09-01 on the owner's instruction. Its <p class="asof"> went from big_picture.html in the
