@@ -442,6 +442,22 @@ html{scroll-behavior:smooth}body>.wrap.wide{width:min(calc(100% - 40px),1440px);
    a note added later is hidden too. A notice that changes what the reader sees (a truncated list,
    an empty table) uses `.muted` instead and stays visible. */
 .method-note{display:none}
+/* The TradingView price chart (company_store_prototype.js window.__LWC_PRICE__, every screen + the company page,
+   2026-12-08). LWC v4 lays its panes out as a
+   <table>, so the page's table/th/td rules are reset inside the box (the trap /screens/fno/ hit, `.fno-chart td`). */
+.lwc-price{height:340px;min-width:0}
+.lwc-price table{width:auto;border-collapse:separate;font-size:inherit}
+.lwc-price td,.lwc-price th{padding:0;border:0;min-width:0;white-space:normal;text-align:initial;overflow-wrap:normal}
+.lwc-attr{margin-top:4px;font-size:var(--fs-xs,11px);color:var(--muted,#64748b);text-align:right}
+.lwc-attr a{color:inherit}
+/* The fallback chart card sits outside #tab-momentum2, which scopes the stage chart's own rules
+   (momentum_2_dashboard _CSS): the same look, restated for `.lwc-fallback`. */
+.lwc-fallback{background:var(--card);border:1px solid var(--g100);border-radius:var(--r-md,8px);padding:14px 16px;color:var(--txt);margin:12px 0}
+.lwc-fallback .m2chartbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.lwc-fallback .m2tf button{background:var(--g100);color:var(--g700);border:1px solid var(--g100);border-radius:var(--r-md,8px);padding:3px 11px;margin-right:5px;cursor:pointer;font-size:var(--fs-sm,12.5px)}
+.lwc-fallback .m2tf button.active{background:var(--hl);color:#fff;border-color:var(--hl)}
+.lwc-fallback .m2hover{font-size:var(--fs-sm,12.5px);color:var(--txt);font-variant-numeric:tabular-nums}
+@media(max-width:700px){.lwc-price{height:280px}}
 
 
 /* BOTH ROWS STAY PUT (owner 2026-08-18: "both should stay at top ... currently when I scroll down
@@ -617,6 +633,8 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
   background:#1d4ed8;color:#fff;font-size:var(--fs-sm,12.5px);font-weight:600;text-decoration:none;white-space:nowrap}
 .screen-analyze:hover{background:#1e40af;border-color:#1e40af}
 .company-hero .title-row .screen-deepdive{align-self:center}
+/* `hideNav` screens (New Listing, 2026-12-08): one section, so no tab bar. */
+.screen-nonav #store-company nav.vertical-nav{display:none}
 /* New Listing table: symbol switches the stage view in place; the small pill opens the company page in a new tab. */
 .screen-top .nl-sym{display:inline-flex;align-items:center;gap:8px}
 .screen-top .nl-dd{padding:2px 9px;border-radius:999px;border:1px solid #1d4ed8;color:#1d4ed8;background:transparent;
@@ -735,6 +753,7 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
     if(v===null||v===undefined||v==='')return '&mdash;';
     if(PCT[k]){var n=num(v);return n===null?esc(v):'<span class="'+(n>0?'pos':n<0?'neg':'')+'">'+n.toFixed(1)+'%</span>';}
     if(NUM[k]){var m=num(v);return m===null?esc(v):esc(m.toLocaleString('en-IN',{maximumFractionDigits:2}));}
+    if(k==='lm')return esc(String(v).split('|').join(', '));   // every manager, primary first
     return esc(v);
   }
   function val(id){var e=document.getElementById(id);return e?e.value:'';}
@@ -767,7 +786,9 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
       if(state.board!=='ALL'&&String(r.bd||'')!==state.board)return false;
       if(q&&(String(r.sym||'')+' '+String(r.co||'')).toUpperCase().indexOf(q)<0)return false;
       if(al&&String(r.al||'')!==al)return false;
-      if(lm&&String(r.lm||'')!==lm)return false;
+      /* `lm` lists EVERY book-running lead manager, pipe-joined (2026-12-08, IPO_Listing/names.py) -- the
+         /ipo/ Track Record counts co-managers, so this filter asks the same per-entry question as Anchor. */
+      if(lm&&!hasPiped(r.lm,lm))return false;
       /* ONE ANCHOR PER OPTION (owner 2026-09-18: "it should be one anchor per option"). `anc` is
          every anchor house of one IPO joined by '|', so `!==` compared the selected HOUSE against
          a whole combination and matched only an IPO anchored by that house ALONE. Measured: 744
@@ -874,7 +895,7 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
     document.getElementById('f-al').value='Yes';
     // Anchor options are the INDIVIDUAL houses (and the owners behind them, which the filter also
     // matches per owner 2026-07-12 "search Kacholia -> his IPOs"), never an IPO's whole combination.
-    fill('f-lm',uniq('lm'));fill('f-anc',uniqPiped('anc','own'));
+    fill('f-lm',uniqPiped('lm'));fill('f-anc',uniqPiped('anc','own'));
     seg('f-exch','exch');seg('f-board','board');
     ['f-q','f-al','f-lm','f-anc','f-mc','f-avt','f-dd','f-rfl'].forEach(function(id){
       var e=document.getElementById(id);if(e)e.addEventListener(e.tagName==='INPUT'?'input':'change',apply);});
@@ -1114,6 +1135,11 @@ if(!window.M2D){window.M2D=(function(){
     if(all.length<2){box.innerHTML='<div class="m2empty">No NSE price history for this symbol.</div>';hov.textContent='';return;}
     let data=all;
     if(tf>0){const cut=yrAgo(all[all.length-1][0],tf); data=all.filter(p=>toDate(p[0])>=cut); if(data.length<2)data=all.slice(-2);}
+    /* A SCREEN MAY DRAW THIS WITH TRADINGVIEW LIGHTWEIGHT CHARTS (owner 2026-12-08, New Listing: "keep same features
+       … use tradingview lib … with volume bar in pane below"). `window.__LWC_PRICE__` is defined only by a screen
+       whose config asks for it (screens_pages, `lwcChart`) and returns false when the library is absent, so every
+       other page keeps this SVG. Same `data` (timeframe already applied), same hover line. */
+    if(window.__LWC_PRICE__&&window.__LWC_PRICE__(box,data,hov))return;
     const W=860,H=330,pL=58,pR=14,pT=12,pB=46,volH=62;
     const closes=data.map(p=>p[1]),vols=data.map(p=>p[2]);
     const cmin=Math.min(...closes),cmax=Math.max(...closes),vmax=Math.max(...vols,1),n=data.length;
@@ -1348,9 +1374,9 @@ function devCss(){
           setTf:function(n){tf=n;if(cur)chart(cur);}};
 })();}
 </script>
-<!--SCREEN-M2D-END--><script id="screen-boot">
+<!--SCREEN-M2D-END--><script src="../../vendor/lightweight-charts-4.2.1.js"></script><script id="screen-boot">
 (function(){'use strict';
-var SCREEN={"sections": ["stage"], "explorer": "new", "pinExplorer": true, "datadir": "../../data", "company": "../../company/", "deepDive": true};
+var SCREEN={"sections": ["stage"], "explorer": "new", "pinExplorer": true, "datadir": "../../data", "company": "../../company/", "deepDive": true, "hideNav": true};
 window.__SCREEN__=SCREEN;
 var app=document.getElementById('store-company');
 function sym(){var m=/[?&]sym=([^&#]+)/.exec(location.search||'');return m?decodeURIComponent(m[1]).trim().toUpperCase():'';}
@@ -1370,12 +1396,18 @@ function deepDive(selected){
   a.textContent='Deep dive ↗';
   row.appendChild(a);
 }
+/* ONE TAB IS NO TAB BAR (owner 2026-12-08, New Listing: "remove the tab Stage Analysis as its only one tab").
+   `hideNav` hides the renderer's vertical nav on this screen only; the section keeps its own heading. */
+if(SCREEN.hideNav)document.documentElement.classList.add('screen-nonav');
+/* The TradingView price chart (window.__LWC_PRICE__, the fallback card) lives in the SHARED renderer since 2026-12-08
+   (owner: "Use TradingView library on momentum tab on screens, company page, investing etc"); this boot only loads
+   the library (build_html). */
 function runRenderer(selected){
   // Appending a FRESH <script> element re-executes the renderer, which re-reads #store-payload and
   // repaints #store-company. The file is cached after the first load, so a switch costs no network
   // beyond the company JSON itself.
   var script=document.createElement('script');
-  script.src='../../screens_renderer.js?v=c3b7ff0ef6';
+  script.src='../../screens_renderer.js?v=66accce9be';
   script.onload=function(){deepDive(selected);};
   document.body.appendChild(script);
 }
