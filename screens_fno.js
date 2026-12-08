@@ -510,7 +510,6 @@
   function showStock(sym, scroll) {
     var my = ++DD.req;
     DD.sym = sym;
-    $('fno-dd-select').value = sym;
     if (history.replaceState) {
       history.replaceState(null, '', location.pathname + '?sym=' + encodeURIComponent(sym) + location.hash);
     }
@@ -532,11 +531,77 @@
   }
   function backToTop() { window.scrollTo({ top: 0, behavior: smooth() }); }
 
+  /* Stock search: a combobox that narrows the F&O list as you type (owner 2026-12-08). Symbols that
+     START with the query rank first, then those that contain it. Items carry data-pick, never
+     data-sym: the page-wide click handler would treat data-sym as a scanner row (select + scroll). */
+  function initPicker(syms, rowOf) {
+    var inp = $('fno-dd-q'), list = $('fno-dd-list'), hits = [], active = -1;
+    function close() { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); active = -1; }
+    function mark(sym, q) {
+      var i = q ? sym.indexOf(q) : -1;
+      return i < 0 ? esc(sym) : esc(sym.slice(0, i)) + '<mark>' + esc(sym.slice(i, i + q.length)) + '</mark>' + esc(sym.slice(i + q.length));
+    }
+    function paint() {
+      [].forEach.call(list.children, function (li, i) {
+        li.setAttribute('aria-selected', i === active ? 'true' : 'false');
+        if (i === active) { inp.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+      });
+    }
+    function open() {
+      var q = inp.value.trim().toUpperCase();
+      var starts = [], has = [];
+      syms.forEach(function (s) { var i = s.indexOf(q); if (!q || i === 0) { starts.push(s); } else if (i > 0) { has.push(s); } });
+      hits = starts.concat(has);   /* ~200 names: the whole list scrolls, no cap */
+      list.innerHTML = hits.length ? hits.map(function (s, i) {
+        var r = rowOf[s] || {};
+        return '<li role="option" id="fno-opt-' + i + '" data-pick="' + esc(s) + '"><span>' + mark(s, q) + '</span>' +
+          (r.oi_regime ? '<span class="fno-tag ' + (r.oi_regime === 'UPTREND OI' ? 'up' : 'down') + '">' + esc(r.oi_regime) + '</span>' : '') + '</li>';
+      }).join('') : '<li class="fno-pick-none" role="option" aria-disabled="true">No F&amp;O stock matches “' + esc(inp.value.trim()) + '”</li>';
+      active = hits.length && q ? 0 : -1;
+      list.hidden = false;
+      inp.setAttribute('aria-expanded', 'true');
+      paint();
+    }
+    function choose(sym) {
+      if (!sym) { return; }
+      inp.value = '';
+      close();
+      inp.blur();
+      showStock(sym, false);
+    }
+    inp.addEventListener('input', open);
+    inp.addEventListener('focus', open);
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (list.hidden) { open(); }
+        if (!hits.length) { return; }
+        active = e.key === 'ArrowDown' ? Math.min(active + 1, hits.length - 1) : Math.max(active - 1, 0);
+        paint();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        var q = inp.value.trim().toUpperCase();
+        choose(active >= 0 ? hits[active] : (syms.indexOf(q) >= 0 ? q : hits[0]));
+      } else if (e.key === 'Escape') {
+        inp.value = '';
+        close();
+      }
+    });
+    /* mousedown, not click: it lands before the input's blur closes the list */
+    list.addEventListener('mousedown', function (e) {
+      var li = e.target.closest('li[data-pick]');
+      e.preventDefault();
+      if (li) { choose(li.getAttribute('data-pick')); }
+    });
+    inp.addEventListener('blur', function () { setTimeout(close, 120); });
+  }
+
   function initDeepDive(rows) {
     var syms = rows.map(function (r) { return r.symbol; }).filter(Boolean).sort();
     if (!syms.length) { return; }
-    $('fno-dd-select').innerHTML = syms.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
-    $('fno-dd-select').addEventListener('change', function () { showStock(this.value, false); });
+    var rowOf = {};
+    rows.forEach(function (r) { rowOf[r.symbol] = r; });
+    initPicker(syms, rowOf);
     $('fno-back').addEventListener('click', backToTop);
     $('fno-float').addEventListener('click', backToTop);
     $('fno-mon-b').addEventListener('click', function (e) {
@@ -562,7 +627,6 @@
       /* no pick yet: the deep-dive opens on the scanner's top row (largest |net option flow|), no scroll */
       var first = rows[0].symbol, my = ++DD.req;
       DD.sym = first;
-      $('fno-dd-select').value = first;
       loadStock(first).then(function (d) { if (my === DD.req) { renderStock(d); } }).catch(function () { /* section stays hidden */ });
     }
   }
