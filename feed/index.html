@@ -486,6 +486,7 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .circ-tag.t-PREFERENTIAL{background:var(--bad-bg);color:var(--bad)}
 .circ-tag.t-CONVERSION{background:var(--chip-bg);color:var(--g700)}
 .circ-tag.t-AMALGAMATION{background:var(--info-bg);color:var(--info)}
+.circ-tag.t-DEMERGER,.circ-tag.t-MERGER{background:var(--good-bg);color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
 .circ-tag.t-RIGHT_LISTING{background:var(--chip-bg);color:var(--hl);
   box-shadow:inset 0 0 0 1px var(--hl)}
 .circ-src{font-size:var(--fs-xs);font-weight:700;letter-spacing:.05em;color:var(--mut)}
@@ -695,7 +696,11 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
     allotment is proposed or done.
     <br><b>Section 3 &mdash; what the dates mean.</b>
     <b>BUY BY</b> is the last day a purchase still settles in time to be on the register for a bonus,
-    split or rights record date &mdash; one trading day before it, since a trade settles the next day.
+    split, rights, demerger or merger record date &mdash; one trading day before it, since a trade settles the next day
+    (two when the record date falls on a market holiday).
+    <b>DEMERGER</b> / <b>MERGER</b> rows show what a holder on the record date receives, as the company states it;
+    <b>DEMERGER LISTING</b> is the day the new company's shares start trading. A record date stated only deep
+    inside an attached document may not appear here.
     <b>Opens</b> and <b>LAST DAY to trade</b> are the first and last days a rights entitlement trades;
     after the last day it lapses, so an entitlement appears twice when both dates are ahead.
     <b>UNLOCK</b> rows are IPO lock-in tranches coming free, as a share of total listed shares, dated the first day they can be sold.
@@ -1001,7 +1006,7 @@ if(!window.CIRC){window.CIRC=(function(){
   }
   return {esc:esc,fmt:fmt,dmy:dmy,mcapOk:mcapOk,mcapBox:mcapBox,circRows:circRows,listRows:listRows,
           ofsStrip:ofsStrip,listStrip:listStrip,reStrip:reStrip,comingRows:comingRows,chips:chips,
-          TYPES:["LISTING_NEW", "RELISTING", "LISTING_MORE", "PRICE_BAND", "TRADE_TO_TRADE", "SUSPENSION", "SUSPENSION_LIFTED", "DELISTING", "OFS", "INDEX"],CTYPES:["UNLOCK", "RIGHTS", "RE", "BONUS", "SPLIT", "DEMERGER", "QIP", "PREFERENTIAL", "CONVERSION", "AMALGAMATION"]};
+          TYPES:["LISTING_NEW", "RELISTING", "LISTING_MORE", "PRICE_BAND", "TRADE_TO_TRADE", "SUSPENSION", "SUSPENSION_LIFTED", "DELISTING", "OFS", "INDEX"],CTYPES:["UNLOCK", "RIGHTS", "RE", "BONUS", "SPLIT", "DEMERGER", "MERGER", "DEMERGER LISTING", "QIP", "PREFERENTIAL", "CONVERSION", "AMALGAMATION"]};
 })();}
 </script>
 <!--ANNC-LIB-END-->
