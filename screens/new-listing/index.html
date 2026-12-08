@@ -616,6 +616,13 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .screen-analyze{margin-left:auto;padding:5px 12px;border-radius:999px;border:1px solid #1d4ed8;
   background:#1d4ed8;color:#fff;font-size:var(--fs-sm,12.5px);font-weight:600;text-decoration:none;white-space:nowrap}
 .screen-analyze:hover{background:#1e40af;border-color:#1e40af}
+.company-hero .title-row .screen-deepdive{align-self:center}
+/* New Listing table: symbol switches the stage view in place; the small pill opens the company page in a new tab. */
+.screen-top .nl-sym{display:inline-flex;align-items:center;gap:8px}
+.screen-top .nl-dd{padding:2px 9px;border-radius:999px;border:1px solid #1d4ed8;color:#1d4ed8;background:transparent;
+  font-size:var(--fs-xs,11px);font-weight:600;text-decoration:none;white-space:nowrap;line-height:1.5}
+.screen-top .nl-dd:hover{background:#1d4ed8;color:#fff}
+.screen-top tr.nl-on td{background:rgba(37,99,235,.08)}
 .screen-top table{width:100%;border-collapse:collapse;font-size:var(--fs-sm,12.5px)}
 .screen-top th,.screen-top td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line,#e2e8f0);white-space:nowrap}
 .screen-top th{font-weight:700;font-size:var(--fs-base,14px);color:var(--txt,#172033);letter-spacing:.01em;background:var(--card,#fff);position:sticky;top:0;z-index:1;border-bottom:2px solid var(--line,#e2e8f0)}
@@ -694,9 +701,9 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
     <label>Lead manager<select id="f-lm"><option value="">All</option></select></label>
     <label>Anchor<select id="f-anc"><option value="">All</option></select></label>
     <label>Min mkt cap (&#8377;cr)<input id="f-mc" type="number" step="1" min="0"></label>
-    <label>Min avg val 10D (&#8377;cr)<input id="f-avt" type="number" step="0.1" min="0"></label>
+    <label>Min avg val 10D (&#8377;cr)<input id="f-avt" type="number" step="0.1" min="0" value="5"></label>
     <label>Min drawdown %<input id="f-dd" type="number" step="1"></label>
-    <label>Min ret-from-listing %<input id="f-rfl" type="number" step="1"></label>
+    <label>Min ret-from-listing %<input id="f-rfl" type="number" step="1" value="70"></label>
     <button class="toggle" id="f-heldlow" title="Never dipped more than 10% below the listing-day low price">Held above list low</button>
     <button class="toggle" id="f-ath15" title="Made its all-time high within the last 21 calendar days">ATH in 21 days</button>
     <button class="toggle" id="f-reset">Reset</button>
@@ -777,17 +784,68 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
       if(state.ath15&&!(num(r.dath)!==null&&num(r.dath)<=21))return false;
       return true;});
     document.getElementById('f-count').textContent=out.length+' of '+ROWS.length+' listings';
-    document.getElementById('screen-listings').innerHTML=out.length?out.slice(0,200).map(function(r){
-      return '<tr>'+SCOLS.map(function(c,i){
-        return '<td>'+(i===0?'<a href="?sym='+encodeURIComponent(r.sym)+'">'+esc(r.sym)+'</a>':cell(c[0],r))+'</td>';
+    /* NO 200-ROW CAP (2026-12-08): the explorer list mirrors this table, so the table shows every row it
+       counts -- otherwise the two disagree past row 200. */
+    document.getElementById('screen-listings').innerHTML=out.length?out.map(function(r){
+      var s=encodeURIComponent(r.sym);
+      return '<tr'+(r.sym===CUR?' class="nl-on"':'')+'>'+SCOLS.map(function(c,i){
+        return '<td>'+(i===0?'<span class="nl-sym"><a href="?sym='+s+'" data-nl="'+esc(r.sym)+'">'+esc(r.sym)+'</a>'+
+          '<a class="nl-dd" href="'+UP+'company/?sym='+s+'" target="_blank" rel="noopener" title="Open the full company page in a new tab">Deep dive &#8599;</a></span>'
+          :cell(c[0],r))+'</td>';
       }).join('')+'</tr>';}).join('')
       :'<tr><td colspan="'+SCOLS.length+'">No listings match these filters.</td></tr>';
-    // Any active filter narrows the stock list too; "no filter" restores it rather than leaving it stuck.
-    var any=state.exch!=='ALL'||state.board!=='ALL'||q||al||lm||anc||state.heldlow||state.ath15||
-            val('f-mc')||val('f-avt')||val('f-dd')||val('f-rfl');
+    /* THE EXPLORER LIST IS THIS TABLE (owner 2026-12-08: "the stocks in table below should match with company
+       explorer Stock list … both should have stock whenever filter applied"). Handed over as ROWS, not as an
+       allow-list: the explorer's own `new` set is the last 13 months and this table goes back to 2023, so an
+       allow-list showed only the overlap (53 rows -> 13). Set on window too, so a renderer that loads AFTER
+       this (first paint, every symbol switch) draws the same list. */
+    var mirror=out.map(function(r){
+      var m=[r.ld?'Listed '+r.ld:'',num(r.rfl)!==null?(num(r.rfl)>0?'+':'')+num(r.rfl).toFixed(0)+'% from listing':''];
+      return {symbol:r.sym,name:r.co||r.sym,meta:m.filter(Boolean).join(' · ')};});
+    window.__EXPLORER_ROWS__=mirror;
+    window.__EXPLORER_ALLOW__=null;
     if(typeof window.__EXPLORER_FILTER__==='function')
-      window.__EXPLORER_FILTER__(any?out.map(function(r){return r.sym;}):null);
+      window.__EXPLORER_FILTER__(out.map(function(r){return r.sym;}),mirror);
+    LAST=out;land();
   }
+  /* LAND ON THE TABLE, NOT ON THE EXPLORER'S OWN SET. The boot picks its landing company from the 13-month
+     `new` set before this table exists, so it can open a stock the filtered table does not hold. Once BOTH
+     have loaded (sequenced by the boot's 'screen:loaded' event -- never two loads racing), a landing company
+     outside the table is replaced by the table's first stock that has stage history. Once only, and never
+     over an explicit ?sym=. */
+  var LAST=null,MOM={},LANDED=false;
+  function land(){
+    if(LANDED||!LAST||!window.__SCREEN_CUR__||!window.__SCREEN_SELECT__)return;
+    LANDED=true;
+    if(/[?&]sym=/.test(location.search||''))return;
+    var cur=window.__SCREEN_CUR__,i;
+    for(i=0;i<LAST.length;i++)if(LAST[i].sym===cur)return;
+    var pick='';
+    for(i=0;i<LAST.length;i++)if(MOM[LAST[i].sym]){pick=LAST[i].sym;break;}
+    if(!pick&&LAST.length)pick=LAST[0].sym;
+    if(pick)window.__SCREEN_SELECT__(pick,true);
+  }
+  function mark(s){
+    CUR=s||'';
+    [].forEach.call(document.querySelectorAll('#screen-listings tr'),function(t){
+      var a=t.querySelector('a[data-nl]');t.classList.toggle('nl-on',!!a&&a.getAttribute('data-nl')===CUR);});
+  }
+  document.addEventListener('screen:loaded',function(e){mark(e.detail);land();});
+  /* A SYMBOL CLICK SWITCHES THE STAGE VIEW IN PLACE (owner 2026-12-08: "filter should stay until page is
+     refreshed"). The plain `?sym=` link was a full reload that reset every filter. Same in-place path as an
+     explorer click (window.__SCREEN_SELECT__); the href stays for middle-click / copy-link. */
+  var CUR='';
+  document.getElementById('screen-listings').addEventListener('click',function(ev){
+    var a=ev.target.closest&&ev.target.closest('a[data-nl]');
+    if(!a||!window.__SCREEN_SELECT__||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+    ev.preventDefault();
+    CUR=a.getAttribute('data-nl');
+    [].forEach.call(this.querySelectorAll('tr.nl-on'),function(t){t.classList.remove('nl-on');});
+    a.closest('tr').classList.add('nl-on');
+    window.__SCREEN_SELECT__(CUR);
+    var box=document.getElementById('store-company');
+    if(box)window.scrollTo({top:box.getBoundingClientRect().top+window.pageYOffset-70,behavior:'smooth'});
+  });
   function seg(id,key){
     var box=document.getElementById(id);if(!box)return;
     box.addEventListener('click',function(e){
@@ -799,8 +857,21 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
   function fill(id,vals){var sel=document.getElementById(id);
     vals.forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o);});}
   document.getElementById('nl-head').innerHTML=SCOLS.map(function(c){return '<th>'+esc(c[1])+'</th>';}).join('');
-  fetch(UP+'data/sme.json').then(function(r){return r.json();}).then(function(rows){
-    ROWS=rows||[];
+  /* ONLY LISTINGS WITH A COMPANY PAGE (2026-12-08). This page is stage analysis + Deep dive per row; a row
+     with no company page can be neither switched to nor opened, and the explorer cannot list it -- so it
+     would be the one place table and list disagree. Measured: every row the default filter passes has one. */
+  Promise.all([fetch(UP+'data/sme.json').then(function(r){return r.json();}),
+               fetch(UP+'data/index.json').then(function(r){return r.json();}).catch(function(){return null;})])
+  .then(function(got){
+    var rows=got[0]||[],ix=got[1]&&got[1].companies;
+    if(ix){var has={};ix.forEach(function(c){has[c.s]=1;if((c.sections||[]).indexOf('momentum')!==-1)MOM[c.s]=1;});
+      rows=rows.filter(function(r){return has[r.sym];});}
+    ROWS=rows;
+    // Defaults set HERE as well as in the markup: a browser reload can restore the last typed values, and a
+    // refresh must give the defaults back (owner 2026-12-08: filters "stay until page is refreshed").
+    ['f-q','f-lm','f-anc','f-mc','f-dd'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+    document.getElementById('f-avt').value='5';document.getElementById('f-rfl').value='70';
+    document.getElementById('f-al').value='Yes';
     // Anchor options are the INDIVIDUAL houses (and the owners behind them, which the filter also
     // matches per owner 2026-07-12 "search Kacholia -> his IPOs"), never an IPO's whole combination.
     fill('f-lm',uniq('lm'));fill('f-anc',uniqPiped('anc','own'));
@@ -812,7 +883,9 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
         var k=id==='f-heldlow'?'heldlow':'ath15';
         state[k]=!state[k];this.classList.toggle('on',state[k]);apply();});});
     document.getElementById('f-reset').addEventListener('click',function(){
-      ['f-q','f-lm','f-anc','f-mc','f-avt','f-dd','f-rfl'].forEach(function(id){document.getElementById(id).value='';});
+      ['f-q','f-lm','f-anc','f-mc','f-dd'].forEach(function(id){document.getElementById(id).value='';});
+      // Reset = the page's DEFAULTS (owner 2026-12-08: min avg val 10D 5, min ret-from-listing 70), as a refresh gives.
+      document.getElementById('f-avt').value='5';document.getElementById('f-rfl').value='70';
       document.getElementById('f-al').value='Yes';
       state={exch:'ALL',board:'ALL',heldlow:false,ath15:false};
       [].forEach.call(document.querySelectorAll('#f-exch button,#f-board button'),function(b){
@@ -1277,20 +1350,45 @@ function devCss(){
 </script>
 <!--SCREEN-M2D-END--><script id="screen-boot">
 (function(){'use strict';
-var SCREEN={"sections": ["stage"], "explorer": "new", "pinExplorer": true, "datadir": "../../data", "company": "../../company/"};
+var SCREEN={"sections": ["stage"], "explorer": "new", "pinExplorer": true, "datadir": "../../data", "company": "../../company/", "deepDive": true};
 window.__SCREEN__=SCREEN;
 var app=document.getElementById('store-company');
 function sym(){var m=/[?&]sym=([^&#]+)/.exec(location.search||'');return m?decodeURIComponent(m[1]).trim().toUpperCase():'';}
 function get(url,optional){return fetch(url).then(function(r){if(!r.ok){if(optional)return {};throw new Error('HTTP '+r.status);}return r.json();});}
 function merge(a,b){if(!b||typeof b!=='object')return a;Object.keys(b).forEach(function(k){if(a[k]&&b[k]&&typeof a[k]==='object'&&!Array.isArray(a[k])&&!Array.isArray(b[k]))merge(a[k],b[k]);else a[k]=b[k];});return a;}
 function fail(message){app.innerHTML='<div class="pending"><b>Screen unavailable</b><p>'+message+'</p></div>';}
-function runRenderer(){
+/* DEEP DIVE BUTTON (owner 2026-12-08, New Listing: "give button for Deep dive where we have stock name which
+   will land to company page in new tab"). Added after each render beside the hero name, because the shared
+   renderer draws that title-row for every page and only a screen with `deepDive` wants the button. */
+function deepDive(selected){
+  if(!SCREEN.deepDive)return;
+  var row=app.querySelector('.title-row');
+  if(!row||row.querySelector('.screen-deepdive'))return;
+  var a=document.createElement('a');
+  a.className='screen-analyze screen-deepdive';a.target='_blank';a.rel='noopener';
+  a.href='../../company/?sym='+encodeURIComponent(selected);
+  a.textContent='Deep dive ↗';
+  row.appendChild(a);
+}
+function runRenderer(selected){
   // Appending a FRESH <script> element re-executes the renderer, which re-reads #store-payload and
   // repaints #store-company. The file is cached after the first load, so a switch costs no network
   // beyond the company JSON itself.
   var script=document.createElement('script');
-  script.src='../../screens_renderer.js?v=7b6ebfc920';
+  script.src='../../screens_renderer.js?v=c3b7ff0ef6';
+  script.onload=function(){deepDive(selected);};
   document.body.appendChild(script);
+}
+/* STAGE-ONLY MEANS STAGE-ONLY (owner 2026-12-08: "On this page I want stage analysis tab only, hide rest tabs").
+   `sections` was honoured only by the fallback pageModel below; every company that ships its OWN pageModel
+   (VANS: 9 sections) brought all of them onto the screen. Trim whichever pageModel is used. A copy, never the
+   fetched object. */
+function trimSections(pm){
+  if(!SCREEN.sections||!pm||!Array.isArray(pm.sections))return pm;
+  var keep=SCREEN.sections,out={};
+  Object.keys(pm).forEach(function(k){out[k]=pm[k];});
+  out.sections=pm.sections.filter(function(x){return x&&keep.indexOf(x.id)!==-1;});
+  return out;
 }
 function buildPayload(company,explorer,extra,row,selected){
   var dd=company.deepdive||{},dr=company.drhp||{},mo=company.momentum||{};
@@ -1305,7 +1403,7 @@ function buildPayload(company,explorer,extra,row,selected){
     wtt:dd.wtt||{},commitments:(dd.track&&dd.track.open)||dr.promises||[],peers:peer,
     market:{stock:mo.stock||null,price:marketPrice,history:mo.hist||[],mev:mo.mev||null,classificationPending:!mo.stock},
     coverage:extra.coverage||{deepDive:!!dd.s,drhp:!!dr.s,stage:!!mo.stock},
-    pageModel:extra.pageModel||{schemaVersion:'company-page/1.0',layout:'vertical',
+    pageModel:extra.pageModel?trimSections(extra.pageModel):{schemaVersion:'company-page/1.0',layout:'vertical',
       coverage:{stage:!!mo.stock,priceHistory:!!marketPrice.length},
       sections:mo.stock?[{id:'stage',label:'Stage Analysis',renderer:'stage',available:true,completeness:'full',sourceType:'momentum'}]:[]},
     // Recent developments - the THIRD payload builder that needs this key (company_public_page
@@ -1333,7 +1431,10 @@ function loadSymbol(selected,index,explorer,replace){
       document.getElementById('store-payload').textContent=JSON.stringify(P)/* no </ escaping: this sets textContent, which is NOT parsed
         as HTML, so the sequence cannot close the script element. The company page escapes it
         because it INLINES the payload into markup at build time; here it never touches HTML. */;
-      runRenderer();
+      runRenderer(selected);
+      // Tells a top block which company is on screen (New Listing highlights its row and re-lands on its table).
+      window.__SCREEN_CUR__=selected;
+      try{document.dispatchEvent(new CustomEvent('screen:loaded',{detail:selected}));}catch(e){}
       if(!replace&&history.pushState)history.pushState({sym:selected},'','?sym='+encodeURIComponent(selected));
     });
 }

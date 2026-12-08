@@ -616,6 +616,13 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .screen-analyze{margin-left:auto;padding:5px 12px;border-radius:999px;border:1px solid #1d4ed8;
   background:#1d4ed8;color:#fff;font-size:var(--fs-sm,12.5px);font-weight:600;text-decoration:none;white-space:nowrap}
 .screen-analyze:hover{background:#1e40af;border-color:#1e40af}
+.company-hero .title-row .screen-deepdive{align-self:center}
+/* New Listing table: symbol switches the stage view in place; the small pill opens the company page in a new tab. */
+.screen-top .nl-sym{display:inline-flex;align-items:center;gap:8px}
+.screen-top .nl-dd{padding:2px 9px;border-radius:999px;border:1px solid #1d4ed8;color:#1d4ed8;background:transparent;
+  font-size:var(--fs-xs,11px);font-weight:600;text-decoration:none;white-space:nowrap;line-height:1.5}
+.screen-top .nl-dd:hover{background:#1d4ed8;color:#fff}
+.screen-top tr.nl-on td{background:rgba(37,99,235,.08)}
 .screen-top table{width:100%;border-collapse:collapse;font-size:var(--fs-sm,12.5px)}
 .screen-top th,.screen-top td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line,#e2e8f0);white-space:nowrap}
 .screen-top th{font-weight:700;font-size:var(--fs-base,14px);color:var(--txt,#172033);letter-spacing:.01em;background:var(--card,#fff);position:sticky;top:0;z-index:1;border-bottom:2px solid var(--line,#e2e8f0)}
@@ -1217,13 +1224,38 @@ function sym(){var m=/[?&]sym=([^&#]+)/.exec(location.search||'');return m?decod
 function get(url,optional){return fetch(url).then(function(r){if(!r.ok){if(optional)return {};throw new Error('HTTP '+r.status);}return r.json();});}
 function merge(a,b){if(!b||typeof b!=='object')return a;Object.keys(b).forEach(function(k){if(a[k]&&b[k]&&typeof a[k]==='object'&&!Array.isArray(a[k])&&!Array.isArray(b[k]))merge(a[k],b[k]);else a[k]=b[k];});return a;}
 function fail(message){app.innerHTML='<div class="pending"><b>Screen unavailable</b><p>'+message+'</p></div>';}
-function runRenderer(){
+/* DEEP DIVE BUTTON (owner 2026-12-08, New Listing: "give button for Deep dive where we have stock name which
+   will land to company page in new tab"). Added after each render beside the hero name, because the shared
+   renderer draws that title-row for every page and only a screen with `deepDive` wants the button. */
+function deepDive(selected){
+  if(!SCREEN.deepDive)return;
+  var row=app.querySelector('.title-row');
+  if(!row||row.querySelector('.screen-deepdive'))return;
+  var a=document.createElement('a');
+  a.className='screen-analyze screen-deepdive';a.target='_blank';a.rel='noopener';
+  a.href='../../company/?sym='+encodeURIComponent(selected);
+  a.textContent='Deep dive ↗';
+  row.appendChild(a);
+}
+function runRenderer(selected){
   // Appending a FRESH <script> element re-executes the renderer, which re-reads #store-payload and
   // repaints #store-company. The file is cached after the first load, so a switch costs no network
   // beyond the company JSON itself.
   var script=document.createElement('script');
-  script.src='../../screens_renderer.js?v=7b6ebfc920';
+  script.src='../../screens_renderer.js?v=c3b7ff0ef6';
+  script.onload=function(){deepDive(selected);};
   document.body.appendChild(script);
+}
+/* STAGE-ONLY MEANS STAGE-ONLY (owner 2026-12-08: "On this page I want stage analysis tab only, hide rest tabs").
+   `sections` was honoured only by the fallback pageModel below; every company that ships its OWN pageModel
+   (VANS: 9 sections) brought all of them onto the screen. Trim whichever pageModel is used. A copy, never the
+   fetched object. */
+function trimSections(pm){
+  if(!SCREEN.sections||!pm||!Array.isArray(pm.sections))return pm;
+  var keep=SCREEN.sections,out={};
+  Object.keys(pm).forEach(function(k){out[k]=pm[k];});
+  out.sections=pm.sections.filter(function(x){return x&&keep.indexOf(x.id)!==-1;});
+  return out;
 }
 function buildPayload(company,explorer,extra,row,selected){
   var dd=company.deepdive||{},dr=company.drhp||{},mo=company.momentum||{};
@@ -1238,7 +1270,7 @@ function buildPayload(company,explorer,extra,row,selected){
     wtt:dd.wtt||{},commitments:(dd.track&&dd.track.open)||dr.promises||[],peers:peer,
     market:{stock:mo.stock||null,price:marketPrice,history:mo.hist||[],mev:mo.mev||null,classificationPending:!mo.stock},
     coverage:extra.coverage||{deepDive:!!dd.s,drhp:!!dr.s,stage:!!mo.stock},
-    pageModel:extra.pageModel||{schemaVersion:'company-page/1.0',layout:'vertical',
+    pageModel:extra.pageModel?trimSections(extra.pageModel):{schemaVersion:'company-page/1.0',layout:'vertical',
       coverage:{stage:!!mo.stock,priceHistory:!!marketPrice.length},
       sections:mo.stock?[{id:'stage',label:'Stage Analysis',renderer:'stage',available:true,completeness:'full',sourceType:'momentum'}]:[]},
     // Recent developments - the THIRD payload builder that needs this key (company_public_page
@@ -1266,7 +1298,10 @@ function loadSymbol(selected,index,explorer,replace){
       document.getElementById('store-payload').textContent=JSON.stringify(P)/* no </ escaping: this sets textContent, which is NOT parsed
         as HTML, so the sequence cannot close the script element. The company page escapes it
         because it INLINES the payload into markup at build time; here it never touches HTML. */;
-      runRenderer();
+      runRenderer(selected);
+      // Tells a top block which company is on screen (New Listing highlights its row and re-lands on its table).
+      window.__SCREEN_CUR__=selected;
+      try{document.dispatchEvent(new CustomEvent('screen:loaded',{detail:selected}));}catch(e){}
       if(!replace&&history.pushState)history.pushState({sym:selected},'','?sym='+encodeURIComponent(selected));
     });
 }
