@@ -423,6 +423,26 @@ html{scroll-behavior:smooth}body>.wrap.wide{width:min(calc(100% - 40px),1440px);
   .person-grid{grid-template-columns:1fr}
 }
 
+/* ── Captured RHP tables: grouped header (2026-10-05, ORIENTCABL) ─────────────────────────────
+   `gridTable` prints a period once over its columns (`Fiscal 2026` over `In ₹ million | As a
+   percentage of revenue ...`). Header text wraps inside a capped width so a long leaf label no
+   longer sets the column width; body figures stay on one line. The label column is pinned on
+   every width, since these tables run to 9-15 columns and scroll sideways on desktop too. */
+.grid-table th{white-space:normal;min-width:9ch;max-width:16ch;vertical-align:bottom;line-height:1.35}
+.grid-table th.grp{text-align:center;border-bottom:2px solid #cbd5e1;color:#334155;max-width:none}
+.grid-table td.txt{white-space:normal;min-width:22ch;max-width:44ch;text-align:left}
+.grid-table th:first-child,.grid-table td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:16ch;max-width:26ch}
+.grid-table thead th:first-child{background:#fff;z-index:3}
+.grid-table td{padding:8px 10px}
+.grid-table tbody tr:nth-child(even) td{background:#fbfcfe}
+.grid-table tbody tr:hover td{background:#f1f5f9}
+
+/* No source or description notes on any page (owner 2026-10-05): "Source: NSE lock-in circular...",
+   "Net proceeds as disclosed in the offer document...", peer-method lines and the like. One rule, so
+   a note added later is hidden too. A notice that changes what the reader sees (a truncated list,
+   an empty table) uses `.muted` instead and stays visible. */
+.method-note{display:none}
+
 
 /* BOTH ROWS STAY PUT (owner 2026-08-18: "both should stay at top ... currently when I scroll down
    top nav goes away"). Row 1 pins to the viewport top; row 2 pins directly beneath it at --nav1-h,
@@ -646,11 +666,15 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
   white-space:nowrap}
 .co-sub-a:hover{color:#0f172a}
 .co-sub-a.active{border-bottom-color:#2563eb;color:#2563eb}
+/* Phones: ONE scrolling row, never a wrapped second line (2026-12-08, the fifth tab F&O). A wrapped
+   row doubles the sticky bar's height and pushes every page down. */
+@media(max-width:700px){.co-sub{flex-wrap:nowrap;gap:18px;overflow-x:auto;scrollbar-width:none}
+  .co-sub::-webkit-scrollbar{display:none}}
 </style>
 </head>
 <body>
 <header class="site-header"><nav class="public-company-nav nav" aria-label="Primary navigation"><a class="brand" href="../../index.html"><span class="brand-mark">A</span><span>Arth Insight</span></a><div class="nav-links"><a href="../../index.html">Home</a><a href="../../bigpicture/">Big Picture</a><a href="../../feed/">Feed</a><a href="../../ipo/">IPO Intelligence</a><a href="../../screens/">Screens</a></div></nav></header>
-<div class="wrap wide"><nav class="co-sub" aria-label="Screens"><a class="co-sub-a active" href="../../screens/momentum/" aria-current="page">Momentum</a><a class="co-sub-a" href="../../screens/investing/">Investing</a><a class="co-sub-a" href="../../screens/new-listing/">New Listing</a><a class="co-sub-a" href="../../screens/reports/">One Pager Report</a></nav>
+<div class="wrap wide"><nav class="co-sub" aria-label="Screens"><a class="co-sub-a active" href="../../screens/momentum/" aria-current="page">Momentum</a><a class="co-sub-a" href="../../screens/investing/">Investing</a><a class="co-sub-a" href="../../screens/new-listing/">New Listing</a><a class="co-sub-a" href="../../screens/fno/">F&O</a><a class="co-sub-a" href="../../screens/reports/">One Pager Report</a></nav>
 
 
 <section class="screen-top" id="screen-top">
@@ -1285,7 +1309,7 @@ function runRenderer(){
   // repaints #store-company. The file is cached after the first load, so a switch costs no network
   // beyond the company JSON itself.
   var script=document.createElement('script');
-  script.src='../../screens_renderer.js?v=02b4a8c29d';
+  script.src='../../screens_renderer.js?v=7b6ebfc920';
   document.body.appendChild(script);
 }
 function buildPayload(company,explorer,extra,row,selected){
