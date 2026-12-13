@@ -486,7 +486,28 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .circ-tag.t-PREFERENTIAL{background:var(--bad-bg);color:var(--bad)}
 .circ-tag.t-CONVERSION{background:var(--chip-bg);color:var(--g700)}
 .circ-tag.t-AMALGAMATION{background:var(--info-bg);color:var(--info)}
-.circ-tag.t-DEMERGER,.circ-tag.t-MERGER{background:var(--good-bg);color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.circ-tag.t-DEMERGER,.circ-tag.t-MERGER,.circ-tag.t-DEMERGER\ LISTING{background:var(--good-bg);color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.circ-tag.t-MARQUEE_DEAL{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.circ-tag.t-BULK_BLOCK_ALL{background:var(--info-bg);color:var(--info);border:1px solid var(--info)}
+.circ-deal-btn{font:inherit;font-weight:600;color:var(--hl);background:var(--chip-bg);
+  border:1px solid var(--line);border-radius:var(--r-sm);padding:3px var(--sp-2);cursor:pointer}
+.circ-deal-btn:hover{border-color:var(--hl);background:var(--card)}
+.circ-dmodal-bg{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);
+  display:flex;align-items:center;justify-content:center;padding:var(--sp-4)}
+.circ-dmodal{background:var(--card);color:var(--txt);border:1px solid var(--line);
+  border-radius:var(--r-md);box-shadow:var(--sh-2);width:100%;max-width:780px;max-height:85vh;
+  display:flex;flex-direction:column;overflow:hidden}
+.circ-dmodal-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
+  padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--line)}
+.circ-dmodal-hd h3{margin:0;font-size:var(--fs-md)}
+.circ-dmodal-bar{display:flex;gap:var(--sp-2);align-items:center;padding:var(--sp-2) var(--sp-4);
+  border-bottom:1px solid var(--line);background:var(--bg)}
+.circ-dmodal-body{overflow:auto;padding:var(--sp-2) var(--sp-4) var(--sp-4)}
+.circ-dmodal-body table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.circ-dmodal-body th,.circ-dmodal-body td{padding:var(--sp-2);border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.circ-dmodal-body th{font-size:var(--fs-xs);color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.circ-dmodal-close{font:inherit;font-size:var(--fs-xs);font-weight:700;border:1px solid var(--line);
+  background:var(--chip-bg);color:var(--txt);padding:4px var(--sp-2);border-radius:var(--r-sm);cursor:pointer}
 .circ-tag.t-RIGHT_LISTING{background:var(--chip-bg);color:var(--hl);
   box-shadow:inset 0 0 0 1px var(--hl)}
 .circ-src{font-size:var(--fs-xs);font-weight:700;letter-spacing:.05em;color:var(--mut)}
@@ -610,7 +631,7 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
     <nav class="feed-tabs co-sub" aria-label="Feed sections" role="tablist">
       <button class="feed-tab active" type="button" role="tab" aria-selected="true" data-section="annc-s1">Announcements</button>
       <button class="feed-tab" type="button" role="tab" aria-selected="false" data-section="annc-s2">Circulars</button>
-      <button class="feed-tab" type="button" role="tab" aria-selected="false" data-section="annc-s3">Upcoming</button>
+      <button class="feed-tab" type="button" role="tab" aria-selected="false" data-section="annc-s3">Corporate Actions</button>
     </nav>
     <div class="feed-shell" id="feed-shell"><!--ANNC-PANEL-START-->
 <div id="tab-annc" class="tabpanel active">
@@ -647,7 +668,7 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 
   <div class="circ-card annc-sec" id="annc-s2">
     <div class="circ-head">
-      <h2><span class="annc-n">2</span> Circular <span class="count" id="annc-c2"></span></h2>
+      <h2><span class="annc-n">2</span> Circular &amp; Unlocks <span class="count" id="annc-c2"></span></h2>
       <button class="annc-fold" data-fold="annc-s2">Hide</button>
     </div>
     <div class="circ-head">
@@ -664,14 +685,24 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
         <th>Subject</th></tr></thead>
       <tbody id="annc-t2"></tbody>
     </table></div>
+    <div class="circ-head" style="border-top:1px solid var(--line);margin-top:var(--sp-3)">
+      <h3>IPO Lock-in Unlocks &mdash; next 15 days <span class="count" id="annc-ucount"></span></h3>
+      <div class="note" id="annc-unote"></div>
+    </div>
+    <div class="circ-scroll"><table class="circ-stack">
+      <thead><tr><th style="width:100px">Symbol</th><th style="width:104px">Unlock date</th>
+        <th style="width:64px">In</th>
+        <th>Tranche</th></tr></thead>
+      <tbody id="annc-utbody"></tbody>
+    </table></div>
   </div>
 
   <div class="circ-card annc-sec" id="annc-s3">
     <div class="circ-head">
-      <h2><span class="annc-n">3</span> Coming up <span class="count" id="annc-c3"></span></h2>
+      <h2><span class="annc-n">3</span> Corporate Actions <span class="count" id="annc-c3"></span></h2>
       <button class="annc-fold" data-fold="annc-s3">Hide</button>
     </div>
-    <div class="circ-head"><div class="note" id="annc-unote"></div>
+    <div class="circ-head"><div class="note" id="annc-canote"></div>
       <div class="circ-filters" id="annc-ctypes"></div></div>
     <div class="circ-scroll"><table class="circ-stack">
       <thead><tr><th style="width:100px">Symbol</th><th style="width:104px">Event date</th>
@@ -792,27 +823,67 @@ if(!window.CIRC){window.CIRC=(function(){
   /* Panel A. `source` is a column and rows are NOT deduped: NSE and BSE both announce the same
      listing, so the overlap is real. `why_flagged` becomes the tooltip so a row justifies itself
      without opening the PDF. */
+  var DEALS_BY_DATE={};
+  function openDealsModal(dt){
+    var items=DEALS_BY_DATE[dt]||[];
+    var old=document.getElementById('circ-deal-modal'); if(old) old.remove();
+    var bg=document.createElement('div'); bg.id='circ-deal-modal'; bg.className='circ-dmodal-bg';
+    bg.innerHTML='<div class="circ-dmodal" role="dialog" aria-modal="true" aria-label="Non-churn bulk and block deals">'+
+      '<div class="circ-dmodal-hd"><h3>Bulk &amp; Block Deals (Non-Churn) &mdash; '+esc(dmy(dt))+
+      ' <span class="count" id="circ-deal-mcnt">('+items.length+')</span></h3>'+
+      '<button type="button" class="circ-dmodal-close" id="circ-deal-x">Close</button></div>'+
+      '<div class="circ-dmodal-bar"><input class="circ-srch" id="circ-deal-q" type="search" '+
+      'style="width:100%" placeholder="Filter symbol, company or investor/client&hellip;"></div>'+
+      '<div class="circ-dmodal-body"><table><thead><tr><th style="width:110px">Symbol</th>'+
+      '<th>Client</th><th>Deal</th></tr></thead><tbody id="circ-deal-mtb"></tbody></table></div></div>';
+    document.body.appendChild(bg);
+    function paintModal(q){
+      var f=items;
+      if(q) f=items.filter(function(x){
+        return (x.sym+" "+x.co+" "+x.cli+" "+x.mq).toLowerCase().indexOf(q)>=0;});
+      var mc=document.getElementById('circ-deal-mcnt'); if(mc) mc.textContent='('+f.length+' of '+items.length+')';
+      var tb=document.getElementById('circ-deal-mtb');
+      tb.innerHTML=f.length?f.map(function(x){
+        var tag=x.mq?' <span class="circ-tag t-MARQUEE_DEAL">MARQUEE: '+esc(x.mq)+'</span>':'';
+        return '<tr><td class="circ-tick">'+esc(x.sym)+'</td>'+
+          '<td>'+esc(x.cli)+(x.co?'<span class="circ-co">'+esc(x.co)+'</span>':'')+'</td>'+
+          '<td class="circ-num">'+esc(x.txt)+tag+'</td></tr>';
+      }).join(""):'<tr><td colspan="3" class="circ-empty">No matching deals.</td></tr>';
+    }
+    paintModal("");
+    bg.onclick=function(e){if(e.target===bg||e.target.id==='circ-deal-x') bg.remove();};
+    var qi=document.getElementById('circ-deal-q');
+    if(qi) qi.oninput=function(e){paintModal(e.target.value.toLowerCase().trim());};
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.circ-deal-btn'); if(!b) return;
+    openDealsModal(b.getAttribute('data-deal-date')||"");
+  });
   function circRows(rows,withDate){
     if(!rows.length) return '<tr><td colspan="'+(withDate?4:3)+'" class="circ-empty">'+
       'No exchange circulars here. The feed refreshes 07:30 and 21:00 IST.</td></tr>';
-    return rows.map(function(r){return '<tr>'+
-      (withDate?'<td class="circ-num">'+esc(dmy(r.date))+'</td>':'')+
-      '<td><span class="circ-tag t-'+esc(r.type)+'">'+esc(r.type).replace(/_/g," ")+'</span></td>'+
-      '<td class="circ-tick circ-symcol">'+(esc(r.symbol)||'<span class="circ-co">&mdash;</span>')+'</td>'+
-      /* NO DOCUMENT, NO LINK. Corp-action rows come from the announcement feed and carry no circular
-         PDF, so an unconditional anchor rendered them as a link to nowhere — styled and clickable,
-         going nowhere (owner 2026-08-15). A span when there is nothing to open. */
-      '<td>'+(r.url?'<a class="circ-subj" href="'+esc(r.url)+'" target="_blank" rel="noopener"'
-                   :'<span class="circ-subj-plain"')+' title="'+
-      esc(r.subject_full||r.subject)+(r.src?' · announced by '+esc(r.src):"")+
-      (r.why?' · '+esc(r.why):"")+'">'+
-      /* the symbol rides along INSIDE the subject, hidden until the narrow layout drops its column */
-      (r.symbol?'<b class="circ-syminline">'+esc(r.symbol)+' · </b>':"")+
-      esc(r.subject)+(r.url?'</a>':'</span>')+
-      /* the company sub-line is DROPPED when the symbol column already names it — LIC's row said the
-         same company three times over (owner 2026-08-15). Kept only when the symbol is unresolved. */
-      ((r.company&&!r.symbol)?'<span class="circ-co">'+esc(r.company)+'</span>':'')+
-      ofsStrip(r.ofs)+listStrip(r.listing)+reStrip(r.re)+'</td></tr>';}).join("");
+    return rows.map(function(r){
+      if(r.type==="BULK_BLOCK_ALL" && r.deals) DEALS_BY_DATE[r.date]=r.deals;
+      var subjHtml;
+      if(r.type==="BULK_BLOCK_ALL"){
+        subjHtml='<button type="button" class="circ-deal-btn" data-deal-date="'+esc(r.date)+'">'+
+          esc(r.subject)+' &#8599;</button>';
+      } else {
+        subjHtml=(r.url?'<a class="circ-subj" href="'+esc(r.url)+'" target="_blank" rel="noopener"'
+                       :'<span class="circ-subj-plain"')+' title="'+
+          esc(r.subject_full||r.subject)+(r.src?' · announced by '+esc(r.src):"")+
+          (r.why?' · '+esc(r.why):"")+'">'+
+          (r.symbol?'<b class="circ-syminline">'+esc(r.symbol)+' · </b>':"")+
+          esc(r.subject)+(r.url?'</a>':'</span>')+
+          ((r.company&&!r.symbol)?'<span class="circ-co">'+esc(r.company)+'</span>':'')+
+          ofsStrip(r.ofs)+listStrip(r.listing)+reStrip(r.re);
+      }
+      var lbl=r.type==="BULK_BLOCK_ALL"?"BULK / BLOCK":r.type.replace(/_/g," ");
+      return '<tr>'+
+        (withDate?'<td class="circ-num">'+esc(dmy(r.date))+'</td>':'')+
+        '<td><span class="circ-tag t-'+esc(r.type)+'">'+esc(lbl)+'</span></td>'+
+        '<td class="circ-tick circ-symcol">'+(esc(r.symbol)||'<span class="circ-co">&mdash;</span>')+'</td>'+
+        '<td>'+subjHtml+'</td></tr>';}).join("");
   }
   /* Listing terms, same treatment as the OFS strip. FREE FLOAT is the number that matters on listing
      day — how much stock can actually trade — and `locked` is derived as issued minus free rather than
@@ -1006,7 +1077,7 @@ if(!window.CIRC){window.CIRC=(function(){
   }
   return {esc:esc,fmt:fmt,dmy:dmy,mcapOk:mcapOk,mcapBox:mcapBox,circRows:circRows,listRows:listRows,
           ofsStrip:ofsStrip,listStrip:listStrip,reStrip:reStrip,comingRows:comingRows,chips:chips,
-          TYPES:["LISTING_NEW", "RELISTING", "LISTING_MORE", "PRICE_BAND", "TRADE_TO_TRADE", "SUSPENSION", "SUSPENSION_LIFTED", "DELISTING", "OFS", "INDEX"],CTYPES:["UNLOCK", "RIGHTS", "RE", "BONUS", "SPLIT", "DEMERGER", "MERGER", "DEMERGER LISTING", "QIP", "PREFERENTIAL", "CONVERSION", "AMALGAMATION"]};
+          TYPES:["LISTING_NEW", "LISTING_MORE", "PRICE_BAND", "TRADE_TO_TRADE", "SUSPENSION", "SUSPENSION_LIFTED", "DELISTING", "OFS", "INDEX", "MARQUEE_DEAL", "BULK_BLOCK_ALL"],CTYPES:["RIGHTS", "RE", "BONUS", "SPLIT", "DEMERGER", "MERGER", "DEMERGER LISTING"]};
 })();}
 </script>
 <!--ANNC-LIB-END-->
@@ -1380,9 +1451,9 @@ function anncMain(P, BASE){
     /* MOVERS as ranked cards. The star means what it means in the digest — a NAMED superstar
        allottee — and it carries the proposed/allotted status with it. The old table reused the same
        glyph for "is a top mover", which is a different claim about a different thing. */
+    /* Top movers always stay visible regardless of the market-cap filter; mcap applies only to By theme. */
     var mv=(D.movers||[]).filter(function(m){
-      return C.mcapOk(m,mc.lo,mc.hi) &&
-        hit((m.symbol||"")+" "+(m.company||"")+" "+(m.headline||""));});
+      return hit((m.symbol||"")+" "+(m.company||"")+" "+(m.headline||""));});
     var movers=(D.movers||[]).length
       ? '<div class="annc-h3">Top movers</div><div class="annc-mv">'+(mv.length?mv.map(function(m,i){
           var star=m.marquee?'<span class="annc-star" title="named superstar allottee">&#9733;</span> ':'';
@@ -1513,7 +1584,8 @@ function anncMain(P, BASE){
     all=all.slice().sort(function(a,b){return a.date<b.date?1:(a.date>b.date?-1:0);});
     var rows=all;
     if(st.types.size) rows=rows.filter(function(r){return st.types.has(r.type);});
-    if(st.srcs.size)  rows=rows.filter(function(r){return st.srcs.has(r.src);});
+    if(st.srcs.size)  rows=rows.filter(function(r){
+      return !r.src || String(r.src).split("+").some(function(x){return st.srcs.has(x);});});
     if(st.cq) rows=rows.filter(function(r){
       return (r.subject+" "+r.company).toLowerCase().indexOf(st.cq)>=0;});
     /* COUNT AFTER EVERY FILTER. The size filter ran BELOW this line, so the counter reported
@@ -1528,35 +1600,26 @@ function anncMain(P, BASE){
   }
 
   function drawUnlocks(){
-    var ud=unlockDate(), u=unlocksOf(ud), total=u.length;
-    /* Trimmed 2026-08-15. The 7-day caveat explained a control's interaction the reader can just
-       observe, and "the lock-in column says who can sell" described a column that is now a chip inside
-       the merged cell with that meaning in its own tooltip. What is left is the one thing the table
-       cannot say for itself: which date the window runs from. */
-    $('annc-unote').innerHTML='Lock-in releases, RE windows and bonus/split record dates, '+
-      '<b>15 days from '+ud+'</b>. A lock-in is dated the first day the shares can be <b>sold</b>'+
-      ' &mdash; one trading day after it expires. % is of total listed shares.';
-    /* THE SIZE FLOOR DOES NOT APPLY TO THIS SECTION. One market-cap range governs sections 1
-       and 2 by design, and that is right for a digest of market-moving news. It is wrong here:
-       a lock-in release is structurally an SME/small-cap event, so the shared ₹300 Cr DEFAULT -
-       which no reader chose - was removing 13 of 41 unlock rows (32%), among them GVELECTRIC at
-       ₹150.5 Cr, whose absence the owner reported as a missing row (2026-08-31). The counter
-       below already said "29 of 50", and that was still read as data loss rather than a filter.
-       An explicit range the reader TYPES is still honoured: `mc._touched` is set by the mcap
-       control's own callback, so a deliberate 300 filters this section while the untouched
-       default does not. Sniffing the VALUE instead would have made a typed 300 indistinguishable
-       from the default and silently ignored it. */
+    var ud=unlockDate(), all=unlocksOf(ud);
     var _mcLo = (mc._touched ? mc.lo : "");
-    u=u.filter(function(r){return C.mcapOk(r,_mcLo,mc.hi)
+    /* UNLOCK tranches live under Circulars (#annc-s2) so Corporate Actions (#annc-s3) stays focused. */
+    var allUnl=all.filter(function(r){return r.type==="UNLOCK";});
+    var unl=allUnl.filter(function(r){return C.mcapOk(r,_mcLo,mc.hi);});
+    if($('annc-unote')) $('annc-unote').innerHTML='IPO lock-in releases, <b>15 days from '+ud+
+      '</b>. Dated first day shares can be <b>sold</b> (+1 trading day). % is of listed shares.';
+    if($('annc-ucount')) $('annc-ucount').textContent = (unl.length===allUnl.length
+      ? allUnl.length+(allUnl.length===1?" tranche":" tranches")
+      : unl.length+" of "+allUnl.length+" tranches");
+    if($('annc-utbody')) $('annc-utbody').innerHTML=C.comingRows(unl);
+
+    var allCa=all.filter(function(r){return r.type!=="UNLOCK";});
+    var ca=allCa.filter(function(r){return C.mcapOk(r,_mcLo,mc.hi)
       && (!ct.size || ct.has(r.type));});
-    /* COUNT WHAT IS SHOWN, and say what it is OF. This counter was set before the filters ran, so it
-       read "17 events" above 12 rows — the market-cap floor removes rows silently, and a total that
-       does not match what is on screen is how a reader concludes a row is missing rather than
-       filtered (found while checking the RE market-cap fix, 2026-08-17). Section 2 already reads
-       "N of M"; this now matches it. */
-    $('annc-c3').textContent = (u.length===total ? total+(total===1?" event":" events")
-                                                 : u.length+" of "+total+" events");
-    $('annc-t3').innerHTML=C.comingRows(u);
+    if($('annc-canote')) $('annc-canote').innerHTML='Rights windows, bonus/split record dates &amp; '+
+      'demerger schedules, <b>15 days from '+ud+'</b>.';
+    $('annc-c3').textContent = (ca.length===allCa.length ? allCa.length+(allCa.length===1?" event":" events")
+                                                         : ca.length+" of "+allCa.length+" events");
+    $('annc-t3').innerHTML=C.comingRows(ca);
   }
 
   /* The four-tile summary strip was REMOVED (owner 2026-08-15): every figure on it was
