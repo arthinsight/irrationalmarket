@@ -4,7 +4,7 @@
   // public page (assert_public_site enforces it). Production host only, so :8001 previews and
   // local QA never log. Empty TRACK_URL = off. `?notrack=1` once excludes this browser for good.
   (function () {
-    var TRACK_URL = 'https://arth-track.arthinsight.workers.dev/v';
+    var TRACK_URL = '';   // PAUSED 2026-12-11 (owner). Was 'https://arth-track.arthinsight.workers.dev/v'; tracker source now on Oracle /opt/master/site_tracker
     try {
       if (!TRACK_URL || !/^(www\.)?arthinsight\.com$/i.test(location.hostname) || !navigator.sendBeacon) return;
       if (/[?&]notrack=1/.test(location.search)) localStorage.setItem('arth_notrack', '1');
