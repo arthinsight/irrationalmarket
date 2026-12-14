@@ -286,8 +286,14 @@
 
     /* CURRENT MARKET READ - the prose repeated the two headline numbers, so it was a third place
        for them to be wrong. */
-    var readTitle = document.querySelector('.insight b');
-    if (readTitle && readTitle.textContent.indexOf('Current market read') === 0 && readTitle.parentNode) {
+    /* Find the box BY ITS TITLE. `querySelector('.insight b')` took the FIRST insight box on the page
+       ("How to read Big Picture"), failed the title test and returned, so the live page showed the
+       template's sample prose ("438 Stage-2 BUY candidates") for good (found 2026-12-14). */
+    var readTitle = null, insightTitles = document.querySelectorAll('.insight b');
+    for (var ri = 0; ri < insightTitles.length; ri++) {
+      if (insightTitles[ri].textContent.indexOf('Current market read') === 0) { readTitle = insightTitles[ri]; break; }
+    }
+    if (readTitle && readTitle.parentNode) {
       readTitle.parentNode.innerHTML = '<b>Current market read</b>Market is ' +
         esc(String(regime.hero || '').toUpperCase()) + ' (' + esc(label(regime.code)) +
         '). Breadth is ' + pct(breadth.bull_pct) + ' and ' + stage2 +
