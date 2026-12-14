@@ -1,4 +1,4 @@
-/* /screens/fno/ — F&O OI & flow scanner (unified_intel/DESIGN.md "F&O on the public site").
+/* /screens/fno/ — F&O OI & flow scanner (build_deploy/DESIGN.md "F&O on the public site").
  *
  * Section 1 (this file, step 3): hero counts, the two positional OI regime card lists, the sortable
  * scanner, the current-expiry CE/PE + delivery table. Reads `data/screens_fno.json`, written by
