@@ -137,8 +137,8 @@
       bias.className = 'badge ' + (st === 'up' && sk !== 'down' ? 'good' : st === 'down' && sk === 'down' ? 'bad' : 'warn');
       bias.textContent = s.bias || '—';
     }
-    set('fno-fii-net', sgn(s.fii_net_contracts) + ' contracts');
-    set('fno-fii-judg', esc(s.fii_judgement || '—') + (isNum(s.fii_oi_pct) ? ' · ' + esc(s.fii_oi_pct) + '% of index OI' : ''));
+    /* The "FII index: <n> contracts" chip moved to #fno-flows (renderFlows, owner 2026-12-14). Its payload
+       fields (fii_net_contracts / fii_judgement / fii_oi_pct) still ship for the pre-release page; not read. */
     function kpi(id, v, goodWhenNegative) {
       var e = document.getElementById(id);
       if (!e) { return; }
@@ -169,9 +169,327 @@
     fnoChartRender(fno.nifty_cumsum_chart);
   }
 
+  /* ---------------- Institutional flows (#fno-flows, 2026-12-14) ----------------
+     Renders `data.fno_flows` (build_deploy/flows_public.py). Every state says what it has IN WORDS: no cash on file,
+     1-4 cash sessions (cards only), 5+ (daily chart + the cumulative view), a missed session (named; any sum that
+     would span it is withheld), a futures history too short for a percentile. Never a bare "—" chip.
+     Colour: --good/--bad for the SIGN of a cash flow only; positions and percentiles are neutral (owner decision 3).
+     ONE combined positioning chart (owner decision 5): the three series sit in separate stacked bands on hidden
+     scales (a banded scale would print values across the whole pane, and a hidden scale's last-value label leaked
+     "946.13K" onto the visible axis in the demo); the legend carries every value, latest by default. */
+  var flChart = null, flCashChart = null;
+  var FL_CASH_DAILY = 66;   /* sessions of daily cash bars (~3 months); the cumulative view covers the whole series */
+  var FL_SEP = ' · ';
+  /* cssVar fallbacks = the tokens' real values (big_picture.html :root), as the rest of this file does. */
+  var FL_FALLBACK = { '--g700': '#334155', '--hl': '#2563eb', '--g500': '#64748b', '--warn': '#d97706' };
+  function flDate(iso) { iso = String(iso || ''); return iso ? shortDate(iso) + ' ' + iso.slice(0, 4) : ''; }
+  function flInr(v, dec) {
+    return Math.abs(Number(v)).toLocaleString('en-IN', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
+  }
+  function flSign(v) { v = Number(v); return v > 0 ? '+' : v < 0 ? MINUS : ''; }
+  function flCr(v, dec) { return isNum(v) ? flSign(v) + '₹' + flInr(v, dec) + ' Cr' : ''; }
+  function flCrPlain(v) { return isNum(v) ? '₹' + flInr(v, 0) + ' Cr' : ''; }
+  function flCnt(v) { return isNum(v) ? flSign(v) + flInr(v, 0) : ''; }
+  function flCrCompact(v) {
+    if (!isNum(v)) { return ''; }
+    var a = Math.abs(Number(v));
+    return '₹' + (a >= 1e5 ? (a / 1e5).toFixed(2) + 'L Cr' : flInr(a, 0) + ' Cr');
+  }
+  function flOrdinal(n) {
+    n = Math.round(Number(n));
+    var t = n % 100, u = n % 10;
+    return n + (t >= 11 && t <= 13 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th');
+  }
+  function flTone(v) { return !isNum(v) || Number(v) === 0 ? '' : Number(v) > 0 ? 'up' : 'down'; }
+  function flDays(ds) {
+    ds = ds || [];
+    var head = ds.slice(-3).map(shortDate).join(', ');
+    return ds.length > 3 ? head + ' and ' + (ds.length - 3) + ' earlier' : head;
+  }
+  function flKpi(label, valueHtml, valueTone, noteHtml) {
+    return '<article class="kpi"><div class="kpi-label">' + label + '</div><div class="kpi-value' +
+      (valueTone ? ' ' + valueTone : '') + '">' + valueHtml + '</div><div class="kpi-note">' + noteHtml + '</div></article>';
+  }
+  function flSumText(s, who) {
+    if (isNum(s[who])) { return s.need + '-day <b>' + flCr(s[who], 0) + '</b>'; }
+    if ((s.missed || []).length) {
+      return s.need + '-day sum withheld: ' + s.have + ' of ' + s.need + ' sessions on file (missed ' + esc(flDays(s.missed)) + ')';
+    }
+    return s.need + '-day sum once ' + s.need + ' sessions are on file';
+  }
+  function flSumsNote(c, who) {
+    var s5 = (c.sums || {})['5'] || {}, s20 = (c.sums || {})['20'] || {};
+    var m5 = s5.missed || [], m20 = s20.missed || [];
+    if (!isNum(s5[who]) && !isNum(s20[who]) && !m5.length && !m20.length) {
+      return '5- and 20-day sums start once 5 and 20 sessions are on file (' + c.days_available + ' so far)';
+    }
+    if (m20.length) {      /* name the missed sessions ONCE (phones), then say which sums they withhold */
+      var w = m5.length ? '5- and 20-day sums withheld' : flSumText(s5, who) + FL_SEP + '20-day sum withheld';
+      return 'Missed: ' + esc(flDays(m20)) + FL_SEP + w;
+    }
+    return flSumText(s5, who) + FL_SEP + flSumText(s20, who);
+  }
+  function flCashKpi(c, who, name) {
+    if (!c || !c.days_available) {
+      return flKpi(name + ' cash, net', 'Not on file yet', '', 'Exchange provisional cash figures appear here from the first session on file.');
+    }
+    var note = flSumsNote(c, who);
+    var newer = (c.missed || []).filter(function (d) { return d > c.date; });
+    if (c.behind_sessions > 0 && note.indexOf('Missed: ') !== 0) {
+      note = 'Newer session' + (newer.length > 1 ? 's' : '') + ' not on file: ' + esc(flDays(newer)) + FL_SEP + note;
+    }
+    /* Bought/sold live HERE, once: the cash panel's own cards repeated the net (owner 2026-12-14: "showing twice"). */
+    if (isNum(c[who + '_buy_cr']) && isNum(c[who + '_sell_cr'])) {
+      note = 'Bought ' + flCrPlain(c[who + '_buy_cr']) + FL_SEP + 'sold ' + flCrPlain(c[who + '_sell_cr']) + '<br>' + note;
+    }
+    return flKpi(name + ' cash, net' + FL_SEP + esc(shortDate(c.date)), flCr(c[who + '_net_cr'], 0), flTone(c[who + '_net_cr']), note);
+  }
+  function flBookKpi(b, label, win, tail) {
+    if (!b) { return flKpi(label, 'Not on file', '', 'NSE participant open interest is not on file.'); }
+    var note = 'Long share <b>' + Number(b.long_pct).toFixed(1) + '%</b>';
+    if (b.extreme) {
+      note += FL_SEP + '<span class="p-pill">' + esc(b.extreme) + ' ' + esc(win.label) + '</span>';
+    } else if (isNum(b.long_pct_rank)) {
+      note += FL_SEP + '<span class="p-pill">' + flOrdinal(b.long_pct_rank) + ' percentile</span> ' + esc(win.label);
+    } else {
+      note += FL_SEP + 'percentile from ' + win.min + ' sessions (' + win.n + ' so far)';
+    }
+    if (isNum(b.long_pct_avg)) { note += ' (average ' + Number(b.long_pct_avg).toFixed(1) + '%)'; }
+    if (isNum(b.chg_1d)) { note += FL_SEP + '1-day ' + flCnt(b.chg_1d); }
+    if (tail) { note += FL_SEP + tail; }
+    return flKpi(label + FL_SEP + esc(shortDate(b.date)), flCnt(b.net), '', note);
+  }
+  function flPoints(dates, vals, colorOf) {
+    return dates.map(function (d, i) {
+      var v = vals[i];
+      if (!isNum(v)) { return { time: d }; }                 /* whitespace: a missing day stays a visible gap */
+      var p = { time: d, value: Number(v) };
+      if (colorOf) { p.color = colorOf(Number(v)); }
+      return p;
+    });
+  }
+  function flChartOpts(L, showRight) {
+    var line = cssVar('--line', 'rgba(15,23,42,.08)'), mut = cssVar('--mut', '#475569');
+    return {
+      autoSize: true,
+      layout: { background: { type: 'solid', color: 'transparent' }, textColor: mut,
+                fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+      grid: { vertLines: { color: line }, horzLines: { color: line } },
+      rightPriceScale: { visible: !!showRight, borderColor: line },
+      leftPriceScale: { visible: false },
+      timeScale: { borderColor: line },
+      crosshair: { mode: 0, horzLine: { visible: !!showRight, labelVisible: !!showRight } },
+      handleScroll: { vertTouchDrag: false }
+    };
+  }
+  function flLine(chart, color, scaleId, dashed) {
+    return chart.addLineSeries({ color: color, lineWidth: 2, lineStyle: dashed ? 2 : 0, priceScaleId: scaleId,
+      lastValueVisible: false, priceLineVisible: false, priceFormat: { type: 'price', precision: 0, minMove: 1 } });
+  }
+  function flCashChartRender(f) {
+    var wrap = document.getElementById('fl-cash-wrap'), el = document.getElementById('fl-cash-chart');
+    var legend = document.getElementById('fl-cash-legend'), credit = document.getElementById('fl-cash-credit');
+    var L = window.LightweightCharts, S = f.series || {}, c = f.cash || {};
+    if (flCashChart) { flCashChart.remove(); flCashChart = null; }
+    var on = !!(L && el && c.days_available >= (c.chart_min || 5));
+    [wrap, legend, credit].forEach(function (x) { if (x) { x.hidden = !on; } });
+    if (!on) { return; }
+    var from = (S.cash_fii || []).findIndex(function (v) { return isNum(v); });
+    if (from >= 0) { from = Math.max(from, S.dates.length - FL_CASH_DAILY); }   /* daily bars: last 3 months */
+    if (from < 0) { [wrap, legend, credit].forEach(function (x) { if (x) { x.hidden = true; } }); return; }
+    var dates = S.dates.slice(from), fv = S.cash_fii.slice(from), dv = S.cash_dii.slice(from);
+    var good = cssVar('--good', '#059669'), bad = cssVar('--bad', '#dc2626'), grey = cssVar('--g500', '#64748b');
+    flCashChart = L.createChart(el, flChartOpts(L, true));
+    var sF = flCashChart.addHistogramSeries({ priceScaleId: 'right', lastValueVisible: false, priceLineVisible: false,
+      priceFormat: { type: 'price', precision: 0, minMove: 1 } });
+    var sD = flLine(flCashChart, grey, 'right', false);
+    sF.setData(flPoints(dates, fv, function (v) { return v >= 0 ? good : bad; }));
+    sD.setData(flPoints(dates, dv));
+    flCashChart.timeScale().fitContent();
+    function at(i) {
+      return '<b>' + esc(flDate(dates[i])) + '</b>' + FL_SEP +
+        (dates.length >= FL_CASH_DAILY ? 'last ' + FL_CASH_DAILY + ' sessions' + FL_SEP : '') +
+        '<span class="li">FII/FPI (bars) ' + (isNum(fv[i]) ? '<span class="' + flTone(fv[i]) + '">' + flCr(fv[i], 0) + '</span>' : 'not on file') + '</span>' + FL_SEP +
+        '<span class="li k-d"><i class="sw"></i>DII ' + (isNum(dv[i]) ? flCr(dv[i], 0) : 'not on file') + '</span>';
+    }
+    var last = dates.length - 1;
+    while (last > 0 && !isNum(fv[last])) { last--; }     /* default = newest session ON FILE, not a missed one */
+    legend.innerHTML = at(last);
+    flCashChart.subscribeCrosshairMove(function (p) {
+      var i = p && p.time ? dates.indexOf(p.time) : -1;
+      legend.innerHTML = at(i < 0 ? last : i);
+    });
+  }
+  var FL_BANDS = {
+    fut: [['nifty', { top: 0.06, bottom: 0.70 }], ['idx', { top: 0.38, bottom: 0.38 }], ['stk', { top: 0.70, bottom: 0.04 }]],
+    cash: [['nifty', { top: 0.06, bottom: 0.62 }], ['cash', { top: 0.46, bottom: 0.04 }]]
+  };
+  function flMainRender(f, mode, range) {
+    var el = document.getElementById('fl-chart'), legend = document.getElementById('fl-legend');
+    var L = window.LightweightCharts, S = f.series || {};
+    if (flChart) { flChart.remove(); flChart = null; }
+    if (!L || !el || !(S.dates || []).length) { return false; }
+    /* Each view starts where ITS data starts: cash history (2014 on) is far longer than participant OI. */
+    var start = Math.max(0, (S.fii_idx_net || []).findIndex(function (v) { return isNum(v); }));
+    if (mode === 'cash') {
+      start = (S.cash_fii_cum || []).findIndex(function (v) { return isNum(v); });
+      if (start < 0) { mode = 'fut'; start = 0; }
+    }
+    var n = S.dates.length;
+    if (range > 0) { start = Math.max(start, n - range); }
+    var dates = S.dates.slice(start);
+    var cols = mode === 'cash'
+      ? [['nifty', 'NIFTY 50', 'k-n', '--g700', S.nifty, 'nifty', false, function (v) { return flInr(v, 2); }],
+         ['fii', 'FII/FPI cash, cumulative', 'k-i', '--hl', S.cash_fii_cum, 'cash', false, function (v) { return flCr(v, 0); }],
+         ['dii', 'DII cash, cumulative', 'k-d', '--g500', S.cash_dii_cum, 'cash', true, function (v) { return flCr(v, 0); }]]
+      : [['nifty', 'NIFTY 50', 'k-n', '--g700', S.nifty, 'nifty', false, function (v) { return flInr(v, 2); }],
+         ['idx', 'FII index futures, net', 'k-i', '--hl', S.fii_idx_net, 'idx', false, function (v) { return flCnt(v) + ' contracts'; }],
+         ['stk', 'FII stock futures, net', 'k-s', '--warn', S.fii_stk_net, 'stk', false, function (v) { return flCnt(v) + ' contracts'; }]];
+    flChart = L.createChart(el, flChartOpts(L, false));
+    var vals = cols.map(function (c) { return (c[4] || []).slice(start); });
+    cols.forEach(function (c, k) {
+      var s = flLine(flChart, cssVar(c[3], FL_FALLBACK[c[3]]), c[5], c[6]);
+      s.setData(flPoints(dates, vals[k]));
+    });
+    FL_BANDS[mode].forEach(function (b) { flChart.priceScale(b[0]).applyOptions({ scaleMargins: b[1] }); });
+    flChart.timeScale().fitContent();
+    var tags = mode === 'cash' ? ['NIFTY 50', 'FII and DII cash, cumulative ₹ Cr since ' + flDate(dates[0]), ''] :
+                                 ['NIFTY 50', 'FII index futures, net', 'FII stock futures, net'];
+    var tops = mode === 'cash' ? ['0', 'calc((100% - 28px) * .40)', ''] : ['0', 'calc((100% - 28px) * .33)', 'calc((100% - 28px) * .66)'];
+    tags.forEach(function (t, k) {
+      var e = document.getElementById('fl-band-' + (k + 1));
+      if (e) { e.textContent = t; e.style.top = tops[k]; }
+    });
+    function at(i) {
+      return '<b>' + esc(flDate(dates[i])) + '</b>' + cols.map(function (c, k) {
+        var v = vals[k][i];
+        return FL_SEP + '<span class="li ' + c[2] + '"><i class="sw"></i>' + c[1] + ' ' + (isNum(v) ? c[7](v) : 'not on file') + '</span>';
+      }).join('');
+    }
+    var last = dates.length - 1;
+    while (last > 0 && !isNum(vals[1][last])) { last--; }
+    if (legend) { legend.innerHTML = at(last); }
+    flChart.subscribeCrosshairMove(function (p) {
+      if (!legend) { return; }
+      var i = p && p.time ? dates.indexOf(p.time) : -1;
+      legend.innerHTML = at(i < 0 ? last : i);
+    });
+    return true;
+  }
+  function renderFlows(f) {
+    var sec = document.getElementById('fno-flows');
+    if (!sec) { return; }
+    if (!f || !f.idx || !f.series || !(f.series.dates || []).length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    function set(id, html) { var e = document.getElementById(id); if (e) { e.innerHTML = html; } }
+    var c = f.cash || { days_available: 0, sums: {}, missed: [] }, win = f.window || { label: '', n: 0, min: 0 };
+    var minDays = c.chart_min || 5;
+    set('fl-asof', 'as of ' + esc(flDate(f.as_of)));
+
+    var badges = [];
+    var t = f.nifty_traded;
+    if (t && isNum(t.net)) {
+      badges.push('<span class="badge plain">NIFTY futures traded ' + esc(shortDate(t.date)) + ': FII bought ' +
+        flInr(t.buy, 0) + ', sold ' + flInr(t.sell, 0) + ' contracts (net ' + flCnt(t.net) + ')</span>');
+    }
+    badges.push('<span class="badge plain">Positioning history: ' + flInr(win.n, 0) + ' sessions ' + esc(win.label) + '</span>');
+    /* No 20-day cash badge: the 5/20-day sums are on the FII/DII cards (one place per number, owner 2026-12-14). */
+    set('fl-badges', badges.join(''));
+
+    var stkTail = f.stk && isNum(f.stk.oi_value_cr) ? 'open interest ' + flCrCompact(f.stk.oi_value_cr) : '';
+    set('fl-kpis', [
+      flCashKpi(c, 'fii', 'FII/FPI'),
+      flCashKpi(c, 'dii', 'DII'),
+      flBookKpi(f.idx, 'FII index futures, net', win, ''),
+      flBookKpi(f.stk, 'FII stock futures, net', win, stkTail)
+    ].join(''));
+
+    /* Cash panel: cards from session 1; the daily chart from `chart_min` sessions. */
+    var missed = c.missed || [];
+    set('fl-cash-sub', c.days_available
+      ? 'Exchange provisional figures, ₹ crore' + FL_SEP + flInr(c.days_available, 0) + (c.days_available === 1 ? ' session' : ' sessions') +
+        ' on file since ' + esc(flDate(c.start_date)) + (missed.length ? FL_SEP + 'missed: ' + esc(flDays(missed)) : '')
+      : 'Exchange provisional figures, ₹ crore' + FL_SEP + 'none on file yet');
+    function card(who, name) {
+      return '<div class="cash-card"><div class="cash-card-head">' + name + FL_SEP + esc(shortDate(c.date)) + '</div>' +
+        '<div class="cash-card-val ' + flTone(c[who + '_net_cr']) + '">' + flCr(c[who + '_net_cr'], 2) + '</div>' +
+        '<div class="cash-card-sub">Bought ' + flCrPlain(c[who + '_buy_cr']) + FL_SEP + 'sold ' + flCrPlain(c[who + '_sell_cr']) + '</div></div>';
+    }
+    void card;   // kept for reference; the per-day cash cards duplicated the headline KPIs (owner 2026-12-14)
+    set('fl-cash-cards', '');
+    var notes = [];
+    if (c.days_available < minDays) {
+      notes.push('A daily chart appears once ' + minDays + ' sessions are on file (' + c.days_available + ' so far).');
+    }
+    if (missed.length) {
+      notes.push('A missing session is left as a gap, and no 5- or 20-day sum is shown across it.');
+    }
+    var cn = document.getElementById('fl-cash-note');
+    if (cn) { cn.textContent = notes.join(' '); cn.hidden = !notes.length; }
+
+    /* Positioning chart (+ the cumulative cash view once there are `chart_min` cash sessions). */
+    var modeBox = document.getElementById('fl-mode'), rangeBox = document.getElementById('fl-range');
+    var wrap = document.getElementById('fl-wrap'), note = document.getElementById('fl-chart-note');
+    var state = { mode: 'fut', range: 0 };
+    if (modeBox) { modeBox.hidden = c.days_available < minDays; }
+    function press(box, attr, val) {
+      if (!box) { return; }
+      Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute(attr) === String(val)));
+      });
+    }
+    function draw() {
+      var ok = false;
+      try { ok = flMainRender(f, state.mode, state.range); } catch (e) { ok = false; }   /* a chart failure keeps the cards */
+      if (wrap) { wrap.hidden = !ok; }
+      if (rangeBox) { rangeBox.hidden = !ok; }
+      if (modeBox && !ok) { modeBox.hidden = true; }
+      if (note) {
+        note.hidden = ok;
+        note.textContent = ok ? '' : 'The chart library did not load; every figure above is current.';
+      }
+    }
+    if (modeBox) {
+      modeBox.onclick = function (e) {
+        var b = e.target.closest('button[data-mode]');
+        if (!b) { return; }
+        state.mode = b.getAttribute('data-mode'); press(modeBox, 'data-mode', state.mode); draw();
+      };
+      press(modeBox, 'data-mode', state.mode);
+    }
+    if (rangeBox) {
+      rangeBox.onclick = function (e) {
+        var b = e.target.closest('button[data-range]');
+        if (!b) { return; }
+        state.range = Number(b.getAttribute('data-range')) || 0; press(rangeBox, 'data-range', state.range); draw();
+      };
+      press(rangeBox, 'data-range', state.range);
+    }
+    draw();
+    try { flCashChartRender(f); } catch (e) {
+      ['fl-cash-wrap', 'fl-cash-legend', 'fl-cash-credit'].forEach(function (id) { var x = document.getElementById(id); if (x) { x.hidden = true; } });
+    }
+
+    var parts = [
+      'Cash flows are the exchanges’ provisional daily net purchases (bought minus sold) in the cash market by foreign ' +
+        'portfolio investors (FII/FPI) and domestic institutions (DII), in ₹ crore. A session missing from the record ' +
+        'is left as a gap, and a 5- or 20-day sum that would include one is not shown.',
+      'Futures positioning is FIIs’ open index and stock futures contracts from NSE’s participant-wise open interest. ' +
+        '<strong>Net</strong> is long minus short contracts; <strong>long share</strong> is long contracts as a share of long plus short. ' +
+        'The percentile places today’s long share among the ' + win.n + ' sessions ' + esc(win.label) + '.'
+    ].concat((f.notes || []).map(esc)).concat([
+      'The chart stacks NIFTY 50 and the two futures books in separate bands, each on its own scale; the line above the chart gives the values.',
+      'This describes positioning only. It is context, not a prediction or a trading call.'
+    ]);
+    set('fl-explain-body', parts.map(function (p) { return '<span>' + p + '</span>'; }).join(''));
+  }
+
   function update(data) {
     try { renderFno(data.fno_direction); } catch (e) {
       var s = document.getElementById('fno-index-direction'); if (s) { s.hidden = true; }
+    }
+    try { renderFlows(data.fno_flows); } catch (e) {
+      var fl = document.getElementById('fno-flows'); if (fl) { fl.hidden = true; }
     }
     var regime = data.regime || {}, breadth = regime.breadth || {};
     // The page-head `.asof` block ("Data as of <date> / Live Unified Intel snapshot") was REMOVED
