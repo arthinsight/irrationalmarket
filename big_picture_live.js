@@ -38,7 +38,7 @@
   }
 
   /* ---------------- F&O index direction (2026-12-08) ----------------
-     Renders `data.fno_direction` (unified_intel/fno_public.py) into #fno-index-direction. The
+     Renders `data.fno_direction` (build_deploy/fno_public.py) into #fno-index-direction. The
      section stays hidden when the payload is null; the chart is skipped (tables still render) when
      the self-hosted library failed to load. Colours come from the page's CSS variables, never
      literals, so the section follows the site palette. */
