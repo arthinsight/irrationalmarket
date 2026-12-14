@@ -518,7 +518,7 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .circ-tag.t-CONVERSION{background:var(--chip-bg);color:var(--g700)}
 .circ-tag.t-AMALGAMATION{background:var(--info-bg);color:var(--info)}
 .circ-tag.t-DEMERGER,.circ-tag.t-MERGER,.circ-tag.t-GROUP-CONSOLIDATION,.circ-tag.t-DEMERGER-LISTING{background:var(--good-bg);color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
-.circ-tag.t-OPEN-OFFER{background:var(--hl);color:#fff}
+.circ-tag.t-OPEN-OFFER,.circ-tag.t-OPEN_OFFER{background:var(--hl);color:#fff}
 .circ-tag.t-BUYBACK{background:var(--info-bg);color:var(--info);box-shadow:inset 0 0 0 1px var(--info)}
 .circ-tag.t-SPECIAL-DIVIDEND{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
 .circ-tag.t-MARQUEE_DEAL{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
@@ -1139,7 +1139,7 @@ if(!window.CIRC){window.CIRC=(function(){
   }
   return {esc:esc,fmt:fmt,dmy:dmy,mcapOk:mcapOk,mcapBox:mcapBox,circRows:circRows,listRows:listRows,
           ofsStrip:ofsStrip,listStrip:listStrip,reStrip:reStrip,comingRows:comingRows,chips:chips,
-          TYPES:["LISTING_NEW", "LISTING_MORE", "PRICE_BAND", "TRADE_TO_TRADE", "SUSPENSION", "SUSPENSION_LIFTED", "DELISTING", "OFS", "INDEX", "MARQUEE_DEAL", "BULK_BLOCK_ALL"],CTYPES:["OPEN OFFER", "RIGHTS", "RE", "BUYBACK", "SPECIAL DIVIDEND", "BONUS", "SPLIT", "DEMERGER", "MERGER", "DEMERGER LISTING"]};
+          TYPES:["LISTING_NEW", "LISTING_MORE", "OPEN_OFFER", "PRICE_BAND", "TRADE_TO_TRADE", "SUSPENSION", "SUSPENSION_LIFTED", "DELISTING", "OFS", "INDEX", "MARQUEE_DEAL", "BULK_BLOCK_ALL"],CTYPES:["OPEN OFFER", "RIGHTS", "RE", "BUYBACK", "SPECIAL DIVIDEND", "BONUS", "SPLIT", "DEMERGER", "MERGER", "DEMERGER LISTING"]};
 })();}
 </script>
 <!--ANNC-LIB-END-->
@@ -1737,14 +1737,52 @@ function anncMain(P, BASE){
           var mk=i<d.step_idx?"&#10003; ":(i===d.step_idx?"&#9679; ":"");
           return '<span class="trk-step '+cls+'">'+mk+C.esc(s)+'</span>';
         }).join("");
+        var dt=d.details||{};
         var ov=[];
-        if(d.offer_price) ov.push('<div><span class="circ-lbl">Offer Price</span><b>Rs '+C.esc(d.offer_price)+'</b></div>');
-        if(d.cmp) ov.push('<div><span class="circ-lbl">CMP</span><b>Rs '+C.esc(d.cmp)+(d.offer_vs_cmp_pct?' ('+C.esc(d.offer_vs_cmp_pct)+'%)':'')+'</b></div>');
+        function addKpi(lbl,val){if(val) ov.push('<div><span class="circ-lbl">'+lbl+'</span><b>'+C.esc(String(val))+'</b></div>');}
+        if(d.offer_price) addKpi('Offer Price','Rs '+d.offer_price);
+        if(d.cmp) addKpi('CMP','Rs '+d.cmp+(d.offer_vs_cmp_pct?' ('+d.offer_vs_cmp_pct+'%)':''));
         if(d.tender_open||d.tender_close) ov.push('<div><span class="circ-lbl">Tender Window</span><b>'+C.esc(dmy(d.tender_open||""))+' &rarr; '+C.esc(dmy(d.tender_close||""))+'</b></div>');
-        if(d.record_date) ov.push('<div><span class="circ-lbl">Record Date</span><b>'+C.esc(dmy(d.record_date))+'</b></div>');
-        if(d.effective_date) ov.push('<div><span class="circ-lbl">Effective Date</span><b>'+C.esc(dmy(d.effective_date))+'</b></div>');
-        if(d.you_get||d.terms) ov.push('<div><span class="circ-lbl">Terms / Size</span><b>'+C.esc(d.you_get||d.terms)+'</b></div>');
-        if(d.verdict) ov.push('<div><span class="circ-lbl">Verdict</span><b>'+C.esc(d.verdict)+'</b></div>');
+        if(dt.ratio) addKpi('Entitlement Ratio',dt.ratio);
+        if(dt.issue_price) addKpi('Issue Price','Rs '+dt.issue_price);
+        if(dt.premium) addKpi('Premium',String(dt.premium).toUpperCase().indexOf('PAR')>=0?dt.premium:'Rs '+dt.premium);
+        if(dt.face_value) addKpi('Face Value','Rs '+dt.face_value);
+        if(dt.issue_size_cr) addKpi('Issue Size','Rs '+dt.issue_size_cr+' Cr');
+        if(dt.sub_x) addKpi('Subscription',dt.sub_x+'x');
+        if(dt.re_open||dt.re_close) ov.push('<div><span class="circ-lbl">RE Trading Window</span><b>'+C.esc(dmy(dt.re_open||""))+' &rarr; '+C.esc(dmy(dt.re_close||""))+'</b></div>');
+        if(dt.issue_open||dt.issue_close) ov.push('<div><span class="circ-lbl">Issue Window</span><b>'+C.esc(dmy(dt.issue_open||""))+' &rarr; '+C.esc(dmy(dt.issue_close||""))+'</b></div>');
+        if(dt.partly_paid) addKpi('Share Structure',dt.partly_paid);
+        if(dt.resulting_co) addKpi('Resulting Entity',dt.resulting_co+(dt.listed_symbol?' ('+dt.listed_symbol+')':''));
+        if(dt.listed_date) addKpi('Listing Date',dmy(dt.listed_date));
+        if(dt.demerged_business) addKpi('Demerged Business',dt.demerged_business);
+        if(dt.turnover_pct) addKpi('% of Turnover',dt.turnover_pct);
+        if(dt.turnover_rs) addKpi('Segment Turnover',dt.turnover_rs);
+        if(dt.networth_pct) addKpi('% of Net Worth',dt.networth_pct);
+        if(dt.appointed_date) addKpi('Appointed Date',dmy(dt.appointed_date));
+        if(d.record_date) addKpi('Record Date',dmy(d.record_date));
+        if(d.effective_date) addKpi('Effective Date',dmy(d.effective_date));
+        if(dt.nclt_order_date) addKpi('NCLT Sanction',dmy(dt.nclt_order_date)+(dt.nclt_bench?' ('+dt.nclt_bench+')':''));
+        if(dt.transferor_co) addKpi('Transferor Co',dt.transferor_co);
+        if(dt.demerged_co) addKpi('Demerged Co',dt.demerged_co);
+        if(dt.acquirer) addKpi('Acquirer',dt.acquirer);
+        if(dt.pac) addKpi('PAC',dt.pac);
+        if(dt.offer_pct) addKpi('Offer Size',dt.offer_pct+'%'+(dt.consideration_cr?' (Rs '+dt.consideration_cr+' Cr)':''));
+        if(dt.spa_price) addKpi('SPA Price','Rs '+dt.spa_price+(dt.spa_pct?' ('+dt.spa_pct+'%)':''));
+        if(dt.manager) addKpi('Offer Manager',dt.manager);
+        if(dt.target_entity) addKpi('Target Entity',dt.target_entity);
+        if(dt.deal_value_cr) addKpi('Deal Value','Rs '+dt.deal_value_cr+' Cr');
+        if(dt.stake_pct) addKpi('Stake Acquired/Sold',dt.stake_pct+'%');
+        if(dt.floor_price) addKpi('Floor Price','Rs '+dt.floor_price);
+        if(dt.discovered_price) addKpi('Exit / Discovered Price','Rs '+dt.discovered_price);
+        if(d.you_get||d.terms) addKpi('Terms / Entitlement',d.you_get||d.terms);
+        if(d.verdict) addKpi('Verdict',d.verdict);
+        var notes=[];
+        if(dt.objects) notes.push('<div><b>Objects of Issue:</b> '+C.esc(dt.objects)+'</div>');
+        if(dt.terms_note) notes.push('<div><b>Exchange Terms:</b> '+C.esc(dt.terms_note)+'</div>');
+        if(dt.rationale) notes.push('<div><b>Rationale:</b> '+C.esc(dt.rationale)+'</div>');
+        if(dt.reduction_summary) notes.push('<div><b>Capital Reduction Details:</b> '+C.esc(dt.reduction_summary)+'</div>');
+        if(dt.trigger) notes.push('<div><b>Regulatory Trigger:</b> '+C.esc(dt.trigger)+'</div>');
+        if(Array.isArray(dt.why)&&dt.why.length) notes.push('<div><b>Key Takeaways:</b> '+dt.why.map(C.esc).join(' &middot; ')+'</div>');
         var tl=(d.timeline||[]).map(function(t){
           var lk=t.link?'<a href="'+C.esc(t.link)+'" target="_blank" rel="noopener">Open PDF &#8599;</a>':'';
           return '<li><div><b>'+C.esc(dmy(t.date||""))+'</b> &middot; <span class="circ-tag">'+C.esc(t.stage||"Filing")+'</span> '+lk+'</div>'+
@@ -1756,6 +1794,7 @@ function anncMain(P, BASE){
           '<div class="circ-co">'+C.esc(fmtFam(d.family))+' &middot; Step '+(d.step_idx+1)+' of '+d.step_total+': '+C.esc(d.stage_label||"")+'</div>'+
           '<div class="trk-steps">'+steps+'</div>'+
           (ov.length?'<div class="trk-ov">'+ov.join("")+'</div>':'')+
+          (notes.length?'<div class="circ-co" style="margin-top:8px;padding:8px 10px;background:var(--bg-alt,#f8f9fb);border-radius:6px;line-height:1.45">'+notes.join("")+'</div>':'')+
           '<h4 style="margin:var(--sp-3) 0 0;font-size:var(--fs-sm)">Filings Timeline ('+(d.timeline||[]).length+')</h4>'+
           '<ul class="trk-tl">'+tl+'</ul>';
       })
@@ -1780,7 +1819,7 @@ function anncMain(P, BASE){
       $('annc-trktbody').innerHTML='<tr><td colspan="5" class="circ-empty">No matching special situations.</td></tr>';
       return;
     }
-    $('annc-trktbody').innerHTML=rows.slice(0,250).map(function(r,idx){
+    $('annc-trktbody').innerHTML=rows.map(function(r,idx){
       var pct=r.step_total?Math.round(((r.step_idx+1)/r.step_total)*100):0;
       var fcls=r.status==="COMPLETED"?"done":(r.status==="WITHDRAWN"?"wd":"");
       var sub=[];
@@ -1799,7 +1838,7 @@ function anncMain(P, BASE){
           '<div class="circ-co">'+C.esc(r.stage_label)+'</div></td>'+
         '<td class="circ-num">'+C.esc(dmy(r.last_date))+'</td></tr>';
     }).join("");
-    TRK._shown=rows.slice(0,250);
+    TRK._shown=rows;
   }
   function paint(){drawDigest();drawCirculars();drawUnlocks();drawTracker();}
   function draw(){loadDates(neededDates(), paint);}
