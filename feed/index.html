@@ -1220,6 +1220,12 @@ function anncMain(P, BASE){
   var CIRCD=P.circ_dates||[];                       // calendar dates that HAVE circulars, newest first
   var LATEST_ANN=P.dates[0];                        // newest polished digest
   var LATEST_CIRC=CIRCD[0]||P.today;                // newest day the exchange feed produced anything
+  /* LATEST = LAST WORKING DAY .. TODAY (owner 2026-12-15). The payload names the last trading day
+     before today (`latest_from`, NSE holidays applied); an older payload without it falls back to the
+     previous weekday. Every date in between is included, so a weekend's filings are not skipped. */
+  var LATEST_FROM=P.latest_from||(function(){
+    var t=new Date(P.today+"T00:00:00Z"); do{t.setUTCDate(t.getUTCDate()-1);}while(t.getUTCDay()===0||t.getUTCDay()===6);
+    return t.toISOString().slice(0,10);})();
   var span=function(){return st.mode==="7d";};
   var annDate =function(){return st.mode==="latest"?LATEST_ANN :(span()?null:st.mode);};
   var circDate=function(){return st.mode==="latest"?LATEST_CIRC:(span()?null:st.mode);};
@@ -1513,7 +1519,8 @@ function anncMain(P, BASE){
     /* MOVERS as ranked cards. The star means what it means in the digest — a NAMED superstar
        allottee — and it carries the proposed/allotted status with it. The old table reused the same
        glyph for "is a top mover", which is a different claim about a different thing. */
-    /* Top movers always stay visible regardless of the market-cap filter; mcap applies only to By theme. */
+    /* Top movers always stay visible regardless of the market-cap filter; mcap applies only to By theme
+       (Oracle 2026-12-13, owner-approved 2026-12-14). */
     var mv=(D.movers||[]).filter(function(m){
       return hit((m.symbol||"")+" "+(m.company||"")+" "+(m.headline||""));});
     var movers=(D.movers||[]).length
@@ -1610,7 +1617,14 @@ function anncMain(P, BASE){
      FORWARD from today, where "yesterday" means nothing. */
   function latestDates(){
     var ds=eachDate();                       // newest first
-    return ds.slice(0, 2);
+    var r=ds.filter(function(d){return d>=LATEST_FROM && d<=P.today;});
+    return r.length ? r : ds.slice(0, 1);    // nothing polished in the window yet: the newest digest
+  }
+  /* Section 2 in Latest: every circular date from the last working day on (forward listing dates
+     included, as before), newest first. */
+  function latestCircDates(){
+    var r=CIRCD.filter(function(d){return d>=LATEST_FROM;});
+    return r.length ? r : [LATEST_CIRC];
   }
   function drawDigest(){
     var dates=span()?spanDates():(st.mode==="latest"?latestDates():[annDate()||LATEST_ANN]);
@@ -1641,8 +1655,9 @@ function anncMain(P, BASE){
 
   function drawCirculars(){
     var all=[];
-    if(span()) (P.circ_dates||[]).forEach(function(d){all=all.concat(circOf(d));});
-    else all=circOf(circDate());
+    var cds=span()?(P.circ_dates||[]):(st.mode==="latest"?latestCircDates():[circDate()]);
+    cds.forEach(function(d){all=all.concat(circOf(d));});
+    var multi=cds.length>1;
     all=all.slice().sort(function(a,b){return a.date<b.date?1:(a.date>b.date?-1:0);});
     var rows=all;
     if(st.types.size) rows=rows.filter(function(r){return st.types.has(r.type);});
@@ -1655,10 +1670,11 @@ function anncMain(P, BASE){
        defect fixed for section 3 on 2026-08-17, left in place here. A total that does not
        match the screen is how a reader concludes a row is missing rather than filtered. */
     rows=rows.filter(function(r){return C.mcapOk(r,mc.lo,mc.hi);});
-    $('annc-c2').textContent=rows.length+" of "+all.length+" · "+(span()?"last 7 days":dmy(circDate()));
+    $('annc-c2').textContent=rows.length+" of "+all.length+" · "+(span()?"last 7 days":
+      (multi?dmy(cds[cds.length-1])+" → "+dmy(cds[0]):dmy(cds[0])));
     // The Date column only earns its place when the rows span more than one day.
-    $('annc-th-date').style.display=span()?"":"none";
-    $('annc-t2').innerHTML=C.circRows(rows,span());
+    $('annc-th-date').style.display=multi?"":"none";
+    $('annc-t2').innerHTML=C.circRows(rows,multi);
   }
 
   function drawUnlocks(){
@@ -1703,7 +1719,7 @@ function anncMain(P, BASE){
      circulars module: ONE function owns the decision, and everything else reads it. */
   function neededDates(){
     if(span()) return (P.files||[]).slice();
-    if(st.mode==="latest") return latestDates().concat([LATEST_CIRC]);
+    if(st.mode==="latest") return latestDates().concat(latestCircDates());
     return [st.mode];
   }
   var TRK={loaded:false,loading:false,items:[],fams:new Set(),q:"",comp:false,view:"cal"};
@@ -1843,7 +1859,7 @@ function anncMain(P, BASE){
   function paint(){drawDigest();drawCirculars();drawUnlocks();drawTracker();}
   function draw(){loadDates(neededDates(), paint);}
   /* one market-cap range governs all three sections, like the date does */
-  var mc={lo:"300",hi:""};
+  var mc={lo:"",hi:""};                  // no default floor (owner 2026-12-15: removed the 300 cr default)
   var ct=new Set();
   // `_touched` distinguishes the DEFAULT range from one the reader actually set - see the unlock
   // filter above, which honours the second and ignores the first.
@@ -1945,5 +1961,5 @@ function anncMain(P, BASE){
   });
 })();
 </script>
-<script src="/public_nav.js?v=5fae6dda96"></script></body>
+<script src="/public_nav.js?v=cda495b254"></script></body>
 </html>
