@@ -291,6 +291,42 @@ html{scroll-behavior:smooth}body>.wrap.wide{width:min(calc(100% - 40px),1440px);
   .person-grid{grid-template-columns:1fr}
 }
 
+/* ── Captured RHP tables: grouped header (2026-10-05, ORIENTCABL) ─────────────────────────────
+   `gridTable` prints a period once over its columns (`Fiscal 2026` over `In ₹ million | As a
+   percentage of revenue ...`). Header text wraps inside a capped width so a long leaf label no
+   longer sets the column width; body figures stay on one line. The label column is pinned on
+   every width, since these tables run to 9-15 columns and scroll sideways on desktop too. */
+.grid-table th{white-space:normal;min-width:9ch;max-width:16ch;vertical-align:bottom;line-height:1.35}
+.grid-table th.grp{text-align:center;border-bottom:2px solid #cbd5e1;color:#334155;max-width:none}
+.grid-table td.txt{white-space:normal;min-width:22ch;max-width:44ch;text-align:left}
+.grid-table th:first-child,.grid-table td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:16ch;max-width:26ch}
+.grid-table thead th:first-child{background:#fff;z-index:3}
+.grid-table td{padding:8px 10px}
+.grid-table tbody tr:nth-child(even) td{background:#fbfcfe}
+.grid-table tbody tr:hover td{background:#f1f5f9}
+
+/* No source or description notes on any page (owner 2026-10-05): "Source: NSE lock-in circular...",
+   "Net proceeds as disclosed in the offer document...", peer-method lines and the like. One rule, so
+   a note added later is hidden too. A notice that changes what the reader sees (a truncated list,
+   an empty table) uses `.muted` instead and stays visible. */
+.method-note{display:none}
+/* The TradingView price chart (company_store_prototype.js window.__LWC_PRICE__, every screen + the company page,
+   2026-12-08). LWC v4 lays its panes out as a
+   <table>, so the page's table/th/td rules are reset inside the box (the trap /screens/fno/ hit, `.fno-chart td`). */
+.lwc-price{height:340px;min-width:0}
+.lwc-price table{width:auto;border-collapse:separate;font-size:inherit}
+.lwc-price td,.lwc-price th{padding:0;border:0;min-width:0;white-space:normal;text-align:initial;overflow-wrap:normal}
+.lwc-attr{margin-top:4px;font-size:var(--fs-xs,11px);color:var(--muted,#64748b);text-align:right}
+.lwc-attr a{color:inherit}
+/* The fallback chart card sits outside #tab-momentum2, which scopes the stage chart's own rules
+   (momentum_2_dashboard _CSS): the same look, restated for `.lwc-fallback`. */
+.lwc-fallback{background:var(--card);border:1px solid var(--g100);border-radius:var(--r-md,8px);padding:14px 16px;color:var(--txt);margin:12px 0}
+.lwc-fallback .m2chartbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.lwc-fallback .m2tf button{background:var(--g100);color:var(--g700);border:1px solid var(--g100);border-radius:var(--r-md,8px);padding:3px 11px;margin-right:5px;cursor:pointer;font-size:var(--fs-sm,12.5px)}
+.lwc-fallback .m2tf button.active{background:var(--hl);color:#fff;border-color:var(--hl)}
+.lwc-fallback .m2hover{font-size:var(--fs-sm,12.5px);color:var(--txt);font-variant-numeric:tabular-nums}
+@media(max-width:700px){.lwc-price{height:280px}}
+
 
 /* BOTH ROWS STAY PUT (owner 2026-08-18: "both should stay at top ... currently when I scroll down
    top nav goes away"). Row 1 pins to the viewport top; row 2 pins directly beneath it at --nav1-h,
@@ -455,6 +491,10 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
   white-space:nowrap}
 .co-sub-a:hover{color:#0f172a}
 .co-sub-a.active{border-bottom-color:#2563eb;color:#2563eb}
+/* Phones: ONE scrolling row, never a wrapped second line (2026-12-08, the fifth tab F&O). A wrapped
+   row doubles the sticky bar's height and pushes every page down. */
+@media(max-width:700px){.co-sub{flex-wrap:nowrap;gap:18px;overflow-x:auto;scrollbar-width:none}
+  .co-sub::-webkit-scrollbar{display:none}}
 
 
 .op header,.op footer,.op section,.op article,.op nav,.op aside{
@@ -485,7 +525,7 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 </head>
 <body>
 <header class="site-header"><nav class="public-company-nav nav" aria-label="Primary navigation"><a class="brand" href="../../index.html"><span class="brand-mark">A</span><span>Arth Insight</span></a><div class="nav-links"><a href="../../index.html">Home</a><a href="../../bigpicture/">Big Picture</a><a href="../../feed/">Feed</a><a href="../../ipo/">IPO Intelligence</a><a href="../../screens/">Screens</a></div></nav></header>
-<div class="wrap wide"><nav class="co-sub" aria-label="Screens"><a class="co-sub-a" href="../../screens/momentum/">Momentum</a><a class="co-sub-a" href="../../screens/investing/">Investing</a><a class="co-sub-a" href="../../screens/new-listing/">New Listing</a><a class="co-sub-a active" href="../../screens/reports/" aria-current="page">One Pager Report</a></nav>
+<div class="wrap wide"><nav class="co-sub" aria-label="Screens"><a class="co-sub-a" href="../../screens/momentum/">Momentum</a><a class="co-sub-a" href="../../screens/investing/">Investing</a><a class="co-sub-a" href="../../screens/new-listing/">New Listing</a><a class="co-sub-a" href="../../screens/fno/">F&O</a><a class="co-sub-a" href="https://arthinsight.com/pro/concall/">Concall Intel</a><a class="co-sub-a active" href="../../screens/reports/" aria-current="page">One Pager Report</a></nav>
 
 <div class="intro"><div><p class="eyebrow">Weekly</p><h1>One Pager Report</h1><p class="rep-intro">One page on a single company — what the business is, what the accounts say, what the filing discloses and what it leaves out. Published as we read them, roughly one a week.</p></div></div><div class="rep-list"><a class="rep-card" href="../../reports/esds/"><div><span class="rep-kind stock">Stock</span><h2 class="rep-title">ESDS Software Solution</h2><div class="rep-co">ESDS Software Solution Limited</div><p class="rep-blurb">A Rs 472 crore Indian cloud provider listed on 4 September with a USD 1.25 billion, five-year AI-compute contract in Australia already signed - five times its revenue - and a prospectus that names neither the counterparty nor who pays whom. The counterparty, Sharon AI, has filed the contract with the SEC: ESDS is the buyer, and the customer paying ESDS is still unnamed.</p></div><div class="rep-meta">5 Sep 2026<span class="rep-open">Read →</span></div></a><a class="rep-card" href="../../reports/heg/"><div><span class="rep-kind stock">Stock</span><h2 class="rep-title">HEG</h2><div class="rep-co">HEG Limited</div><p class="rep-blurb">The world&#x27;s largest single-location graphite electrode plant is funding a Rs 2,200 crore bet on battery materials — and the FY26 annual report answers almost none of the questions that would let you underwrite it.</p></div><div class="rep-meta">4 Sep 2026<span class="rep-open">Read →</span></div></a><a class="rep-card" href="../../reports/wabag/"><div><span class="rep-kind stock">Stock</span><h2 class="rep-title">VA Tech Wabag</h2><div class="rep-co">VA Tech Wabag Limited</div><p class="rep-blurb">A ₹19,400 crore order book and net cash for a seventh year — against revenue up 21% while operating profit fell 17%, and 233 days of receivables.</p></div><div class="rep-meta">28 Aug 2026<span class="rep-open">Read →</span></div></a></div>
 <footer><a href="https://arthinsight.com/">arthinsight.com</a></footer>
