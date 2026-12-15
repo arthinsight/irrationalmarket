@@ -148,7 +148,6 @@
   "IBINFO",
   "ICEMAKE",
   "ICL",
-  "INCREDHOLDINGS",
   "INDOAMIN",
   "INDTERRAIN",
   "INFLAME",
@@ -220,7 +219,7 @@
   "MOLDTECH",
   "MOMAIAPPARELS",
   "MONOMARK",
-  "MOTHERAGRIFOOD",
+  "MOTHERAGRI",
   "MOTOGENFIN",
   "MOXSH",
   "MSL",
@@ -310,6 +309,7 @@
   "SUNREST",
   "SUPTANERY",
   "SURANAT&P",
+  "SVATANTRAMICROFIN",
   "SVPGLOB",
   "SWASTIK",
   "TAKE",
@@ -334,7 +334,6 @@
   "VASUPRADA",
   "VECTRAS",
   "VELJAN",
-  "VERITASFINANCE",
   "VIJAYPD",
   "VIJSOLX",
   "VIMTALABS",
@@ -352,5 +351,5 @@
   "YASHOPTICS",
   "ZENITHSTL"
  ],
- "n_retained": 348
+ "n_retained": 347
 }
