@@ -60,6 +60,7 @@
   "BONDADA",
   "BRISK",
   "CANHLIFE",
+  "CARLSBERGINDIA",
   "CENTEXT",
   "CEWATER",
   "CHANDAN",
@@ -148,6 +149,7 @@
   "IBINFO",
   "ICEMAKE",
   "ICL",
+  "INCRDFIN",
   "INDOAMIN",
   "INDTERRAIN",
   "INFLAME",
@@ -253,6 +255,7 @@
   "PHOENXINTL",
   "PLADAINFO",
   "PRAKASHSTL",
+  "PRASADITYAARC",
   "PREMIER",
   "PRISMX",
   "PUSHPA",
@@ -297,6 +300,7 @@
   "SIEL",
   "SIGIND",
   "SIGMA",
+  "SILLVERTONINDUSTRIES",
   "SMRUTHIORG",
   "SOCIALWORTHTECHNOLOGIES",
   "SOLLFEGE",
@@ -334,6 +338,7 @@
   "VASUPRADA",
   "VECTRAS",
   "VELJAN",
+  "VERITASFIN",
   "VIJAYPD",
   "VIJSOLX",
   "VIMTALABS",
@@ -351,5 +356,5 @@
   "YASHOPTICS",
   "ZENITHSTL"
  ],
- "n_retained": 347
+ "n_retained": 352
 }
