@@ -1246,6 +1246,7 @@ var app=document.getElementById('store-company');
 function sym(){var m=/[?&]sym=([^&#]+)/.exec(location.search||'');return m?decodeURIComponent(m[1]).trim().toUpperCase():'';}
 function get(url,optional){return fetch(url).then(function(r){if(!r.ok){if(optional)return {};throw new Error('HTTP '+r.status);}return r.json();});}
 function merge(a,b){if(!b||typeof b!=='object')return a;Object.keys(b).forEach(function(k){if(a[k]&&b[k]&&typeof a[k]==='object'&&!Array.isArray(a[k])&&!Array.isArray(b[k]))merge(a[k],b[k]);else a[k]=b[k];});return a;}
+function hydrate(P){function at(p){var c=P;for(var i=0;i<p.length;i++){if(c==null)return undefined;c=c[p[i]];}return c;}function w(o){if(Array.isArray(o)){for(var i=0;i<o.length;i++)w(o[i]);return;}if(!o||typeof o!=='object')return;var r=o._ref;if(r&&typeof r==='object'&&!Array.isArray(r)){delete o._ref;Object.keys(r).forEach(function(k){if(o[k]===undefined){var v=at(r[k]);if(v!==undefined)o[k]=(v&&typeof v==='object')?JSON.parse(JSON.stringify(v)):v;}});}Object.keys(o).forEach(function(k){w(o[k]);});}w(P);return P;}
 function fail(message){app.innerHTML='<div class="pending"><b>Screen unavailable</b><p>'+message+'</p></div>';}
 /* DEEP DIVE BUTTON (owner 2026-12-08, New Listing: "give button for Deep dive where we have stock name which
    will land to company page in new tab"). Added after each render beside the hero name, because the shared
@@ -1271,7 +1272,7 @@ function runRenderer(selected){
   // repaints #store-company. The file is cached after the first load, so a switch costs no network
   // beyond the company JSON itself.
   var script=document.createElement('script');
-  script.src='../../screens_renderer.js?v=66accce9be';
+  script.src='../../screens_renderer.js?v=5b9c757e99';
   script.onload=function(){deepDive(selected);};
   document.body.appendChild(script);
 }
@@ -1322,7 +1323,7 @@ function loadSymbol(selected,index,explorer,replace){
   return Promise.all([get('../../data/company/'+encodeURIComponent(file)),
                       get('../../data/company/'+encodeURIComponent(vol),true)])
     .then(function(parts){
-      var company=merge(parts[0]||{},parts[1]||{});
+      var company=hydrate(merge(parts[0]||{},parts[1]||{}));   /* resolve `_ref` pointers (live_keys.HYDRATE_JS) */
       var P=buildPayload(company,explorer,company,row,selected);
       document.getElementById('store-payload').textContent=JSON.stringify(P)/* no </ escaping: this sets textContent, which is NOT parsed
         as HTML, so the sequence cannot close the script element. The company page escapes it
