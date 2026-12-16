@@ -1229,7 +1229,7 @@ function anncMain(P, BASE){
   var span=function(){return st.mode==="7d";};
   var annDate =function(){return st.mode==="latest"?LATEST_ANN :(span()?null:st.mode);};
   var circDate=function(){return st.mode==="latest"?LATEST_CIRC:(span()?null:st.mode);};
-  var day=function(d){return DAY[d]||{stats:{},circulars:[],unlocks:[],digest:null};};
+  var day=function(d){return DAY[d]||{stats:{},circulars:[],digest:null};};
   var eachDate=function(){return P.dates.slice();};
   /* Circulars come from the CALENDAR map, not from the digest days — a date with no polished digest
      still has circulars, and before this the tab could not reach them at all. */
@@ -1237,7 +1237,14 @@ function anncMain(P, BASE){
   /* The forward calendar is anchored on TODAY in every mode except an explicit date, because "the
      next 15 days" measured from a back-dated digest is not the next 15 days. */
   var unlockDate=function(){return (st.mode==="latest"||span())?P.today:st.mode;};
-  var unlocksOf=function(d){return d===P.today?(P.unlocks_now||[]):(day(d).unlocks||[]);};
+  /* ONE CALENDAR (2026-12-16, AUDIT_duplicate_data D5): a past digest day no longer carries its own copy of the
+     15-day calendar (20 files held 1,408 rows, 179 distinct, and every one was rewritten nightly). The day's view
+     is `unlocks_now` cut to [d, d+15]; rows already past are hidden by comingRows() as before. A day without a
+     digest shows none, as before. */
+  var plus15=function(iso){var t=new Date(String(iso).slice(0,10)+"T00:00:00Z");t.setUTCDate(t.getUTCDate()+15);
+    return t.toISOString().slice(0,10);};
+  var unlocksOf=function(d){var all=P.unlocks_now||[];if(d===P.today)return all;if(!day(d).has_digest)return [];
+    var hi=plus15(d);return all.filter(function(r){var x=String(r.date||"").slice(0,10);return x>=d&&x<=hi;});};
 
   $('annc-built').textContent=P.generated;
   $('annc-day').innerHTML=
