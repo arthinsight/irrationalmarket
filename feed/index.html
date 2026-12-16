@@ -540,6 +540,30 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .circ-dmodal-body table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
 .circ-dmodal-body th,.circ-dmodal-body td{padding:var(--sp-2);border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .circ-dmodal-body th{font-size:var(--fs-xs);color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+/* deals popup columns (2026-12-16): Symbol | Side | Deal (client + value/NSE+BSE/marquee tags) | Shares | Price */
+.circ-dtab .dt-sym{width:120px}
+.circ-dtab .dt-side{width:64px}
+.circ-dtab .dt-n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.circ-dtab th.dt-n{width:96px}
+.circ-dtab .dt-cli{display:block;font-weight:600;color:var(--txt);overflow-wrap:anywhere}
+.circ-dtab .dt-info{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-2);margin-top:var(--sp-1);align-items:center}
+.circ-dtab .dt-info .circ-kv{white-space:normal}
+@media (max-width:760px){
+  /* 375px: five columns do not fit. Each deal becomes a card: symbol + side on one line, the deal
+     cell at full width, then Shares and Price labelled from their header text. */
+  .circ-dtab thead{display:none}
+  .circ-dtab,.circ-dtab tbody,.circ-dtab tr{display:block;width:100%}
+  .circ-dtab tr{padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
+  .circ-dtab td{display:inline-block;border:0;padding:2px 0;vertical-align:baseline}
+  .circ-dtab td.dt-sym{width:auto;margin-right:var(--sp-2)}
+  .circ-dtab td.dt-sym .circ-co{display:inline;margin-left:var(--sp-1)}
+  .circ-dtab td:nth-child(3){display:block}
+  .circ-dtab td.dt-n{text-align:left;margin-right:var(--sp-3)}
+  .circ-dtab td.dt-n:nth-child(4)::before{content:"Shares ";color:var(--mut);font-size:var(--fs-xs);font-weight:600}
+  .circ-dtab td.dt-n:nth-child(5)::before{content:"Price Rs ";color:var(--mut);font-size:var(--fs-xs);font-weight:600}
+  .circ-dtab td.circ-empty{display:block;text-align:center}
+  .circ-dtab .circ-tag{white-space:normal}      /* a long MARQUEE label wraps instead of widening the card */
+}
 .circ-dmodal-close{font:inherit;font-size:var(--fs-xs);font-weight:700;border:1px solid var(--line);
   background:var(--chip-bg);color:var(--txt);padding:4px var(--sp-2);border-radius:var(--r-sm);cursor:pointer}
 .circ-tag.t-RIGHT_LISTING{background:var(--chip-bg);color:var(--hl);
@@ -547,6 +571,8 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .circ-src{font-size:var(--fs-xs);font-weight:700;letter-spacing:.05em;color:var(--mut)}
 .circ-subj{color:var(--txt);text-decoration:none;border-bottom:1px solid transparent}
 .circ-subj-plain{color:var(--txt)}
+.circ-colink{color:inherit;text-decoration:none;border-bottom:1px dotted var(--g300)}
+.circ-colink:hover{color:var(--hl);border-bottom-color:var(--hl)}
 .circ-subj:hover{color:var(--hl);border-bottom-color:var(--hl)}
 .circ-co{display:block;font-size:var(--fs-xs);color:var(--mut);margin-top:1px}
 .circ-days{display:inline-block;min-width:38px;text-align:center;font-size:var(--fs-xs);
@@ -626,6 +652,11 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
   .circ-stack td.circ-num{color:var(--mut);margin-right:var(--sp-2)}
   .circ-stack .circ-tag{margin-right:var(--sp-2)}
   .circ-stack td:last-child{display:block;margin-top:var(--sp-2)}
+  /* Date | Symbol | Type (2026-12-16): in the stacked list the Symbol CELL already sits right after the
+     date, so it is the one shown and the inline copy in the subject is hidden. `.circ-stack td{display:
+     inline}` above outranked `.circ-symcol{display:none}`, so phones showed the ticker twice. */
+  .circ-stack .circ-syminline{display:none}
+  .circ-stack td.circ-symcol .circ-co{display:none}
   .circ-stack td.circ-empty{text-align:center;padding:var(--sp-6) var(--sp-4)}
 }
 .circ-free{display:flex;align-items:baseline;gap:var(--sp-3);flex-wrap:wrap}
@@ -712,8 +743,8 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
       </div>
     </div>
     <div class="circ-scroll"><table class="circ-stack">
-      <thead><tr><th id="annc-th-date" style="width:96px;display:none">Date</th>
-        <th style="width:126px">Type</th><th class="circ-symcol" style="width:104px">Symbol</th>
+      <thead><tr><th id="annc-th-date" style="width:96px">Date</th>
+        <th class="circ-symcol" style="width:104px">Symbol</th><th style="width:126px">Type</th>
         <th>Subject</th></tr></thead>
       <tbody id="annc-t2"></tbody>
     </table></div>
@@ -879,6 +910,17 @@ if(!window.CIRC){window.CIRC=(function(){
      listing, so the overlap is real. `why_flagged` becomes the tooltip so a row justifies itself
      without opening the PDF. */
   var DEALS_BY_DATE={};
+  /* The deal's numbers travel as ONE string, `txt` (marquee_deals.DEAL_TXT_RE is the Python twin of
+     this regex; test_marquee_deals keeps the two in step). Split here into the Shares / Price columns
+     rather than shipping qty/price a second time in the payload (DESIGN "One fact, one published
+     home"); a closed day published before 2026-12-16 has the same format, so it parses too. A string
+     that does not parse is shown whole in the deal cell, never dropped. */
+  var DEAL_TXT_RE=/^([\d,]+) shares(?: @ (~?)Rs ([\d,.]+)( avg)?)?(?: \(~Rs ([\d,.]+) cr\))?(?: \[(.+)\])?$/;
+  function dealParts(t){
+    var m=DEAL_TXT_RE.exec(String(t||""));
+    if(!m) return {ok:false};
+    return {ok:true,qty:m[1],px:m[3]||"",avg:!!m[4],val:m[5]||"",legs:m[6]||""};
+  }
   function openDealsModal(dt){
     var items=DEALS_BY_DATE[dt]||[];
     var old=document.getElementById('circ-deal-modal'); if(old) old.remove();
@@ -889,8 +931,9 @@ if(!window.CIRC){window.CIRC=(function(){
       '<button type="button" class="circ-dmodal-close" id="circ-deal-x">Close</button></div>'+
       '<div class="circ-dmodal-bar"><input class="circ-srch" id="circ-deal-q" type="search" '+
       'style="width:100%" placeholder="Filter symbol, company or investor/client&hellip;"></div>'+
-      '<div class="circ-dmodal-body"><table><thead><tr><th style="width:110px">Symbol</th>'+
-      '<th style="width:72px">Side</th><th>Client</th><th>Deal</th></tr></thead><tbody id="circ-deal-mtb"></tbody></table></div></div>';
+      '<div class="circ-dmodal-body"><table class="circ-dtab"><thead><tr><th class="dt-sym">Symbol</th>'+
+      '<th class="dt-side">Side</th><th>Deal</th><th class="dt-n">Shares</th><th class="dt-n">Price (Rs)</th>'+
+      '</tr></thead><tbody id="circ-deal-mtb"></tbody></table></div></div>';
     document.body.appendChild(bg);
     function paintModal(q){
       var f=items;
@@ -899,14 +942,25 @@ if(!window.CIRC){window.CIRC=(function(){
       var mc=document.getElementById('circ-deal-mcnt'); if(mc) mc.textContent='('+f.length+' of '+items.length+')';
       var tb=document.getElementById('circ-deal-mtb');
       tb.innerHTML=f.length?f.map(function(x){
-        var tag=x.mq?' <span class="circ-tag t-MARQUEE_DEAL">MARQUEE: '+esc(x.mq)+'</span>':'';
+        var tag=x.mq?'<span class="circ-tag t-MARQUEE_DEAL">MARQUEE: '+esc(x.mq)+'</span>':'';
         var scls=x.side==="BUY"?"t-BONUS":(x.side==="SELL"?"t-DELISTING":"");
         var shtml=x.side?'<span class="circ-tag '+scls+'">'+esc(x.side)+'</span>':'&mdash;';
-        return '<tr><td class="circ-tick">'+esc(x.sym)+'</td>'+
-          '<td>'+shtml+'</td>'+
-          '<td>'+esc(x.cli)+(x.co?'<span class="circ-co">'+esc(x.co)+'</span>':'')+'</td>'+
-          '<td class="circ-num">'+esc(x.txt)+tag+'</td></tr>';
-      }).join(""):'<tr><td colspan="4" class="circ-empty">No matching deals.</td></tr>';
+        var dp=dealParts(x.txt);
+        /* Deal cell = WHO (client, the exchange's own spelling) + the value chip + the tags. Two rows
+           with one marquee label are two different clients (BAJAJHCARE 15-12: Kedia Securities Pvt
+           Ltd and Vijay Kishanlal Kedia), so the client name leads the cell. */
+        var info=[];
+        if(dp.val) info.push('<span class="circ-kv"><i>Value</i>~Rs '+esc(dp.val)+' cr</span>');
+        if(dp.legs) info.push('<span class="circ-kv"><i>NSE+BSE</i>'+esc(dp.legs)+'</span>');
+        if(!dp.ok) info.push('<span class="circ-kv">'+esc(x.txt)+'</span>');
+        if(tag) info.push(tag);
+        return '<tr><td class="circ-tick dt-sym">'+esc(x.sym)+(x.co?'<span class="circ-co">'+esc(x.co)+'</span>':'')+'</td>'+
+          '<td class="dt-side">'+shtml+'</td>'+
+          '<td><span class="dt-cli">'+(x.cli?esc(x.cli):'&mdash;')+'</span>'+
+            (info.length?'<span class="dt-info">'+info.join('')+'</span>':'')+'</td>'+
+          '<td class="circ-num dt-n">'+(dp.qty?esc(dp.qty):'&mdash;')+'</td>'+
+          '<td class="circ-num dt-n">'+(dp.px?(dp.avg?'<span title="quantity-weighted average of the NSE and BSE prints">~'+esc(dp.px)+' avg</span>':esc(dp.px)):'&mdash;')+'</td></tr>';
+      }).join(""):'<tr><td colspan="5" class="circ-empty">No matching deals.</td></tr>';
     }
     paintModal("");
     bg.onclick=function(e){if(e.target===bg||e.target.id==='circ-deal-x') bg.remove();};
@@ -917,6 +971,21 @@ if(!window.CIRC){window.CIRC=(function(){
     var b=e.target.closest('.circ-deal-btn'); if(!b) return;
     openDealsModal(b.getAttribute('data-deal-date')||"");
   });
+  /* SYMBOL -> COMPANY PAGE (owner 2026-12-16). Only a symbol that HAS a published company page is
+     linked; the set comes from the site's own company register `data/index.json` (rows whose `file`
+     is set -- the same register the header search and /screens/ read), handed in by the consumer via
+     setCoPages(). Until it arrives, or on a surface that never sets it, symbols stay plain text, so a
+     link can never point at a page that does not exist. Opens in a NEW TAB: the reader keeps the feed. */
+  var CO_PAGES=null, CO_UP="";
+  function setCoPages(set,up){CO_PAGES=set||null;CO_UP=up||"";}
+  function symLink(s){
+    if(!s) return "";
+    if(!CO_PAGES||!CO_PAGES[s]) return esc(s);
+    return '<a class="circ-colink" href="'+esc(CO_UP)+'company/?sym='+encodeURIComponent(s)+
+      '" target="_blank" rel="noopener" title="Open the '+esc(s)+' company page in a new tab">'+esc(s)+'</a>';
+  }
+  /* COLUMN ORDER: Date | Symbol | Type | Subject (owner 2026-12-16: "Date first, then Symbol"), the same
+     in every table built from here. `withDate` is kept for callers that show one day only. */
   function circRows(rows,withDate){
     if(!rows.length) return '<tr><td colspan="'+(withDate?4:3)+'" class="circ-empty">'+
       'No exchange circulars here. The feed refreshes 07:30 and 21:00 IST.</td></tr>';
@@ -927,11 +996,13 @@ if(!window.CIRC){window.CIRC=(function(){
         subjHtml='<button type="button" class="circ-deal-btn" data-deal-date="'+esc(r.date)+'">'+
           esc(r.subject)+' &#8599;</button>';
       } else {
-        subjHtml=(r.url?'<a class="circ-subj" href="'+esc(r.url)+'" target="_blank" rel="noopener"'
+        /* the narrow-layout ticker sits BEFORE the subject link, never inside it: it is a link of its
+           own now, and an <a> inside the PDF <a> is invalid HTML */
+        subjHtml=(r.symbol?'<b class="circ-syminline">'+symLink(r.symbol)+' · </b>':"")+
+          (r.url?'<a class="circ-subj" href="'+esc(r.url)+'" target="_blank" rel="noopener"'
                        :'<span class="circ-subj-plain"')+' title="'+
           esc(r.subject_full||r.subject)+(r.src?' · announced by '+esc(r.src):"")+
           (r.why?' · '+esc(r.why):"")+'">'+
-          (r.symbol?'<b class="circ-syminline">'+esc(r.symbol)+' · </b>':"")+
           esc(r.subject)+(r.url?'</a>':'</span>')+
           ((r.company&&!r.symbol)?'<span class="circ-co">'+esc(r.company)+'</span>':'')+
           ofsStrip(r.ofs)+listStrip(r.listing)+reStrip(r.re);
@@ -939,8 +1010,8 @@ if(!window.CIRC){window.CIRC=(function(){
       var lbl=r.type==="BULK_BLOCK_ALL"?"BULK / BLOCK":r.type.replace(/_/g," ");
       return '<tr>'+
         (withDate?'<td class="circ-num">'+esc(dmy(r.date))+'</td>':'')+
+        '<td class="circ-tick circ-symcol">'+(symLink(r.symbol)||'<span class="circ-co">&mdash;</span>')+'</td>'+
         '<td><span class="circ-tag t-'+esc(r.type)+'">'+esc(lbl)+'</span></td>'+
-        '<td class="circ-tick circ-symcol">'+(esc(r.symbol)||'<span class="circ-co">&mdash;</span>')+'</td>'+
         '<td>'+subjHtml+'</td></tr>';}).join("");
   }
   /* Listing terms, same treatment as the OFS strip. FREE FLOAT is the number that matters on listing
@@ -1137,7 +1208,7 @@ if(!window.CIRC){window.CIRC=(function(){
       if(set.has(v)) set.delete(v); else set.add(v);
       b.setAttribute("aria-pressed",set.has(v)); redraw();};
   }
-  return {esc:esc,fmt:fmt,dmy:dmy,mcapOk:mcapOk,mcapBox:mcapBox,circRows:circRows,listRows:listRows,
+  return {esc:esc,fmt:fmt,dmy:dmy,mcapOk:mcapOk,mcapBox:mcapBox,circRows:circRows,setCoPages:setCoPages,listRows:listRows,
           ofsStrip:ofsStrip,listStrip:listStrip,reStrip:reStrip,comingRows:comingRows,chips:chips,
           TYPES:["LISTING_NEW", "LISTING_MORE", "OPEN_OFFER", "PRICE_BAND", "TRADE_TO_TRADE", "SUSPENSION", "SUSPENSION_LIFTED", "DELISTING", "OFS", "INDEX", "MARQUEE_DEAL", "BULK_BLOCK_ALL"],CTYPES:["OPEN OFFER", "RIGHTS", "RE", "BUYBACK", "SPECIAL DIVIDEND", "BONUS", "SPLIT", "DEMERGER", "MERGER", "DEMERGER LISTING"]};
 })();}
@@ -1679,9 +1750,10 @@ function anncMain(P, BASE){
     rows=rows.filter(function(r){return C.mcapOk(r,mc.lo,mc.hi);});
     $('annc-c2').textContent=rows.length+" of "+all.length+" · "+(span()?"last 7 days":
       (multi?dmy(cds[cds.length-1])+" → "+dmy(cds[0]):dmy(cds[0])));
-    // The Date column only earns its place when the rows span more than one day.
-    $('annc-th-date').style.display=multi?"":"none";
-    $('annc-t2').innerHTML=C.circRows(rows,multi);
+    // DATE IS ALWAYS THE FIRST COLUMN (owner 2026-12-16: "Date, Symbol first"). It used to show only
+    // when the rows spanned more than one day; on a single day it is a constant column, but a fixed
+    // column order across views is what was asked for and the table has room for 96px.
+    $('annc-t2').innerHTML=C.circRows(rows,true);
   }
 
   function drawUnlocks(){
@@ -1880,6 +1952,22 @@ function anncMain(P, BASE){
   C.chips($('annc-srcs'),["NSE","BSE"],st.srcs,draw);
   $('annc-q').oninput=function(e){st.q=e.target.value.toLowerCase().trim(); drawDigest();};
   $('annc-cq').oninput=function(e){st.cq=e.target.value.toLowerCase().trim(); drawCirculars();};
+  /* SYMBOL -> COMPANY PAGE links in section 2 (owner 2026-12-16). The register of published company
+     pages is the site's `data/index.json` (a row with `s` and `file`), fetched with the SAME URL and
+     version tag as the header search in public_nav.js, so the browser downloads it once for both.
+     Loaded after the first paint and never blocking: until it lands, or if it fails, symbols render
+     as plain text -- never a link to a page that may not exist. */
+  if(C.setCoPages){
+    var coUp=String(BASE).replace(/data\/?$/,'');
+    fetch(coUp+'data/index.json?v=20260822b')
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(j){
+        var has={};
+        ((j&&j.companies)||[]).forEach(function(c){ if(c&&c.s&&c.file&&c.file!=='.json') has[String(c.s).toUpperCase()]=1; });
+        C.setCoPages(has,coUp); drawCirculars();
+      })
+      .catch(function(){});
+  }
   C.chips($('annc-trkfams'),TRK_FAMS,TRK.fams,drawTracker,fmtFam);
   $('annc-trkq').oninput=function(e){TRK.q=e.target.value.toLowerCase().trim(); drawTracker();};
   $('annc-trkcomp').onchange=function(e){TRK.comp=!!e.target.checked; drawTracker();};
