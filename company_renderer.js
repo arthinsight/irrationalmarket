@@ -651,6 +651,47 @@ const crMoney=(row,field,d=2)=>{let v=crVal(row,field);return v==null?'—':'₹
 const fyKey=row=>periodLabel(row&&row.fy!=null?row.fy:row&&row.period).label;
 const byFy=rows=>{let m={};A(rows).forEach(r=>{let k=fyKey(r);if(k&&!(k in m))m[k]=r});return m};
 function concise(value,limit=280){let text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<=limit)return text;let cut=text.slice(0,limit),stop=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('; '));if(stop>Math.floor(limit*.55))cut=cut.slice(0,stop+1);else cut=cut.replace(/\s+\S*$/,'');return cut.replace(/[,:;\s]+$/,'')+'…'}
+/* bizquick 2026-12-17: the offer document's printed Overview, split on its own sub-headings.
+   A sub-heading is a short line with no closing punctuation ("Vertically Integrated Solutions",
+   "Who we serve", "Personal loans:"); a bullet that opens with a short title ("• Tubular Solutions
+   The tubular ...") keeps the title in bold. Whole groups open in printed order up to OV_OPEN chars; from the first group
+   that does not fit, the rest is behind a toggle (never a later group open below a hidden earlier one). */
+const OV_OPEN=8000;
+function offerDocLabel(o){let d=String((o&&o._extraction&&o._extraction.document)||'');return /__DRHP/i.test(d)?'DRHP':/__RHP/i.test(d)?'RHP':/prospectus/i.test(d)?'prospectus':'offer document'}
+function ovHeading(p){let t=p.trim();return t.length<=80&&t.split(/\s+/).length<=10&&/^[A-Z“"‘']/.test(t)&&!/[.!?;,)\]”"’]$/.test(t)&&!/^\d/.test(t)}
+function ovPara(p){let t=p.trim(),m=t.match(/^[•●▪◦]\s*((?:[A-Z][\w&’'\-]*\s+){0,4}[A-Z][\w&’'\-]*)\s+(?=(?:The|Our|We|This|These|From|In|With|Its|It|A|An)\b)/);if(m)return'<p class="ov-bullet"><strong>'+E(m[1])+'</strong> '+E(t.slice(m[0].length))+'</p>';if(/^[•●▪◦]/.test(t))return'<p class="ov-bullet">'+E(t.replace(/^[•●▪◦]\s*/,''))+'</p>';return'<p>'+E(t)+'</p>'}
+function overviewHtml(text,label){
+    let groups=[{h:'',ps:[]}];
+    String(text||'').split(/\n{2,}/).map(p=>p.trim()).filter(Boolean).forEach(p=>{if(ovHeading(p))groups.push({h:p.replace(/:$/,''),ps:[]});else groups[groups.length-1].ps.push(p)});
+    groups=groups.filter(g=>g.ps.length);
+    let shown='',rest='',used=0,hidden=0;
+    groups.forEach((g,i)=>{let html=(g.h?'<h4>'+E(g.h)+'</h4>':'')+g.ps.map(ovPara).join('');let n=g.ps.join(' ').length;if(!hidden&&(i===0||used+n<=OV_OPEN)){shown+=html;used+=n}else{rest+=html;hidden++}});
+    return shown+(rest?'<details class="more-groups"><summary>Rest of the overview from the '+E(label)+' ('+hidden+' more section'+(hidden===1?'':'s')+')</summary>'+rest+'</details>':'')+'<p class="method-note">From the '+E(label)+'’s Business Overview, as printed.</p>'}
+/* THE DOCUMENT'S BUSINESS STORY (2026-12-17, owner: Business section Option 2; arth_engine/DESIGN §15.32).
+   `P.businessStory` = the Business-chapter paragraphs of the newest offer document / annual report, cut by code
+   (story_paragraphs), grouped by topic under the printed sub-headings: {doc:{label,date}, topics:[{k,t,g:[{h,p:[[text,
+   page]]}],more}]}. One card per topic; the first STORY_OPEN chars of a topic open, the rest behind a toggle. `seen`
+   drops a paragraph the page already printed (the offer page's Overview card prints the same text). */
+const STORY=P.businessStory&&Array.isArray(P.businessStory.topics)&&P.businessStory.topics.length?P.businessStory:null,STORY_OPEN=2500;
+const storyKey=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,80);
+function storyLabel(){let d=STORY.doc||{},m=String(d.date||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return(d.label||'document')+(m&&d.type!=='ar'?' dated '+m[3]+'-'+m[2]+'-'+m[1]:'')}
+function storyTopicHtml(tp,seen){
+    let open='',rest='',used=0;
+    A(tp.g).forEach(g=>{let ps=A(g.p).filter(x=>Array.isArray(x)&&x[0]&&!(seen&&seen.has(storyKey(x[0]))));if(!ps.length)return;
+        let html=(g.h?'<h4>'+E(g.h)+'</h4>':'')+ps.map(x=>ovPara(String(x[0]))).join(''),n=ps.reduce((s,x)=>s+String(x[0]).length,0);
+        if(!rest&&(!used||used+n<=STORY_OPEN)){open+=html;used+=n}else rest+=html});
+    if(!open)return'';
+    let more=Number(tp.more)||0;
+    return open+(rest?'<details class="more-groups"><summary>More on '+E(String(tp.t||'').toLowerCase())+'</summary>'+rest+'</details>':'')+(more?'<p class="method-note">'+more+' more paragraph'+(more===1?'':'s')+' in the document.</p>':'')}
+function storyCards(skip,seen,strengthsTitle){
+    if(!STORY)return'';
+    let note='<p class="method-note">From the '+E(storyLabel())+', as printed.</p>',out='';
+    A(STORY.topics).forEach(tp=>{if(skip&&skip.includes(tp.k))return;let body=storyTopicHtml(tp,seen);if(!body)return;
+        let title=tp.k==='strengths'&&strengthsTitle?strengthsTitle:String(tp.t||'Business');
+        out+=card(title,(tp.k==='strengths'&&strengthsTitle?'<details class="more-groups"><summary>How the company explains each strength</summary>'+body+'</details>':body)+note,tp.k==='strengths'?'positive':'')});
+    return out}
+function storyBusiness(){let c=storyCards();return c?'<div class="stack">'+c+'</div>':'<div class="empty">No business narrative is available for this company.</div>'}
+function statedStrengths(v){let seen=new Set();return A(v).map(x=>String(x&&typeof x==='object'?x.text||'':x||'').replace(/\s+/g,' ').trim()).filter(t=>t.length>=12&&!/^(?:for instance|for example|example of|e\.g\.|such as)\b/i.test(t)).filter(t=>{let k=t.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,12)}
 function inBusiness(){let b=sec('business_ops'),o=sec('overview'),cc=b.customer_concentration||{},sc=b.supplier_concentration||{},products=productsLegacy(b.products);let prod=products.map(x=>{let note=String(x.note||'').replace(/ supplied in Fiscal 2026/gi,'').replace(/ in Fiscal 2026/gi,'');return'<article class="product-card"><h3>'+E(x.category)+'</h3><p>'+E(A(x.items).join(' · '))+'</p><small>'+E(note)+'</small></article>'}).join('');let concentration=table(['Concentration','FY2024','FY2025','FY2026'],[['Top customer',N(cc.top1_pct_by_fy?.FY2024,1)+'%',N(cc.top1_pct_by_fy?.FY2025,1)+'%',N(cc.top1_pct_by_fy?.FY2026,1)+'%'],['Top five customers',N(cc.top5_pct_by_fy?.FY2024,1)+'%',N(cc.top5_pct_by_fy?.FY2025,1)+'%',N(cc.top5_pct_by_fy?.FY2026,1)+'%'],['Top ten customers',N(cc.top10_pct_by_fy?.FY2024,1)+'%',N(cc.top10_pct_by_fy?.FY2025,1)+'%',N(cc.top10_pct_by_fy?.FY2026,1)+'%'],['Top ten suppliers',N(sc.top10_pct_by_fy?.FY2024,1)+'%',N(sc.top10_pct_by_fy?.FY2025,1)+'%',N(sc.top10_pct_by_fy?.FY2026,1)+'%']]);let city=x=>{let role=String(x.role||''),m=role.match(/\b(?:in|at)\s+(?:CEL\s+)?([^,(]+)/i);if(m)return m[1].trim();let parts=String(x.location||'').split(',').map(s=>s.trim()).filter(Boolean);return parts.length>1?parts[parts.length-2]:parts[0]||'—'};return'<div class="stack">'+card('How the business makes money','<p>'+E(o.business_model||P.summary.business)+'</p>')+card('Product-group architecture',productsBlock(b.products,prod?'<div class="product-grid">'+prod+'</div>':''))+card('Revenue mix by product group',mixTable(b.revenue_split_product))+card('Geographic revenue mix',mixTable(b.revenue_split_geography))+card('Customer and supplier concentration',concentration)+card('Manufacturing footprint',plantsTable(b.plants))+card('Vertical integration','<p>'+E(b.supply_chain_integration)+'</p>')+card('Qualification stack',list(b.certifications,12))+'</div>'}
 function drhpBusinessGeneric(){
     let b=sec('business_ops'),o=sec('overview'),facts=A(b.other_material_facts);
@@ -670,10 +711,22 @@ function drhpBusinessGeneric(){
     let capValue=(x,fy)=>{let full='FY20'+fy.slice(2),installed=x.installed_capacity_by_fy?.[fy]??x.installed_capacity_by_fy?.[full],production=x.production_by_fy?.[fy]??x.production_by_fy?.[full],used=x.utilization_pct_by_fy?.[fy]??x.utilization_pct_by_fy?.[full],parts=[];if(installed!=null)parts.push(N(installed,0)+' '+E(x.capacity_unit||''));if(production!=null)parts.push('output '+N(production,0));if(used!=null)parts.push(N(used,1)+'% used');return parts.join(' · ')||'—'};
     if(capLegacy.some(x=>x.installed_capacity_by_fy||x.production_by_fy))capacity=gridTables(b.capacity_utilization)+table(['Resource','FY2024','FY2025','FY2026'],capLegacy.map(x=>[E(x.unit_or_product),capValue(x,'FY24'),capValue(x,'FY25'),capValue(x,'FY26')]));
     // The printed Overview in full (drhp/DESIGN.md §6.5a): every paragraph, tables already removed
-    // at extraction. Collapsed, so the card keeps its short lead until the reader asks for more.
+    // at extraction. bizquick 2026-12-17 (owner): shown OPEN and split on the Overview's own
+    // sub-headings ("Vertically Integrated Solutions", "Our Haldia Facility" ...), so segments,
+    // customers and facilities read as the RHP prints them; it was one collapsed block under a
+    // three-sentence lead, and the lead repeated its first paragraph. Past ~8,000 chars the rest
+    // sits behind a toggle (ATOMBERG's Overview is 40K chars).
     let fullOverview=String(o.business_overview||'').trim();
-    let overviewMore=fullOverview?'<details class="more-groups"><summary>Full overview from the RHP</summary>'+fullOverview.split(/\n{2,}/).map(p=>'<p>'+E(p)+'</p>').join('')+'</details>':'';
-    let cards=card('How the business makes money','<p>'+E(concise(o.business_model||P.summary.business,520))+'</p>'+overviewMore);
+    let cards=fullOverview?card('How the business makes money',overviewHtml(fullOverview,offerDocLabel(o))):card('How the business makes money','<p>'+E(concise(o.business_model||P.summary.business,520))+'</p>');
+    // The issuer's stated strengths (`strengths_stated`, the headings of its Competitive Strengths
+    // section, verbatim with the page): extracted for every offer document and never drawn on an
+    // offer page, because no Moat card reads them there (owner 2026-12-17: show them here).
+    let strengths=statedStrengths(b.strengths_stated);
+    if(strengths.length)cards+=card('Competitive strengths','<ol class="intel-list">'+strengths.map(x=>'<li>'+E(x)+'</li>').join('')+'</ol><p class="method-note">As the company states them in its '+E(offerDocLabel(o))+'.</p>','positive');
+    // The rest of the Business chapter (Option 2): products, customers, facilities, strategy, and the strengths
+    // explained, under the printed sub-headings. The Overview card above already prints the Overview, so the story's
+    // overview topic is skipped when it is there and any paragraph it printed is not repeated.
+    if(STORY){let seen=new Set(fullOverview.split(/\n{2,}/).map(storyKey));cards+=storyCards(fullOverview?['overview']:[],seen,strengths.length?'Competitive strengths, explained':'');}
     /* EVERY STORED PRODUCT FACT REACHES THE PAGE (2026-09-25). `note` - the description the filing
        prints beside each group, held on 485 stored entries - was never rendered, categories were
        cut at 90 characters and only 8 groups showed; measured, 31% of stored product text reached
@@ -691,9 +744,9 @@ function drhpBusinessGeneric(){
     // FIVE FIELDS THIS RENDERER NEVER READ (2026-09-24 render audit), so they were extracted,
     // gated and invisible: operating_kpi_grid (47 companies), revenue_split_geography,
     // domestic_export_mix, order_book, employees. Each takes both stored shapes - a captured grid,
-    // or the older named keys. `certifications` and `strengths_stated` stay OFF this section by
-    // owner decision: certifications is on the 4f0 exclusion list, and strengths belong to the
-    // Moat card (R1).
+    // or the older named keys. `certifications` stays OFF this section by owner decision (the 4f0
+    // exclusion list). `strengths_stated` was kept off for the Moat card (R1), which never drew it on
+    // an offer page; since 2026-12-17 it is the "Competitive strengths" card above (owner).
     if(A(b.revenue_split_geography).length){let g=mixTable(b.revenue_split_geography);if(g)cards+=card('Geographic revenue mix',g);}
     let dx=b.domestic_export_mix,dxHtml=gridTables(dx);
     if(plainObj(dx))dxHtml+=byFyTable('Revenue by market',[['Domestic',dx.domestic_pct_by_fy],['Export',dx.export_pct_by_fy]]);
@@ -1928,7 +1981,8 @@ segmentCase:cuInvestment,segmentBusiness:cuBusiness,segmentFinancials:standardFi
     drhpCase:inInvestment,drhpBusiness:drhpBusinessGeneric,drhpFinancials:standardFinancials,drhpExecution:inExecution,drhpOwnership:inOwnership,drhpRisks:inRisks,drhpPeers:inPeers,drhpListing:drhpListingWithAnchors,drhpVerdict:inVerdictDrhp,
     drhpGenericCase:drhpInvestmentGeneric,drhpGenericExecution:drhpExecutionGeneric,
     drhpGenericRisks:drhpRisksGeneric,drhpGenericPeers:drhpPeersGeneric,drhpGenericListing:drhpListingWithAnchors,
-opInvestment,opBusiness,opFinancials:standardFinancials,opExecution,opRisks,opPeers
+opInvestment,opBusiness,opFinancials:standardFinancials,opExecution,opRisks,opPeers,
+    storyBusiness
 };
 /* ENGINE CARDS (arth_engine.page_model, F-45 / F-5a, owner 2026-10-14). A section whose pageModel entry carries
    `cards` is drawn from them: each card is one investor question, each block typed data (never HTML; everything is
@@ -2008,7 +2062,7 @@ function engBlock(b){switch(b&&b.type){
 function engCards(cards){engCss();var h=A(cards).map(function(c){var body=(c.q?'<p class="eng-q">'+E(c.q)+'</p>':'')+A(c.blocks).map(engBlock).join('');return card(c.title,body,'eng-card')}).join('');return h?'<div class="eng-cards">'+h+'</div>':''}
 function engSection(s,old){return function(){var o=old?old():'';return(s.legacy==='before'?o:'')+engCards(s.cards)+(s.legacy==='after'?o:'')}}
 const legacyTabs=allTabs.filter(t=>t[0]!=='listing'||(!M.stock&&P.ipo?.summary?.Symbol)).filter(t=>t[0]!=='ownership'||P.coverage.drhp||['EXIDEIND','CUMMINSIND'].includes(I.symbol)).filter(t=>t[0]!=='verdict'||R.verdict||I.symbol==='CUMMINSIND');
-const tabs=PM?A(PM.sections).map(s=>{let h=HANDLERS[s.renderer]||HANDLERS[s.id]||(()=>'<div class="empty">This module has no compatible renderer.</div>');return[s.id,s.label,Array.isArray(s.cards)?engSection(s,s.legacy?h:null):h]}):legacyTabs;
+const tabs=PM?A(PM.sections).map(s=>{let h=HANDLERS[s.renderer]||HANDLERS[s.id]||(()=>'<div class="empty">This module has no compatible renderer.</div>');/* the document's Business story under any other Business renderer (2026-12-17, Option 2): drhpBusiness and storyBusiness draw it themselves */if(s.id==='business'&&STORY&&s.renderer!=='drhpBusiness'&&s.renderer!=='storyBusiness'){let own=h;h=()=>own()+'<div class="stack">'+storyCards()+'</div>'}return[s.id,s.label,Array.isArray(s.cards)?engSection(s,s.legacy?h:null):h]}):legacyTabs;
 let verticalTabs=PM?tabs:(A(P.themes).length?[...tabs.slice(0,2),['themes','Themes & Need of Hour',themeIntelligence],...tabs.slice(2)]:tabs);
 if ((PM && PM.adapters && PM.adapters.deepDive && PM.adapters.deepDive.profile === "operating-deep-dive") || I.symbol === "WELCORP") {
     /* Verdict is LAST and Offer & Listing FIRST, the same rule as
