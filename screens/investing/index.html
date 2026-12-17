@@ -980,6 +980,9 @@ if(!window.M2D){window.M2D=(function(){
                   c.deepdive=Object.assign({},b.deepdive||{},{px:v.deepdive.px});
                 if(v&&v.drhp&&v.drhp.grades!==undefined)
                   c.drhp=Object.assign({},b.drhp||{},{grades:v.drhp.grades});
+                /* company-split:m2 -- the bhav fallback series is daily data and lives in v.json since the
+                   2026-12-17 split (build_deploy/DESIGN.md Company files); an older base still carries it. */
+                if(v&&v.marketFallback!==undefined)c.marketFallback=v.marketFallback;
                 return c;})
       /* `marketFallback` is the SECOND price source and must be honoured here too. It is the bhav
          series `company_public_page.build_sidecars` plants for a company the Stage engine could not
@@ -1292,7 +1295,7 @@ function runRenderer(selected){
   // repaints #store-company. The file is cached after the first load, so a switch costs no network
   // beyond the company JSON itself.
   var script=document.createElement('script');
-  script.src='../../screens_renderer.js?v=deff6b667b';
+  script.src='../../screens_renderer.js?v=10fda1bf03';
   script.onload=function(){deepDive(selected);};
   document.body.appendChild(script);
 }
@@ -1340,10 +1343,12 @@ function loadSymbol(selected,index,explorer,replace){
      `data/company_page/<SYM>.json`; it is now planted into the base payload by
      `company_public_page.build_sidecars`, so `company` IS the `extra` argument. Note the base file
      is `row.file`, NOT `<selected>.json` -- `M&M` is stored as `M_M.json`. */
+  /* company-split:results -- the results file is optional, like v.json (build_deploy/DESIGN.md Company files) */
   return Promise.all([get('../../data/company/'+encodeURIComponent(file)),
-                      get('../../data/company/'+encodeURIComponent(vol),true)])
+                      get('../../data/company/'+encodeURIComponent(vol),true),
+                      get('../../data/company/results/'+encodeURIComponent(file),true)])
     .then(function(parts){
-      var company=hydrate(merge(parts[0]||{},parts[1]||{}));   /* resolve `_ref` pointers (live_keys.HYDRATE_JS) */
+      var company=hydrate(merge(merge(parts[0]||{},parts[1]||{}),parts[2]||{}));   /* resolve `_ref` pointers (live_keys.HYDRATE_JS) */
       var P=buildPayload(company,explorer,company,row,selected);
       document.getElementById('store-payload').textContent=JSON.stringify(P)/* no </ escaping: this sets textContent, which is NOT parsed
         as HTML, so the sequence cannot close the script element. The company page escapes it
