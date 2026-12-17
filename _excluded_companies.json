@@ -29,6 +29,7 @@
   "ANTALA",
   "APLAB",
   "APOLLOIN",
+  "APPLCONTAINERS",
   "APSISAERO",
   "ARAVALIS",
   "ARENTERP",
@@ -86,6 +87,7 @@
   "CURAA",
   "CYBERTECH",
   "DAINCOLOURCHEM",
+  "DASRAHEALTHCARE",
   "DECPO",
   "DEEP",
   "DESTINY",
@@ -114,6 +116,7 @@
   "EVEXIA",
   "EXXARO",
   "FERVENTSYN",
+  "FIBE",
   "FILATFASH",
   "FOODSIN",
   "FRANKLININD",
@@ -142,6 +145,7 @@
   "HESTERBIO",
   "HILTON",
   "HINDAPL",
+  "HOTELPOLOTOWERS",
   "HOTLSILV",
   "HRMNYCP",
   "HRYNSHP",
@@ -355,5 +359,5 @@
   "YASHOPTICS",
   "ZENITHSTL"
  ],
- "n_retained": 351
+ "n_retained": 355
 }
