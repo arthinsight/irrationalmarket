@@ -554,12 +554,15 @@ const gridTables=v=>A(v).filter(x=>x&&Array.isArray(x.rows)).map(x=>gridTable(x)
    is `S. No. | Facility | Description of Operations` listing six sites across India, the UK and
    Thailand; it reached the payload and still rendered em-dashes because this card read
    `x.location`, `x.role` and `x.ownership`, none of which exist on a grid. */
+const isNoisePlantGrid=g=>{let h=A(A(g&&g.rows).slice(0,5)).map(r=>A(r).join(' ')).join(' ');return /stamp\s+duty|lessor\s+is\s+a\s+related|description\s+of\s+the\s+leasehold/i.test(h)&&!/manufacturing\s+unit|factory\s+capacity/i.test(h)};
+const isNoisePlantRow=x=>{let t=[x&&x.location,x&&x.role].join(' ');return (/^(?:registered|corporate|head|zonal|regional|branch)\s+(?:and\s+(?:corporate|registered)\s+)?office|\b(?:awfis|wework|coworking|co-working)\b|^office\s*[–-]/i.test(String(x&&x.location||'').trim())||/registered\s+and\s+corporate\s+office/i.test(t))&&!/manufacturing|factory|\bplant\b|warehouse|production|data\s+cent/i.test(String(x&&x.role||''))};
+const plantCity=x=>{let role=String(x.role||''),m=role.match(/\b(?:in|at)\s+(?:CEL\s+)?([^,(]+)/i);if(m)return m[1].trim();let parts=String(x.location||'').replace(/\s*[-–]?\s*\b\d{6}\b.*$/,'').split(',').map(s=>s.trim()).filter(Boolean);let tail=parts.filter(p=>!/^(?:plot\s+no|survey\s+no|block|floor|wing|phase|gidc|midc|road|marg)/i.test(p));return (tail.length>=2?tail.slice(-2).join(', '):parts.slice(-2).join(', '))||'—'};
 function plantsTable(v){
-    const grids=gridTables(v);
-    const legacy=A(v).filter(x=>x&&!Array.isArray(x.rows));
+    const cleanGrids=A(v).filter(x=>x&&Array.isArray(x.rows)&&!isNoisePlantGrid(x));
+    const grids=gridTables(cleanGrids);
+    const legacy=A(v).filter(x=>x&&!Array.isArray(x.rows)&&!isNoisePlantRow(x));
     if(!legacy.length)return grids;
-    const city=x=>{let role=String(x.role||''),m=role.match(/\b(?:in|at)\s+(?:CEL\s+)?([^,(]+)/i);if(m)return m[1].trim();let parts=String(x.location||'').split(',').map(s=>s.trim()).filter(Boolean);return parts.length>1?parts[parts.length-2]:parts[0]||'—'};
-    return grids+table(['Location','Facility','Tenure'],legacy.map(x=>[E(city(x)),E(x.role),E(x.ownership||'—')]));
+    return grids+table(['Location','Facility','Tenure'],legacy.map(x=>[E(plantCity(x)),E(x.role),E(x.ownership||'—')]));
 }
 /* THE PRODUCT CARDS take grids too. A catalogue captured as `Product | Description` reaches
    `products` as `{rows, source_page}`, and both card mappings read `x.category` / `x.items`, so
@@ -659,10 +662,12 @@ function concise(value,limit=280){let text=String(value||'').replace(/\s+/g,' ')
 const OV_OPEN=8000;
 function offerDocLabel(o){let d=String((o&&o._extraction&&o._extraction.document)||'');return /__DRHP/i.test(d)?'DRHP':/__RHP/i.test(d)?'RHP':/prospectus/i.test(d)?'prospectus':'offer document'}
 function ovHeading(p){let t=p.trim();return t.length<=80&&t.split(/\s+/).length<=10&&/^[A-Z“"‘']/.test(t)&&!/[.!?;,)\]”"’]$/.test(t)&&!/^\d/.test(t)}
-function ovPara(p){let t=p.trim(),m=t.match(/^[•●▪◦]\s*((?:[A-Z][\w&’'\-]*\s+){0,4}[A-Z][\w&’'\-]*)\s+(?=(?:The|Our|We|This|These|From|In|With|Its|It|A|An)\b)/);if(m)return'<p class="ov-bullet"><strong>'+E(m[1])+'</strong> '+E(t.slice(m[0].length))+'</p>';if(/^[•●▪◦]/.test(t))return'<p class="ov-bullet">'+E(t.replace(/^[•●▪◦]\s*/,''))+'</p>';return'<p>'+E(t)+'</p>'}
+function ovPara(p){let t=cleanNarrative(p);if(!t||isJunkProse(t))return'';let m=t.match(/^[•●▪◦]\s*((?:[A-Z][\w&’'\-]*\s+){0,4}[A-Z][\w&’'\-]*)\s+(?=(?:The|Our|We|This|These|From|In|With|Its|It|A|An)\b)/);if(m)return'<p class="ov-bullet"><strong>'+E(m[1])+'</strong> '+E(t.slice(m[0].length))+'</p>';if(/^[•●▪◦]/.test(t))return'<p class="ov-bullet">'+E(t.replace(/^[•●▪◦]\s*/,''))+'</p>';return'<p>'+E(t)+'</p>'}
 function overviewHtml(text,label){
     let groups=[{h:'',ps:[]}];
     String(text||'').split(/\n{2,}/).map(p=>p.trim()).filter(Boolean).forEach(p=>{if(ovHeading(p))groups.push({h:p.replace(/:$/,''),ps:[]});else groups[groups.length-1].ps.push(p)});
+    let skipTam=false;groups=groups.filter(g=>{if(/^(?:our\s+)?market\s+opportunity\d*$/i.test(g.h.trim())){skipTam=true;return false}if(g.h.trim()&&!/^(?:our\s+)?market\s+opportunity/i.test(g.h.trim()))skipTam=false;return !skipTam&&!/^(?:strategic\s+risk|collections|equipment\/machine|property)$/i.test(g.h.trim())});
+    groups.forEach(g=>{g.ps=g.ps.filter(p=>!isJunkProse(p)&&!/\b(?:total addressable market|\bTAM\b.*US\$)\b/i.test(p))});
     groups=groups.filter(g=>g.ps.length);
     let shown='',rest='',used=0,hidden=0;
     groups.forEach((g,i)=>{let html=(g.h?'<h4>'+E(g.h)+'</h4>':'')+g.ps.map(ovPara).join('');let n=g.ps.join(' ').length;if(!hidden&&(i===0||used+n<=OV_OPEN)){shown+=html;used+=n}else{rest+=html;hidden++}});
@@ -670,36 +675,201 @@ function overviewHtml(text,label){
 /* THE DOCUMENT'S BUSINESS STORY (2026-12-17, owner: Business section Option 2; arth_engine/DESIGN §15.32).
    `P.businessStory` = the Business-chapter paragraphs of the newest offer document / annual report, cut by code
    (story_paragraphs), grouped by topic under the printed sub-headings: {doc:{label,date}, topics:[{k,t,g:[{h,p:[[text,
-   page]]}],more}]}. One card per topic; the first STORY_OPEN chars of a topic open, the rest behind a toggle. `seen`
-   drops a paragraph the page already printed (the offer page's Overview card prints the same text). */
+   page]]}],more}]}. One card per topic; the first STORY_OPEN chars of a topic open, the rest behind a toggle. Which
+   sentence the page prints where is decided once by bizPage() (the no-repeat rule below, bizdedupe 2026-12-17). */
 const STORY=P.businessStory&&Array.isArray(P.businessStory.topics)&&P.businessStory.topics.length?P.businessStory:null,STORY_OPEN=2500;
-const storyKey=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,80);
 function storyLabel(){let d=STORY.doc||{},m=String(d.date||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return(d.label||'document')+(m&&d.type!=='ar'?' dated '+m[3]+'-'+m[2]+'-'+m[1]:'')}
 function storyTopicHtml(tp,seen){
+    if(/^(?:equipment\/machine|collections|property|strategic\s+risk|our\s+market\s+opportunity)/i.test(String(tp.t||'')))return'';
     let open='',rest='',used=0;
-    A(tp.g).forEach(g=>{let ps=A(g.p).filter(x=>Array.isArray(x)&&x[0]&&!(seen&&seen.has(storyKey(x[0]))));if(!ps.length)return;
+    A(tp.g).forEach(g=>{if(/^(?:equipment\/machine|collections|property|strategic\s+risk|our\s+market\s+opportunity)/i.test(String(g.h||''))||/\byes\*$/i.test(String(g.h||'')))return;
+        let ps=A(g.p).filter(x=>Array.isArray(x)&&x[0]&&!isJunkProse(x[0])).map(x=>seen?[bizKeep(seen,'story',x[0],false),x[1]]:x).filter(x=>x[0]);if(!ps.length)return;
         let html=(g.h?'<h4>'+E(g.h)+'</h4>':'')+ps.map(x=>ovPara(String(x[0]))).join(''),n=ps.reduce((s,x)=>s+String(x[0]).length,0);
         if(!rest&&(!used||used+n<=STORY_OPEN)){open+=html;used+=n}else rest+=html});
     if(!open)return'';
     let more=Number(tp.more)||0;
     return open+(rest?'<details class="more-groups"><summary>More on '+E(String(tp.t||'').toLowerCase())+'</summary>'+rest+'</details>':'')+(more?'<p class="method-note">'+more+' more paragraph'+(more===1?'':'s')+' in the document.</p>':'')}
+/* `skip`: topic keys not drawn here; `seen`: a bizRegistry of text the section already printed (another renderer's
+   own cards); the topics come from bizPage(), where every sentence is already said once across the page */
 function storyCards(skip,seen,strengthsTitle){
     if(!STORY)return'';
     let note='<p class="method-note">From the '+E(storyLabel())+', as printed.</p>',out='';
-    A(STORY.topics).forEach(tp=>{if(skip&&skip.includes(tp.k))return;let body=storyTopicHtml(tp,seen);if(!body)return;
+    A(bizPage().topics).forEach(tp=>{if(skip&&skip.includes(tp.k))return;let body=storyTopicHtml(tp,seen);if(!body)return;
         let title=tp.k==='strengths'&&strengthsTitle?strengthsTitle:String(tp.t||'Business');
         out+=card(title,(tp.k==='strengths'&&strengthsTitle?'<details class="more-groups"><summary>How the company explains each strength</summary>'+body+'</details>':body)+note,tp.k==='strengths'?'positive':'')});
     return out}
 function storyBusiness(){let c=storyCards();return c?'<div class="stack">'+c+'</div>':'<div class="empty">No business narrative is available for this company.</div>'}
 function statedStrengths(v){let seen=new Set();return A(v).map(x=>String(x&&typeof x==='object'?x.text||'':x||'').replace(/\s+/g,' ').trim()).filter(t=>t.length>=12&&!/^(?:for instance|for example|example of|e\.g\.|such as)\b/i.test(t)).filter(t=>{let k=t.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,12)}
+/* NO-REPEAT RULE FOR BUSINESS TEXT (bizdedupe 2026-12-17, owner: "same text in different sections ... we are
+   repeating text?"; build_deploy/DESIGN "Company shared page model" rule 12, DEBATE 2026-12-17 bizdedupe).
+   Measured on ATOMBERG / LALBABA / FIBE: the hero line, the first paragraph of "How the business makes money" and
+   "Business in one view" were the SAME opening sentences of the Overview (three fields cut from one paragraph:
+   one_liner, business_overview, business_model), and the Overview repeated paragraphs the story's topic cards print.
+   Each sentence now appears ONCE, in the most specific place, and each block has its own job:
+     hero       = one positioning line: the Overview's first sentence (else the one-liner's), footnotes removed;
+     strengths  = the stated strengths list;
+     story      = the topic cards (products, customers, facilities, strengths explained, strategy) - the detail;
+     overview   = "How the business makes money": what is left of the printed Overview;
+     one view   = metrics (customer concentration, exports, employees, distributors), never the Overview's prose.
+   Claims run in that order over sentences, each held as its 6-word windows (a cut "…" line or a sub-heading glued
+   to a sentence still matches); a sentence 60% of whose windows another block owns is dropped. The plan is made
+   once (bizPage), so the result does not depend on which section renders first. Inline footnote
+   markers ("deep-tech1") and footnote bodies ("1 The Redseer Report defines ...", "See “…” on page") are
+   dropped only on a text that carries footnote bodies. Deterministic: no model call. The block between the
+   markers is pure (A, concise, ovHeading only) and is run under node by tests/test_business_dedupe.py. */
+/*BIZDEDUPE:BEGIN*/
+const BIZ_SHINGLE=6,BIZ_SAID=0.6,BIZ_HOLDS=0.8,BIZ_HOLDS_FLOOR=0.35,BIZ_MIN_WORDS=6,BIZ_HERO_MAX=420;
+/* a pointer to another page of the filing means nothing on a web page: dropped on every text */
+const BIZ_XREF=/^(?:For (?:further|more)? ?(?:details|information)[^.]{0,40}?,?\s*(?:please )?(?:see|refer)|(?:Please )?(?:see|refer to) also|See\s+[“"‘'][^.]{0,160}[”"’']\s*(?:on page|at page))/i;
+const BIZ_NOISE=/^(?:\d{1,2}\s+[A-Z“"]|See\s+[“"‘]|Based on (?:this|such|the above) definition|[“"][^”"]{2,80}[”"]\s+(?:refers to|means|represents|is defined)\b)/;
+function bizFootnoted(t){return /(?:^|[\s.])\d{1,2}\s+(?:The|Our|See)\s[^.]{0,160}?\b(?:Report|defines|refers|means|considered|comprises)\b/.test(String(t||''))}
+/* THE DOCUMENT'S OWN FOOTNOTE SERIES (same rule as factual_populate.footnote_marks). A marker is 1-2 digits glued to a
+   word ("deep-tech1", "Business”3)"); a document's markers count up in reading order (ATOMBERG: 1, 2, 4, 5 ... 15).
+   Only the longest run that starts at <= 3, rises 1-3 a step and is >= 3 long is stripped, so "INR2.5", "Tier-2",
+   "COVID-19", "News18", "One97", "Web3" and "Baa3" keep their numbers (a blanket word+digit strip, proposed in
+   company_page_quality_20261217, took ~15k of them on the live corpus).
+   Not a marker (Oracle corpus 18-Dec): a one-letter word, a 2-3 letter capitals word or a word glued to a digit or
+   "/" before it -- KARAMTARA's "EN 1090-1:2009+A1", "112P1&P2", "119/1/P1&P2&P3", "111/p4" made a false 1-2-3-4 run,
+   and PRANAV's 1..14 series ran on into "CY15" (calendar 2015). After a quote or ")" it is a marker ("(EXW)1"). */
+const bizFootCand=(s,a)=>{let p=s[a-1];if(!/[A-Za-z]/.test(p))return true;let w=s.slice(Math.max(0,a-40),a).match(/[A-Za-z]+$/)[0],q=s[a-w.length-1]||'';
+    return w.length>=2&&!(w.length<=3&&w===w.toUpperCase())&&!/[\d\/]/.test(q)};
+function bizFootMarks(t){
+    let s=String(t||''),re=/(?<=[A-Za-z”’"\)])(\d{1,2})(?=[\s,;:)\]”’"]|\.(?!\d)|$)/g,c=[],m,best=[];
+    while((m=re.exec(s)))if(bizFootCand(s,m.index))c.push([m.index,m.index+m[1].length,Number(m[1])]);
+    c.forEach((x,i)=>{if(x[2]<1||x[2]>3)return;let ch=[i],last=x[2];for(let j=i+1;j<c.length;j++)if(c[j][2]>last&&c[j][2]<=last+3){ch.push(j);last=c[j][2]}if(ch.length>best.length)best=ch});
+    return best.length>=3?best.map(k=>c[k].slice(0,2)):[]}
+/* the marked words of a text's series, [[word, digits]], to strip from any piece of that text */
+function bizMarkedWords(t){let s=String(t||'').replace(/\s+/g,' '),out=new Map();bizFootMarks(s).forEach(([a,b])=>{let w=s.slice(Math.max(0,a-40),a).match(/([A-Za-z][\w\-&”’"\)]*)$/);if(w)out.set(w[1]+s.slice(a,b),[w[1],s.slice(a,b)])});return[...out.values()].sort((x,y)=>y[0].length-x[0].length)}
+function bizUnmark(t,words){let s=String(t||'');A(words).forEach(([w,n])=>{s=s.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+n+'(?!\\d|\\.\\d)','g'),w)});return s}
+/* footnote context of a text: false, or {words} (its marked words; footnote bodies are dropped when truthy) */
+function bizFootOf(...texts){let all=texts.map(x=>String(x||'')).join('\n'),words=bizMarkedWords(all);return words.length||bizFootnoted(all)?{words}:false}
+function bizClean(t,foot){let s=String(t||'').replace(/\s+/g,' ').trim();return foot&&foot.words?bizUnmark(s,foot.words):s}
+/* a PDF page number left at the head of a sentence ("150 We serve ..."); never a year or a count */
+/* a sentence cut in the middle opens with a lower-case function word; a lower-case brand, a digit or a quote does not */
+const BIZ_MID=/^(?:of|and|or|the|which|that|to|in|for|with|as|by|on|at|from|but|while|whereas)\b/;
+const BIZ_PAGE_NO=/^\d{1,3}\s+(?=(?:We|Our|The|This|These|In|As|It|Its|Since|At|With|Over|Founded|Incorporated|Established|Headquartered|Based)\b)/;
+/* one renderer text, cleaned: page number, its own footnote series, a trailing consultant footnote definition */
+function cleanNarrative(t){let s=String(t||'').replace(/\s+/g,' ').trim();if(!s)return'';s=bizUnmark(s.replace(BIZ_PAGE_NO,''),bizMarkedWords(s));return s.replace(/\s+\d{1,2}\s+The\s+(?:Redseer|CRISIL|F&S|Frost\s*&\s*Sullivan|Technopak)\s+Report\b.*$/i,'').trim()}
+/* text that is not prose about the business: a flattened table, an engagement / non-GAAP disclaimer, the financial
+   year boilerplate, a registered-office address, a consultant's footnote definition, a pointer to a graphic
+   (company_page_quality_20261217, 17-Dec: INCRDFIN, SFCTECH, DEVSON, ATOMBERG) */
+function isJunkProse(t){let s=String(t||'').trim();if(!s)return true;if(/^(?:of the key features|particulars\b.*?(?:personal loans|september 30|march 31|for the (?:year|period))|unit of measurement|nos\.\s+of\s+unit|for the six months period ended|segment\s+key\s+products\s+manufactured|whether (?:lessor|stamp duty)|description of the leasehold)/i.test(s))return true;if(/was appointed pursuant to engagement letter|engaged .{0,50}(?:in connection with|for the preparation)|financial year (?:ends on|commences on)|references to a particular financial year|furthermore, our financial performance.*not directly comparable|not standardized terms|direct comparison of these measures|derived from the industry report titled|\bregistered(?:\s+and\s+corporate)?\s+office\b.{0,120}\b\d{6}\b/i.test(s))return true;if(/^\d{1,2}\s+The\s+(?:Redseer|CRISIL|F&S|Frost)\s+Report\s+defines\b/i.test(s))return true;if(s.length<400&&/^(?:Set out below is a graphical|The infographic below)/i.test(s))return true;return false}
+/* sentences; on a footnoted text the footnote bodies are dropped and the words a page break carried past them
+   ("... by embedding manufacturing know-how 9 This data is derived ... 2026. alongside core technology ...") are
+   joined back to the sentence they belong to */
+function bizSentences(t,foot){
+    let s=bizClean(t,foot);if(!s)return[];
+    if(foot)s=s.replace(/\s(?=\d{1,2}\s+[A-Z“"])/g,'\n');
+    let ps=s.split(/\n|(?<=[.!?])\s+(?=[A-Z“"‘(•●▪◦◼\d])/).map(x=>x.trim().replace(/^\(?Source:[^.()]{0,80}?\bpages?\s+\d+(?:\s*(?:to|-|–)\s*\d+)?\)?\s+(?=[A-Z])/,'')).filter(Boolean);
+    ps=ps.filter(p=>!BIZ_XREF.test(p));
+    if(!foot)return ps;
+    let out=[];
+    ps.forEach(p=>{if(!BIZ_NOISE.test(p)){out.push(p);return}
+        let i=p.search(/\.\s+[a-z](?![\s\S]*\.\s+[a-z])/);if(i>=0&&out.length)out[out.length-1]=out[out.length-1].replace(/[\s…]*$/,' ')+p.slice(i+1).trim()});
+    return out}
+function bizWords(t){return String(t||'').split(/\s+/).filter(Boolean).length}
+function bizWordsOf(s){
+    let t=String(s||'').replace(/^[•●▪◦◼]\s*/,'').replace(/\((?:Source|See)\b[^()]*\)/gi,' ');
+    return t.toLowerCase().replace(/[’‘]/g,"'").replace(/([a-z])\d{1,2}\b/g,'$1').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean)}
+/* a sentence is its 6-word windows (one key when shorter), so a heading glued to its first sentence or a line cut
+   with "…" still matches; a sentence is SAID by another block when >= 60% of its windows belong to that block */
+function bizShingles(s){let w=bizWordsOf(s),out=[];if(w.length<BIZ_MIN_WORDS)return out;for(let i=0;i+BIZ_SHINGLE<=w.length;i++)out.push(w.slice(i,i+BIZ_SHINGLE).join(' '));return out}
+/* registry: who printed each window first, and each printed sentence's windows (to see a sentence that HOLDS an
+   earlier one: "Since 2021, our Company has been an authorised service partner of JSW ..., pursuant to ..." holds
+   "Our Company has been an authorised service partner of JSW ... since 2021.") */
+function bizRegistry(){return{own:new Map(),at:new Map(),n:[],o:[]}}
+function bizPut(reg,owner,sh){let u=[...new Set(sh)];if(!u.length)return;let id=reg.n.length;reg.n.push(u.length);reg.o.push(owner);
+    u.forEach(k=>{if(!reg.own.has(k))reg.own.set(k,owner);let l=reg.at.get(k);if(l)l.push(id);else reg.at.set(k,[id])})}
+function bizClaim(reg,owner,text,foot){bizSentences(text,foot).forEach(s=>bizPut(reg,owner,bizShingles(s)))}
+function bizSaidElsewhere(reg,owner,sh){
+    let u=[...new Set(sh)];if(!u.length)return false;let n=0;u.forEach(k=>{let o=reg.own.get(k);if(o&&o!==owner)n++});
+    if(n/u.length>=BIZ_SAID)return true;if(n/u.length<BIZ_HOLDS_FLOOR)return false;
+    let hits=new Map();u.forEach(k=>A(reg.at.get(k)).forEach(id=>{if(reg.o[id]!==owner)hits.set(id,(hits.get(id)||0)+1)}));
+    for(let [id,h] of hits)if(reg.n[id]>=BIZ_MIN_WORDS&&h/reg.n[id]>=BIZ_HOLDS)return true;
+    return false}
+/* the sentences of `text` nobody else owns, noise dropped; claims what it keeps for `owner` */
+function bizKeep(reg,owner,text,foot){let out=[];bizSentences(text,foot).forEach(s=>{if(foot&&BIZ_NOISE.test(s)||isJunkProse(s))return;let sh=bizShingles(s);if(bizSaidElsewhere(reg,owner,sh))return;bizPut(reg,owner,sh);out.push(s)});let t=out.join(' ');return bizWords(t)>=BIZ_MIN_WORDS||/^[•●▪◦◼]/.test(t)&&bizWords(t)>=2?t:''}
+/* a renderer's own multi-paragraph prose: a paragraph with nothing said elsewhere is kept exactly as written */
+function bizKeepParas(reg,owner,text){return String(text||'').split(/\n/).map(p=>{let ss=bizSentences(p,false);
+    if(!ss.some(x=>bizSaidElsewhere(reg,owner,bizShingles(x)))){ss.forEach(x=>bizPut(reg,owner,bizShingles(x)));return p}
+    return bizKeep(reg,owner,p,false)}).filter(p=>p.trim()).join('\n')}
+function bizFirstSentence(text,foot){
+    for(let p of String(text||'').split(/\n{2,}/)){p=p.trim();if(!p||ovHeading(p))continue;
+        // not a footnote, a flattened table or a sentence cut in the middle ("of the key features ...", INCRDFIN)
+        let ss=bizSentences(p,foot).map(s=>s.replace(BIZ_PAGE_NO,'')).filter(s=>!BIZ_NOISE.test(s)&&!isJunkProse(s)&&!BIZ_MID.test(s)&&bizWords(s)>=BIZ_MIN_WORDS);
+        if(ss.length){let s=ss[0];if(!/[.!?…]$/.test(s))s=s.replace(/[,;:\s]+$/,'')+'…';return concise(s,BIZ_HERO_MAX)}}
+    return''}
+/* inp = {oneLiner, overview (printed Overview, '' when the page does not print it), model (short business text when
+   there is no Overview), oneView (prose of the summary card), own (the Business renderer's own description),
+   strengths [text], topics (businessStory.topics),
+   skip [topic keys the page does not draw]} */
+function bizPlanOf(inp){
+    const reg=bizRegistry(),ov=String(inp.overview||''),foot=bizFootOf(ov,inp.oneLiner,inp.model);
+    // on a page that prints the Overview (an offer page) the hero is ONE sentence: the one-liner's first, cleaned (its
+    // stored one_liner can run 1,000 chars with a footnote inside), else the Overview's first; any other page keeps its
+    // one-liner / thesis as written (KARURVYSYA's is an analyst's three-sentence thesis)
+    let hero=ov?bizFirstSentence(inp.oneLiner,foot)||bizFirstSentence(ov,foot):bizClean(String(inp.oneLiner||'').replace(BIZ_PAGE_NO,''),foot);
+    if(isJunkProse(hero))hero=bizFirstSentence(inp.model,foot);
+    bizClaim(reg,'hero',hero,foot);
+    A(inp.strengths).forEach(t=>bizClaim(reg,'strengths',t,foot));
+    // a renderer's own description ("What the Company Does" on a covered company), paragraphs kept as written
+    let own=bizKeepParas(reg,'own',inp.own||'');
+    const ovFlat=ov?' '+bizWordsOf(ov.replace(/\n+/g,' ')).join(' ')+' ':'';
+    const storyFoot=bizFootOf(A(inp.topics).map(tp=>A(tp&&tp.g).map(g=>A(g.p).map(x=>A(x)[0]).join('\n')).join('\n')).join('\n'));
+    let topics=A(inp.topics).filter(tp=>tp&&!A(inp.skip).includes(tp.k)).map(tp=>{
+        let tf=foot||storyFoot;
+        let gs=[];A(tp.g).forEach(g=>{let cur={h:bizClean(g.h,tf),p:[]};gs.push(cur);
+            let ps=A(g.p).filter(x=>Array.isArray(x)&&x[0]);
+            // a heading-like line with body text after it in the group opens a sub-group; a last one (its body cut by
+            // the topic budget, e.g. a strategy's name) stays a line of text
+            ps.forEach((x,i)=>{if(ovHeading(String(x[0]))){if(ps.slice(i+1).some(y=>!ovHeading(String(y[0])))){cur={h:bizClean(x[0],tf),p:[]};gs.push(cur);return}
+                    if(ovFlat&&ovFlat.includes(' '+bizWordsOf(x[0]).join(' ')+' '))return}
+                let t=bizKeep(reg,'story:'+tp.k,x[0],tf);if(t)cur.p.push([t,x[1]])})});
+        return Object.assign({},tp,{g:gs.filter(g=>g.p.length)})}).filter(tp=>tp.g.length);
+    let overview=ov.split(/\n{2,}/).map(p=>p.trim()).filter(Boolean).map(p=>ovHeading(p)?bizClean(p,foot):bizKeep(reg,'overview',p,foot)).filter(Boolean).join('\n\n');
+    // no printed Overview: the short business_model is the "makes money" text, less what is said above
+    let model=ov||isJunkProse(inp.model)?'':bizKeep(reg,'overview',inp.model,foot);
+    // "Business in one view" prose is the LAST claimant: only what no block above printed (usually nothing)
+    let oneView=isJunkProse(inp.oneView)?'':bizKeep(reg,'oneview',inp.oneView,foot);
+    return{reg,foot,hero,own,ownSrc:inp.own||'',topics,overview,model:model?concise(model,520):'',oneView:oneView?concise(oneView,520):''}}
+const bizLatestFy=o=>{let ks=Object.keys(o&&typeof o==='object'?o:{}).filter(k=>/^FY\d{2,4}$/.test(k)&&o[k]!=null&&o[k]!=='');ks.sort((a,b)=>Number(a.slice(2).slice(-2))-Number(b.slice(2).slice(-2)));return ks.length?[ks.at(-1),o[ks.at(-1)]]:null};
+/* metrics for "Business in one view", from typed fields only; a grid is read only when it is unambiguous */
+function bizGlance(b){
+    b=b||{};let out=[],cc=b.customer_concentration&&!Array.isArray(b.customer_concentration)?b.customer_concentration:{},dx=b.domestic_export_mix&&!Array.isArray(b.domestic_export_mix)?b.domestic_export_mix:{};
+    let t10=bizLatestFy(cc.top10_pct_by_fy),t5=bizLatestFy(cc.top5_pct_by_fy),t1=bizLatestFy(cc.top1_pct_by_fy);
+    if(t10)out.push({label:'Top 10 customers ('+t10[0]+')',value:Number(t10[1]).toFixed(1)+'% of revenue'});else if(t5)out.push({label:'Top 5 customers ('+t5[0]+')',value:Number(t5[1]).toFixed(1)+'% of revenue'});
+    if(t1)out.push({label:'Largest customer ('+t1[0]+')',value:Number(t1[1]).toFixed(1)+'% of revenue'});
+    let ex=bizLatestFy(dx.export_pct_by_fy);if(ex)out.push({label:'Exports ('+ex[0]+')',value:Number(ex[1]).toFixed(1)+'% of revenue'});
+    let g=A(b.employees).find(x=>x&&Array.isArray(x.rows));
+    if(g){let tot=g.rows.filter(r=>Array.isArray(r)&&/^\s*total\s*$/i.test(String(r[0])));if(tot.length===1){let v=tot[0].slice(1).map(c=>String(c||'').replace(/,/g,'').trim()).find(c=>/^\d+$/.test(c));let hdr=String((g.rows[0]||[]).join(' ')).match(/as (?:of|on|at) ([A-Z][a-z]+ \d{1,2}, \d{4})/);if(v)out.push({label:'Employees'+(hdr?' ('+hdr[1]+')':''),value:Number(v).toLocaleString('en-IN')})}}
+    let ch=b.channel_mix&&!Array.isArray(b.channel_mix)?b.channel_mix:{};if(Number(ch.distributors)>0)out.push({label:'Distributors and dealers',value:Number(ch.distributors).toLocaleString('en-IN')});
+    return out}
+/* A peer row is shown only when it carries a value: a name with every figure blank prints a row of dashes (INDOMIM's
+   'Offer-document disclosed peers': five names, no EPS / P/E / RoNW read). No row left -> no card (callers test length). */
+const peerRealValue=v=>v!=null&&!/^\s*(?:—|–|-|n\.?a\.?|nil|none)?\s*$/i.test(String(v));
+const peersWithValues=(rows,keys)=>A(rows).filter(x=>x&&keys.some(k=>peerRealValue(x[k])));
+/*BIZDEDUPE:END*/
+/* "Business in one view": metric tiles when the filing gives them, plus only the summary prose no other block printed;
+   no card when it has neither */
+function bizOneViewCard(b){let m=b?bizGlance(b):[],t=bizPage().oneView;if(!m.length&&!t)return'';return card('Business in one view',(m.length?kpis(m):'')+(t?'<p>'+E(t)+'</p>':'')+(m.length&&!t?'<p class="method-note">What the business is and how it earns: the Business section.</p>':''))}
+let BIZ_PLAN=null;
+function bizPage(){
+    if(BIZ_PLAN)return BIZ_PLAN;
+    let bs=PM?A(PM.sections).find(s=>s&&s.id==='business'):null,offer=!!bs&&bs.renderer==='drhpBusiness';
+    let o=sec('overview'),ov=offer?String(o.business_overview||'').trim():'';
+    let own=bs&&bs.renderer==='opBusiness'?String(topicBlock('business_model').body||''):'';
+    BIZ_PLAN=bizPlanOf({oneLiner:PM?.hero?.oneLiner||P.summary?.oneLiner||'',overview:ov,own,model:offer?o.business_model||P.summary?.business||'':'',
+        oneView:P.summary?.business||C.business||o.business_model||'',
+        strengths:offer?statedStrengths(sec('business_ops').strengths_stated):[],topics:STORY?STORY.topics:[],skip:offer&&ov?['overview']:[]});
+    return BIZ_PLAN}
 function inBusiness(){let b=sec('business_ops'),o=sec('overview'),cc=b.customer_concentration||{},sc=b.supplier_concentration||{},products=productsLegacy(b.products);let prod=products.map(x=>{let note=String(x.note||'').replace(/ supplied in Fiscal 2026/gi,'').replace(/ in Fiscal 2026/gi,'');return'<article class="product-card"><h3>'+E(x.category)+'</h3><p>'+E(A(x.items).join(' · '))+'</p><small>'+E(note)+'</small></article>'}).join('');let concentration=table(['Concentration','FY2024','FY2025','FY2026'],[['Top customer',N(cc.top1_pct_by_fy?.FY2024,1)+'%',N(cc.top1_pct_by_fy?.FY2025,1)+'%',N(cc.top1_pct_by_fy?.FY2026,1)+'%'],['Top five customers',N(cc.top5_pct_by_fy?.FY2024,1)+'%',N(cc.top5_pct_by_fy?.FY2025,1)+'%',N(cc.top5_pct_by_fy?.FY2026,1)+'%'],['Top ten customers',N(cc.top10_pct_by_fy?.FY2024,1)+'%',N(cc.top10_pct_by_fy?.FY2025,1)+'%',N(cc.top10_pct_by_fy?.FY2026,1)+'%'],['Top ten suppliers',N(sc.top10_pct_by_fy?.FY2024,1)+'%',N(sc.top10_pct_by_fy?.FY2025,1)+'%',N(sc.top10_pct_by_fy?.FY2026,1)+'%']]);let city=x=>{let role=String(x.role||''),m=role.match(/\b(?:in|at)\s+(?:CEL\s+)?([^,(]+)/i);if(m)return m[1].trim();let parts=String(x.location||'').split(',').map(s=>s.trim()).filter(Boolean);return parts.length>1?parts[parts.length-2]:parts[0]||'—'};return'<div class="stack">'+card('How the business makes money','<p>'+E(o.business_model||P.summary.business)+'</p>')+card('Product-group architecture',productsBlock(b.products,prod?'<div class="product-grid">'+prod+'</div>':''))+card('Revenue mix by product group',mixTable(b.revenue_split_product))+card('Geographic revenue mix',mixTable(b.revenue_split_geography))+card('Customer and supplier concentration',concentration)+card('Manufacturing footprint',plantsTable(b.plants))+card('Vertical integration','<p>'+E(b.supply_chain_integration)+'</p>')+card('Qualification stack',list(b.certifications,12))+'</div>'}
 function drhpBusinessGeneric(){
     let b=sec('business_ops'),o=sec('overview'),facts=A(b.other_material_facts);
     let evidence=(labels,limit=8)=>facts.filter(x=>labels.includes(x.label)&&typeof x.value==='string').map(x=>concise(x.value,260)).filter(Boolean).slice(0,limit);
     let industry=A(b.revenue_split_industry),tenure=industry.filter(x=>/existing customers|new customers/i.test(x.name||''));
     let endMarkets=industry.filter(x=>/^(BFSI|Government|Enterprise)/i.test(x.name||'')).filter((x,i,a)=>a.findIndex(y=>String(y.name).replace(/\W/g,'').replace(/\d/g,'').toLowerCase()===String(x.name).replace(/\W/g,'').replace(/\d/g,'').toLowerCase())===i).slice(0,3);
-    let city=x=>{let role=String(x.role||''),m=role.match(/\b(?:in|at)\s+(?:CEL\s+)?([^,(]+)/i);if(m)return m[1].trim();let parts=String(x.location||'').split(',').map(s=>s.trim()).filter(Boolean);return parts.length>1?parts[parts.length-2]:parts[0]||'—'};
-    let operating=A(b.plants).filter(x=>/(data cent(?:re|er)|manufactur(?:ing|ing facility)|\bplant\b|warehouse|operating facility)/i.test(x.role||''));
+    let city=plantCity;
+    let operating=A(b.plants).filter(x=>!isNoisePlantRow(x)&&/(data cent(?:re|er)|manufactur(?:ing|ing facility)|\bplant\b|warehouse|operating facility)/i.test(x.role||''));
     let facility=x=>/data cent(?:re|er)/i.test(x.role||'')?'Data Centre':/manufactur/i.test(x.role||'')?'Manufacturing Facility':/warehouse/i.test(x.role||'')?'Warehouse':'Operating Facility';
     // CAPTURED GRIDS FIRST, then the legacy `{unit_or_product, utilization_pct_by_fy}` rows.
     // 24 of 102 `capacity_utilization` instances are grid-only and rendered a column of
@@ -716,17 +886,15 @@ function drhpBusinessGeneric(){
     // customers and facilities read as the RHP prints them; it was one collapsed block under a
     // three-sentence lead, and the lead repeated its first paragraph. Past ~8,000 chars the rest
     // sits behind a toggle (ATOMBERG's Overview is 40K chars).
-    let fullOverview=String(o.business_overview||'').trim();
-    let cards=fullOverview?card('How the business makes money',overviewHtml(fullOverview,offerDocLabel(o))):card('How the business makes money','<p>'+E(concise(o.business_model||P.summary.business,520))+'</p>');
+    // bizdedupe 2026-12-17: the Overview LESS what the hero line and the story's topic cards print (bizPage);
+    // a page with no printed Overview keeps the short business_model, also less what is said elsewhere.
+    let fullOverview=String(o.business_overview||'').trim(),plan=bizPage();
+    let cards=plan.overview?card('How the business makes money',overviewHtml(plan.overview,offerDocLabel(o))):plan.model?card('How the business makes money','<p>'+E(plan.model)+'</p>'):'';
     // The issuer's stated strengths (`strengths_stated`, the headings of its Competitive Strengths
     // section, verbatim with the page): extracted for every offer document and never drawn on an
     // offer page, because no Moat card reads them there (owner 2026-12-17: show them here).
     let strengths=statedStrengths(b.strengths_stated);
     if(strengths.length)cards+=card('Competitive strengths','<ol class="intel-list">'+strengths.map(x=>'<li>'+E(x)+'</li>').join('')+'</ol><p class="method-note">As the company states them in its '+E(offerDocLabel(o))+'.</p>','positive');
-    // The rest of the Business chapter (Option 2): products, customers, facilities, strategy, and the strengths
-    // explained, under the printed sub-headings. The Overview card above already prints the Overview, so the story's
-    // overview topic is skipped when it is there and any paragraph it printed is not repeated.
-    if(STORY){let seen=new Set(fullOverview.split(/\n{2,}/).map(storyKey));cards+=storyCards(fullOverview?['overview']:[],seen,strengths.length?'Competitive strengths, explained':'');}
     /* EVERY STORED PRODUCT FACT REACHES THE PAGE (2026-09-25). `note` - the description the filing
        prints beside each group, held on 485 stored entries - was never rendered, categories were
        cut at 90 characters and only 8 groups showed; measured, 31% of stored product text reached
@@ -782,10 +950,17 @@ function drhpBusinessGeneric(){
     // Grids first: a captured facility register has no `role`, so the `operating` filter above
     // discards it and this card was silently OMITTED rather than blank — HEROMOTORS p279's six
     // sites never appeared here at all.
-    let footprintGrid=gridTables(b.plants);
+    let footprintGrid=gridTables(A(b.plants).filter(x=>x&&Array.isArray(x.rows)&&!isNoisePlantGrid(x)));
     if(footprintGrid||operating.length)cards+=card('Operating footprint',footprintGrid+(operating.length?table(['Location','Facility'],operating.map(x=>[E(city(x)),E(facility(x))])):''));
     if(b.channel_mix?.distributors)cards+=card('Distribution reach',kpis([{label:'Distributors',value:N(b.channel_mix.distributors,0)},{label:'States',value:E(b.channel_mix.states||'—')} ]));
     let qualifications=evidence(['certifications','repeat_business'],10);if(qualifications.length)cards+=card('Qualifications and customer relationships',list(qualifications,10));
+    // The rest of the Business chapter (Option 2): products, customers, facilities, strategy, and the strengths
+    // explained, under the printed sub-headings. The Overview card above already prints the Overview, so the story's
+    // overview topic is skipped when it is there; which sentence prints where is bizPage's (the no-repeat rule).
+    // bizdedupe 2026-12-17 (coordinator, merging company_page_quality_20261217): the structured cards come FIRST
+    // and the story topics after them, OPEN (the owner asked to SEE this detail, 14:00, LALBABA); a long topic keeps
+    // its own STORY_OPEN toggle. It is never one collapsed "detailed narrative" block.
+    if(STORY)cards+=storyCards(fullOverview?['overview']:[],null,strengths.length?'Competitive strengths, explained':'');
     return'<div class="stack">'+cards+'</div>'
 }
 /* THE P&L IS PRINTED AS A SPINE, AND THE PAGE NOW SHOWS IT AS ONE. Until 2026-09-17 three
@@ -1258,7 +1433,7 @@ function inExecution(){let o=sec('objects_execution'),intel=sec('intellisense'),
 // `post_pct_population`). VANS reads 90.75% for promoters + group but 75.75% for promoters alone, so an
 // unlabelled tile could be read as either. An unrecorded basis adds no suffix.
 const phPop=b=>b==='promoters_and_group'?' (promoters + group)':b==='promoters_only'?' (promoters only)':'';
-function govTiles(c,g){let t=[],ph=c.promoter_holding||{},pl=c.pledging||{},b=g.board||{},r=A(g.rpts).length;
+function govTiles(c,g){let t=[],ph=c.promoter_holding||{},pl=c.pledging||{},b=g.board||{},r=A(g.rpts).filter(x=>x&&(x.party||x.entity||x.counterparty)).length;
     if(ph.pre_pct!=null)t.push({label:'Pre-offer promoter holding'+phPop(ph.pre_pct_basis),value:N(ph.pre_pct,2)+'%'});
     /* A ZERO PLEDGE IS THE ABSENCE OF PLEDGING, NOT A FACT WORTH A TILE (2026-09-09). Measured
        over the 183 published payloads carrying capital_ownership: `pledged_pct` is present on
@@ -1315,7 +1490,9 @@ function inOwnership(){
     if(shLabelled&&shPromoter.length)shRows=shPromoter;
     let holders=table(['Holder','Category','Shares','Pre-offer'],shRows.map(x=>[E(x.name),E(x.category||'—'),E(x.shares),x.pct==null?'—':N(x.pct,2)+'%']));
     let brief=value=>{let text=String(value||'').replace(/\s+/g,' ').replace(/^(?:except as detailed below|such price has been computed)[:,]?\s*/i,'').trim();let sentence=(text.match(/^.{30,120}?[.!?](?:\s|$)/)||[])[0]||text.slice(0,110);return sentence.length<text.length?sentence.replace(/[.!?]?$/,'…'):sentence};
-    let history=table(['Event','Summary'],A(c.capital_history).slice(0,10).map(x=>[E(String(x.event||'').replaceAll('_',' ')),E(brief(x.details))]));
+    let capBad=/does not have any preference share capital|has not issued any (?:equity )?shares|for further details, see|share capital history of our company|date of allotment\s+reason|may consider a pre-ipo placement|pre-ipo placement, if undertaken|subject to compliance with rule 19\(2\)|details of allottees are included in/i;
+    let chRows=A(c.capital_history).filter(x=>x&&!capBad.test(String(x.details||'')));
+    let history=table(['Event','Summary'],chRows.slice(0,10).map(x=>[E(String(x.event||'').replaceAll('_',' ')),E(brief(x.details))]));
     /* ALLOTMENTS TO OUTSIDE INVESTORS (2026-11-18, owner: "share allotted more than 1% except promoter group;
        price, shares, % of equity, date, name of investor"). `capital_ownership.allotments` is the engine's own
        reading of the capital-structure chapter (`arth_engine.capital_history`): one row per allottee outside
@@ -1368,13 +1545,15 @@ function inOwnership(){
        list stays in stored order rather than inventing a new interaction or a fake ranking. */
     let personGrid=people=>{let rows=A(people).map(x=>[E(x.name),E(designation(x.role||x.designation)),E(leadershipInsight(x))]).filter(r=>r[0]);
         return rows.length?'<div class="person-grid">'+rows.map(r=>'<article class="person-card"><h4>'+r[0]+'</h4>'+(r[1]?'<p class="person-role">'+r[1]+'</p>':'')+(r[2]?'<p class="person-bio">'+r[2]+'</p>':'')+'</article>').join('')+'</div>':''};
-    let board=personGrid(g.promoters_directors);
+    let rawDirectors=A(g.promoters_directors).filter(x=>x&&!/\b(?:limited|ltd\.?|private|llp|holdings|investments|trust)\b/i.test(String(x.name||'')));
+    if(!rawDirectors.length){rawDirectors=A(Q.board).length?A(Q.board):A(Q.promoters);}
+    let board=personGrid(rawDirectors);
     let kmp=personGrid(g.kmp);
-    let rptList=A(g.rpts).filter(x=>x&&(x.party||x.entity));/* a row needs a named party: the stored nature-only rows (RSL, GSPCROP, INDOMIM, 15-Dec) printed a table of dashes */
+    let rptList=A(g.rpts).filter(x=>x&&(x.party||x.entity||x.counterparty));/* a row needs a named party: the stored nature-only rows (RSL, GSPCROP, INDOMIM, 15-Dec) printed a table of dashes */
     /* Phase B (16-Dec): `rpts_summary.by_period` = the RHP's printed aggregate RPT and its % of revenue (offer_readers_bridge); annual years only, latest 3; the card shows when either the summary or named rows exist */
     let rsBy=g.rpts_summary?.by_period||{},rsYears=Object.keys(rsBy).filter(k=>/^FY\d{2}$/.test(k)&&rsBy[k]?.amount_lakhs!=null).sort().slice(-3).reverse();
     let rsTiles=kpis(rsYears.map(k=>({label:'All RPTs '+k,value:'₹'+N(rsBy[k].amount_lakhs/100,2)+' cr'+(rsBy[k].pct_of_revenue!=null?' · '+N(rsBy[k].pct_of_revenue,2)+'% of revenue':'')})));
-    let rptCard=(rptList.length||rsYears.length)?card('Material related-party transactions',(rsYears.length?rsTiles:'')+(rptList.length?table(['Party','Relationship','Nature','FY','Amount ₹cr','% Rev'],rptList.slice(0,12).map(x=>[E(x.party||x.entity||'—'),E(x.relationship||'—'),E(x.nature||'—'),E(x.fy||'—'),x.amount_lakhs==null?'—':N(x.amount_lakhs/100,2),x.pct_of_revenue==null?'—':N(x.pct_of_revenue,2)+'%'])):'')):'';
+    let rptCard=(rptList.length||rsYears.length)?card('Material related-party transactions',(rsYears.length?rsTiles:'')+(rptList.length?table(['Party','Relationship','Nature','FY','Amount ₹cr','% Rev'],rptList.slice(0,12).map(x=>[E(x.party||x.entity||x.counterparty||'—'),E(x.relationship||x.relation||'—'),E(x.nature||'—'),E(x.fy||'—'),x.amount_lakhs==null?'—':N(x.amount_lakhs/100,2),x.pct_of_revenue==null?'—':N(x.pct_of_revenue,2)+'%'])):'')):'';
     return'<div class="stack">'+card('Governance snapshot',kpis(govTiles(c,g)))+rptCard+card('Material shareholders',holders)+card('Capital history and private placements',history)/* 'Dilution, OFS and lock-in' REMOVED from Ownership 2026-09-02 (owner: "keep only in offer"). It read the SAME capital_ownership fields the Offer section's 'Offer structure' card renders (drhpGenericListing, this file) -- dilution/ofs/lock_in/pledging -- so the page showed one dataset twice under two headings. Dilution and lock-in are consequences of the offer structure, so Offer is where they belong; Ownership keeps holders, capital history, board, KMP and pledging. `bonus_within_18m` was unique to this card and is now UNRENDERED -- if it must survive, add it to the Offer card rather than restoring this one. *//* 'Promoter acquisition cost' REMOVED 2026-09-02 (owner: "we don't need Promoter acquisition cost"). Its `costs` table builder went with it -- the two were each other's only reference, so leaving the builder would be dead code computing a value nothing renders. The underlying `capital_ownership.promoter_avg_cost` field is UNTOUCHED in the store and payload; only this card is gone, so restoring it is a one-line change. */+card('Board and leadership',board)+card('Key management personnel',kmp)/* 'Anchor allocation' REMOVED from Ownership 2026-09-03 (owner: "we have Anchor allocation in two places ownership and governance and Offer .. can we remove from ownership"). The Offer & Listing tab renders the SAME anchor data via `anchorCard()` (see inListing), so the page showed one dataset twice. Anchor allocation is a property of the OFFER, so Offer is where it belongs; the `anchors` binding above is still read by the Governance snapshot KPIs, so it is NOT dead. *//* 'Anchor investors' + 'Anchor allocation' KPIs REMOVED from the Governance snapshot 2026-09-08 (owner: "it should not have ANCHOR INVESTORS"). This FINISHES the 2026-09-03 removal above, which took the card but left its two KPI tiles behind -- the note's own closing clause ("the `anchors` binding ... is NOT dead") is the tell that the removal stopped early. Anchor count and allocation are OFFER facts; `anchorCard()` renders the full book in the Offer section for the 145 of 395 `drhpOwnership` companies that have a listing section, so those pages were rendering the anchor book TWICE (measured on DEEPAJEWELLERS: KPI tiles '15 / ₹138cr' beside an 'Anchor investors (15)' table). NOW DEAD AND REMOVED WITH THEM: the `anc` binding and the `anchors` table builder. `anchors` was ALREADY dead before this change -- it was built and never concatenated into the returned HTML, so the 2026-09-03 note was right about `anc` and wrong about `anchors`. Nothing is lost with it: it rendered the same `anchor_allotment` rows `anchorCard()` renders. NOTE THE TWO BINDINGS ARE NOT THE SAME SOURCE: `anc` read `D.anchor_allotment` (currentResearch = deepdive ?? drhp) while `anchorCard()` reads `Q.anchor_allotment` (drhpResearch = drhp). They diverge on any company with a deep dive -- ADISOFT rendered 'Anchor investors —' in Governance while the Offer card correctly showed 8, so the KPIs were also printing orphan dashes over live data. 'Pre-offer promoter holding' was CONSIDERED for a move to Offer in the same request and DELIBERATELY KEPT HERE: `drhpOfferStructure` already renders 'Pre-issue promoter + promoter group' from the SAME `promoter_holding.pre_pct` field, but only when `promoterPre` parses out of `promoter_holding.note` -- true for 1 of the 100 companies that show the KPI, so moving it would DELETE the figure for 99. It is also a governance fact (who controls the company) and the only place it renders for the 250 companies with no listing section. */+card('Governance flags',list(g.non_compliances,8),'caution')+'</div>'
 }
 function inRisks(){let r=sec('risks'),find=(bucket,re)=>A(r[bucket]).find(x=>re.test(x.title||'')),items=[find('internal_operational',/No definitive purchase commitments/i),find('internal_operational',/High import dependence/i),find('internal_operational',/quality.*recalls/i),find('financial_valuation',/Pricing pressure/i),find('financial_valuation',/Restrictive covenants/i),find('financial_valuation',/Currency exchange/i),find('compliance_legal',/Environmental law/i),find('compliance_legal',/Majority of Directors/i),find('compliance_legal',/sanctioned countries/i),find('strategy_growth',/Acquisitions.*joint ventures/i),find('strategy_growth',/structural threats/i),find('strategy_growth',/R&D investment/i)].filter(Boolean),lit=r.litigation_summary||{},cont=r.contingent_liabilities||{};return'<div class="stack"><div class="analysis-strip"><div><span>Litigation exposure</span><b>₹'+N(lit.total_amount_lakhs/100,0)+'cr · '+N(lit.pct_of_networth,1)+'% of net worth</b></div><div><span>Contingent liabilities</span><b>₹'+N(cont.amount_lakhs/100,0)+'cr · '+N(cont.pct_of_networth,1)+'% of net worth</b></div><div><span>Risk architecture</span><b>Operating · financial · compliance · strategy</b></div></div><p class="method-note">Balanced risk register — three decision-relevant risks from each risk family.</p><div class="risk-grid">'+items.map((x,i)=>'<article class="risk"><span>'+(i+1)+'</span><div><h3>'+E(x.title)+'</h3><p>'+E(x.detail)+'</p><small>'+E(x.evidence||'')+'</small></div></article>').join('')+'</div>'+card('Approvals pending',list(r.approvals_pending,10))+'</div>'}
@@ -1548,8 +1727,8 @@ let heroMcap=(f,an,D)=>{let d=D||{},a=an||{},v=Number(d.mcap_live),src=1;
     if(!(isFinite(v)&&v>0&&v<3e7))return;
     let asof=src===1?(d.mcap_asof||''):(a['Latest Date']||'');
     f.push(['Market cap','\u20b9'+N(v,0)+' cr',asof?'as of '+asof:'']);};
-function hero(){let st=M.stock,sc=P.scorecard||{},an=P.ipo?.analysis||{},hasDrhp=PM?PM.coverage?.drhp:P.coverage.drhp,hasDeep=PM?PM.coverage?.deepDive:P.coverage.deepDive,f=[['Coverage',hasDeep&&hasDrhp?'Deep Dive + offer research':hasDrhp?'Offer-document research':hasDeep?'Operating deep dive':'Market coverage'],['Market structure',({1:'Basing',2:'Advancing',3:'Top',4:'Decline'})[st&&st.g]||'Not yet classified']],thesis=PM?.hero?.oneLiner||P.summary.oneLiner;if(!PM&&I.symbol==='INDOMIM')thesis=String(thesis||'').replace(/ in Calendar Year 2025 for the last six years/i,', a leadership position held for six years');if(sc.symbol)f.push(['Business quality',sc.bq_total+' / 100']);heroMcap(f,an,D);let hasModel=A(P.projection?.projection).length;return'<section class="company-hero"><p class="eyebrow">Institutional company intelligence</p><div class="title-row"><h1>'+E(I.name)+'</h1><span>'+E(I.symbol)+'</span></div><p class="thesis">'+E(thesis)+'</p>'+(A(PM?.hero?.strip).length?(engCss(),engBlock({type:'metrics',items:PM.hero.strip})):'')+'<div class="decision-strip">'+f.map(x=>'<div'+(x[2]?' title="'+E(x[2])+'"':'')+'><span>'+E(x[0])+'</span><b>'+E(x[1])+'</b></div>').join('')+'</div><div class="legend">'+badge('Reported fact')+badge('Management guidance','guide')+(hasModel?badge('Model estimate','estimate'):'')+badge('Analytical inference','inference')+'</div></section>'}
-function investment(){if(D.s)return hfInvestment();let v=sec('verdict'),ip=sec('industry_peers'),strength=v.strengths_observed||ip.swot?.strengths||[],concerns=v.concerns_observed||[],non=concall('non-obvious');return'<div class="layout-2">'+card('Business in one view','<p>'+E(P.summary.business)+'</p>')+card('Why this can compound',list(I.symbol==='HFCL'?concall('optionality'):strength,6),'positive')+card('What the market must be right about',list(concerns,6),'caution')+card('Non-obvious intelligence',badge('Analytical inference','inference')+list(non.length?non:sec('intellisense').growth_durability?.signals,6),'inference-card')+card('What changes the view',list(v.monitorables||concall('risk'),7))+'</div>'}
+function hero(){let st=M.stock,sc=P.scorecard||{},an=P.ipo?.analysis||{},hasDrhp=PM?PM.coverage?.drhp:P.coverage.drhp,hasDeep=PM?PM.coverage?.deepDive:P.coverage.deepDive,f=[['Coverage',hasDeep&&hasDrhp?'Deep Dive + offer research':hasDrhp?'Offer-document research':hasDeep?'Operating deep dive':'Market coverage'],['Market structure',({1:'Basing',2:'Advancing',3:'Top',4:'Decline'})[st&&st.g]||'Not yet classified']],thesis=bizPage().hero||PM?.hero?.oneLiner||P.summary.oneLiner;if(!PM&&I.symbol==='INDOMIM')thesis=String(thesis||'').replace(/ in Calendar Year 2025 for the last six years/i,', a leadership position held for six years');if(sc.symbol)f.push(['Business quality',sc.bq_total+' / 100']);heroMcap(f,an,D);let hasModel=A(P.projection?.projection).length;return'<section class="company-hero"><p class="eyebrow">Institutional company intelligence</p><div class="title-row"><h1>'+E(I.name)+'</h1><span>'+E(I.symbol)+'</span></div><p class="thesis">'+E(thesis)+'</p>'+(A(PM?.hero?.strip).length?(engCss(),engBlock({type:'metrics',items:PM.hero.strip})):'')+'<div class="decision-strip">'+f.map(x=>'<div'+(x[2]?' title="'+E(x[2])+'"':'')+'><span>'+E(x[0])+'</span><b>'+E(x[1])+'</b></div>').join('')+'</div><div class="legend">'+badge('Reported fact')+badge('Management guidance','guide')+(hasModel?badge('Model estimate','estimate'):'')+badge('Analytical inference','inference')+'</div></section>'}
+function investment(){if(D.s)return hfInvestment();let v=sec('verdict'),ip=sec('industry_peers'),strength=v.strengths_observed||ip.swot?.strengths||[],concerns=v.concerns_observed||[],non=concall('non-obvious');return'<div class="layout-2">'+bizOneViewCard(null)+card('Why this can compound',list(I.symbol==='HFCL'?concall('optionality'):strength,6),'positive')+card('What the market must be right about',list(concerns,6),'caution')+card('Non-obvious intelligence',badge('Analytical inference','inference')+list(non.length?non:sec('intellisense').growth_durability?.signals,6),'inference-card')+card('What changes the view',list(v.monitorables||concall('risk'),7))+'</div>'}
 function business(){if(D.s)return hfBusiness();let b=sec('business_ops'),ip=sec('industry_peers'),products=b.products||P.products;return'<div class="layout-2">'+card('Revenue engine',list(products,10))+card('End-market architecture',list(b.revenue_split_industry||P.endMarkets,10))+card('Competitive position',(ip.market_position?'<p><strong>'+N(ip.market_position.share_pct,1)+'%</strong> '+E(ip.market_position.positioning||'')+'</p><p>'+E(ip.market_position.basis||'')+'</p>':'')+list(ip.swot?.strengths,5),'positive')+card('Manufacturing footprint',list(b.plants,8))+card('Operating economics',list(concall('margin'),8))+'</div>'}
 function financials(){let f=sec('financials'),p=A(f.pnl_3yr),cash=A(f.cash_flow),rr=A(f.return_ratios),bsRows=A(f.balance_sheet_key),model=P.projection?.projection||[];
     /* The same four blocks as the DRHP page, in the owner's order, so a company carried by the
@@ -1635,8 +1814,8 @@ function stagePending(){
   return '<div class="pending">'+body+'</div>';
 }
 function stage(){if(M.stock)return'<div id="tab-momentum2"><div class="m2card"><div class="m2chartbar"><div class="m2tf" id="m2-tf"><button data-tf="1" class="active">1Y</button><button data-tf="3">3Y</button><button data-tf="5">5Y</button><button data-tf="0">Max</button></div><div class="m2hover" id="m2-hover"></div></div><div id="m2-chart"></div></div><div class="m2card"><div class="m2sec">Stage analysis</div><div id="m2-data"></div><div id="m2-data-ext"></div></div><div class="m2card"><div class="m2sec">Stage history</div><div id="m2-hist"></div></div><div class="m2card"><div class="m2sec" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;" onclick="let t=document.getElementById(\'m2-vol-table\'); let collapsed=t.style.display===\'none\'; t.style.display=collapsed?\'block\':\'none\'; this.querySelector(\'.toggle-sign\').textContent=collapsed?\'−\':\'+\';">Volume analysis <span class="toggle-sign" style="font-size: 16px; font-weight: bold;">+</span></div><div id="m2-vol-table" style="display: none;"></div></div></div>';return stagePending()+(A(M.price).length>1?chart(M.price)+'<div class="m2card"><div class="m2sec" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;" onclick="let t=document.getElementById(\'m2-vol-table\'); let collapsed=t.style.display===\'none\'; t.style.display=collapsed?\'block\':\'none\'; this.querySelector(\'.toggle-sign\').textContent=collapsed?\'−\':\'+\';">Volume analysis <span class="toggle-sign" style="font-size: 16px; font-weight: bold;">+</span></div><div id="m2-vol-table" style="display: none;"><div class="m2empty">Loading volume analysis&hellip;</div></div></div>':'')}
-function drhpRiskRows(){let r=sec('risks'),all=[...A(r.internal_operational),...A(r.financial_valuation),...A(r.compliance_legal),...A(r.strategy_growth)];let generic=/general economic|political condition|natural disaster|pandemic|competition may|changes in law|force majeure/i;let preamble=/consider to be the most significant|may not be exhaustive|if any or a combination of the following risks|in order to obtain a complete understanding|certain conventions/i;let score=x=>{let text=[x.title,x.risk,x.detail,x.evidence].join(' '),n=0;if(preamble.test(text))return -50;if(/[₹%]|\b\d[\d,.]*\b/.test(text))n+=4;if(/customer|supplier|data cent|cloud|cyber|power|capacity|receivable|government|technology|order|vendor/i.test(text))n+=3;if(x.evidence)n+=2;if(generic.test(text))n-=4;return n};let clean=unique(all).filter(x=>!preamble.test([x.title,x.risk].join(' ')));return (clean.length?clean:unique(all)).sort((a,b)=>score(b)-score(a)).slice(0,10)}
-function drhpInvestmentGeneric(){let f=sec('financials'),b=sec('business_ops'),o=sec('overview'),rows=A(f.pnl_3yr),annuals=rows.filter(x=>/^FY\d{2}\*?$/.test(fyKey(x))),last=annuals.at(-1)||rows.at(-1)||{},rr=A(f.return_ratios).find(x=>x.fy===last.fy||fyKey(x)===fyKey(last))||{},opm=rr.ebitda_margin_pct??last.ebitda_margin_pct??(last.revenue&&last.ebitda!=null?100*last.ebitda/last.revenue:null),roce=rr.roce_pct??last.roce_pct,facts=A(b.other_material_facts).filter(x=>['technology_ip','vertical_integration','repeat_business','customer_qualification'].includes(x.label)&&typeof x.value==='string').map(x=>concise(x.value,240)).slice(0,6),risks=drhpRiskRows().slice(0,5);return kpis([{label:'Revenue'+(last.fy?' ('+last.fy+')':''),value:crMoney(last,'revenue')},{label:'EBITDA margin',value:(opm==null||Math.abs(opm)>100)?'—':N(opm,1)+'%'},{label:'PAT',value:crMoney(last,'pat')},{label:'RoCE',value:roce==null?'—':N(roce,1)+'%'}])+'<div class="layout-2">'+card('Business in one view','<p>'+E(concise(o.business_model||P.summary.business||'',520))+'</p>')+card('Evidence-backed differentiation',list(facts,6),'positive')+card('Key concerns to underwrite',list(risks.map(x=>concise(x.title||x.risk||value(x),220)),5),'caution')+card('What to monitor',list([A(b.capacity_utilization).length?'Capacity addition and utilisation':'',sec('objects_execution').orders_not_placed?.status?'Conversion of quotations into firm equipment orders':''].filter(Boolean),6))+'</div>'}
+function drhpRiskRows(){let r=sec('risks'),all=[...A(r.internal_operational),...A(r.financial_valuation),...A(r.compliance_legal),...A(r.strategy_growth)];let generic=/general economic|political condition|natural disaster|pandemic|competition may|changes in law|force majeure/i;let preamble=/consider to be the most significant|may not be exhaustive|if any or (?:a|some) combination of the following risks|in order to obtain (?:a )?(?:more )?complete understanding|to obtain (?:a )?(?:more )?complete understanding|investor should read this section together|prospective investors should (?:read|pay particular attention)|certain conventions|is an independent agency and is not a related party|additional risks and uncertainties|unless specified or quantified|any of the following risks,? as well as|^for details,? see\b|^for example,/i;let score=x=>{let text=[x.title,x.risk,x.detail,x.evidence].join(' '),n=0;if(preamble.test(text))return -50;if(/[₹%]|\b\d[\d,.]*\b/.test(text))n+=4;if(/customer|supplier|data cent|cloud|cyber|power|capacity|receivable|government|technology|order|vendor/i.test(text))n+=3;if(x.evidence)n+=2;if(generic.test(text))n-=4;return n};let clean=unique(all).filter(x=>!preamble.test([x.title,x.risk].join(' ')));return (clean.length?clean:unique(all)).sort((a,b)=>score(b)-score(a)).slice(0,10)}
+function drhpInvestmentGeneric(){let f=sec('financials'),b=sec('business_ops'),o=sec('overview'),rows=A(f.pnl_3yr),annuals=rows.filter(x=>/^FY\d{2}\*?$/.test(fyKey(x))),last=annuals.at(-1)||rows.at(-1)||{},rr=A(f.return_ratios).find(x=>x.fy===last.fy||fyKey(x)===fyKey(last))||{},opm=rr.ebitda_margin_pct??last.ebitda_margin_pct??(last.revenue&&last.ebitda!=null?100*last.ebitda/last.revenue:null),roce=rr.roce_pct??last.roce_pct,facts=A(b.other_material_facts).filter(x=>['technology_ip','vertical_integration','repeat_business','customer_qualification'].includes(x.label)&&typeof x.value==='string').map(x=>concise(x.value,240)).slice(0,6),risks=drhpRiskRows().slice(0,5);return kpis([{label:'Revenue'+(last.fy?' ('+last.fy+')':''),value:crMoney(last,'revenue')},{label:'EBITDA margin',value:(opm==null||Math.abs(opm)>100)?'—':N(opm,1)+'%'},{label:'PAT',value:crMoney(last,'pat')},{label:'RoCE',value:roce==null?'—':N(roce,1)+'%'}])+'<div class="layout-2">'+bizOneViewCard(b)+card('Evidence-backed differentiation',list(facts,6),'positive')+card('Key concerns to underwrite',list(risks.map(x=>concise(x.title||x.risk||value(x),220)),5),'caution')+card('What to monitor',list([A(b.capacity_utilization).length?'Capacity addition and utilisation':'',sec('objects_execution').orders_not_placed?.status?'Conversion of quotations into firm equipment orders':''].filter(Boolean),6))+'</div>'}
 /* 'Use of funds' now DEFERS to the Offer section (2026-09-14, owner: "Can we add in offer section /
    For proceed / Proceed utilization"). It rendered the SAME `objects_execution.objects` rows that
    `netProceedsCard()` renders as 'Use of proceeds' in Offer, so once that card existed the page
@@ -1672,7 +1851,7 @@ return cards?'<div class="stack">'+cards+'</div>':'<div class="empty">No executi
 function drhpRisksGeneric(){let r=sec('risks'),lit=r.litigation_summary||{},cont=r.contingent_liabilities||{},stripItems=[];if(lit.total_amount_lakhs!=null)stripItems.push('<div><span>Litigation exposure</span><b>₹'+N(lit.total_amount_lakhs/100,2)+' cr'+(lit.pct_of_networth!=null?' · '+N(lit.pct_of_networth,1)+'% of net worth':'')+'</b></div>');if(cont.amount_lakhs!=null)stripItems.push('<div><span>Contingent liabilities'+(cont.period?' ('+E(cont.period)+')':'')+'</span><b>₹'+N(cont.amount_lakhs/100,2)+' cr'+(cont.pct_of_networth!=null?' · '+N(cont.pct_of_networth,1)+'% of net worth':'')+'</b></div>');let strip=stripItems.length?'<div class="analysis-strip">'+stripItems.join('')+'</div>':'';let rows=drhpRiskRows();if(!rows.length&&!strip)return'<div class="empty">No company-specific risk disclosures are stored.</div>';return strip+'<p class="method-note">Showing the most company-specific, evidence-backed risks. The complete risk register remains stored for audit.</p><div class="risk-grid">'+rows.map((x,i)=>'<article class="risk"><span>'+(i+1)+'</span><div><h3>'+E(concise(x.title||x.risk||value(x),220))+'</h3><p>'+E(concise(x.detail||x.note||'',260))+'</p></div></article>').join('')+'</div>'}
 function drhpListingWithAnchors(){let html=drhpListingGeneric(),anchors=anchorCard();if(!anchors)return html;let at=html.lastIndexOf('</div>');return at<0?html+anchors:html.slice(0,at)+anchors+html.slice(at)}
 
-function coverageCase(){let v=sec('verdict'),ip=sec('industry_peers'),strength=v.strengths_observed||ip.swot?.strengths||pipe(C.strengths),concerns=v.concerns_observed||ip.swot?.weaknesses||[],monitor=v.monitorables||[],score=P.scorecard||{};return(score.symbol?kpis([{label:'Business Quality',value:score.bq_total+' / 100'},{label:'ROE',value:N(score.roe,1)+'%'},{label:'ROCE',value:N(score.roce,1)+'%'},{label:'3Y EPS CAGR',value:N(score.eps_cagr_3y,1)+'%'}]):'')+'<div class="layout-2">'+card('Business in one view','<p>'+E(P.summary.business||C.business||sec('overview').business_model||'')+'</p>')+card('Evidence-backed strengths',list(strength,8),'positive')+card('Concerns to underwrite',list(concerns,8),'caution')+card('What changes the view',list(monitor,8))+'</div>'}
+function coverageCase(){let v=sec('verdict'),ip=sec('industry_peers'),strength=v.strengths_observed||ip.swot?.strengths||pipe(C.strengths),concerns=v.concerns_observed||ip.swot?.weaknesses||[],monitor=v.monitorables||[],score=P.scorecard||{};return(score.symbol?kpis([{label:'Business Quality',value:score.bq_total+' / 100'},{label:'ROE',value:N(score.roe,1)+'%'},{label:'ROCE',value:N(score.roce,1)+'%'},{label:'3Y EPS CAGR',value:N(score.eps_cagr_3y,1)+'%'}]):'')+'<div class="layout-2">'+bizOneViewCard(null)+card('Evidence-backed strengths',list(strength,8),'positive')+card('Concerns to underwrite',list(concerns,8),'caution')+card('What changes the view',list(monitor,8))+'</div>'}
 function concallHighlights(){let period=String(callStore.period||'').replace(/^(Q[1-4]|H[12])(FY\d+)$/,'$1 $2');// MEASURED 2026-08-24: five of the six cards this section used to render were the SAME TEXT as
     // cards other tabs now own - margins, guidance, order book, growth verticals and non-obvious all
     // scored 100% word overlap against their topic, because concallIntel and deepdive.sections carry
@@ -1788,7 +1967,22 @@ function opBusiness(){
     let whatTheyDo=topicBlock('business_model');
     let moat=topicBlock('moat');
     let moatCard=moat.body?card('Does the Business Have a Moat? (Competitive Strengths)',prose(moat.body,4),'positive'):'';
-    return'<div class="profile-band"><div><span>Operating entities</span><b>'+E(p.entities||'—')+'</b></div><div><span>Business lines</span><b>'+E(p.subseg||'—')+'</b></div><div><span>Structural themes</span><b>'+E(p.themes||'—')+'</b></div></div><div class="stack">'+card('What the Company Does',prose(whatTheyDo.body))+moatCard+(cap.body?card('Manufacturing capacity',prose(tidyCapacity(cap.body),8)):'')+(certs.body?card('Technical Moats & Certifications',prose(certs.body)):'')+(products.length?card('Products and platforms',list(products,12)):'')+(markets.length?card('End markets',list(markets,12)):'')+'</div>'
+    // DRHP-backed listed company (DEVSON class; company_page_quality_20261217): no deep-dive profile, so no strip of
+    // dashes; the offer document's own tables stand in for it
+    let hasBand=[p.entities,p.subseg,p.themes].some(v=>String(v||'').trim());
+    let bandHtml=hasBand?'<div class="profile-band"><div><span>Operating entities</span><b>'+E(p.entities||'—')+'</b></div><div><span>Business lines</span><b>'+E(p.subseg||'—')+'</b></div><div><span>Structural themes</span><b>'+E(p.themes||'—')+'</b></div></div>':'';
+    let b=sec('business_ops'),drhpExtra='';
+    if(!hasBand&&b&&typeof b==='object'){
+        if(A(b.capacity_utilization).length)drhpExtra+=card('Capacity utilisation by resource',gridTables(b.capacity_utilization));
+        let concHtml=concentrationBlock(b.customer_concentration,b.supplier_concentration);
+        if(concHtml)drhpExtra+=card('Customer and supplier concentration',concHtml);
+        if(A(b.domestic_export_mix).length)drhpExtra+=card('Domestic and export revenue',gridTables(b.domestic_export_mix));
+        let ops=A(b.plants).filter(x=>!isNoisePlantRow(x));
+        if(ops.length)drhpExtra+=card('Operating footprint',table(['Location','Role','Capacity'],ops.map(x=>[E(plantCity(x)),E(x.role||'—'),E(x.capacity||'—')])));
+    }
+    // "What the Company Does" less what the hero line already says (bizPage, the no-repeat rule)
+    let wtd=bizPage().ownSrc&&bizPage().ownSrc===String(whatTheyDo.body||'')?bizPage().own:cleanNarrative(whatTheyDo.body);
+    return bandHtml+'<div class="stack">'+card('What the Company Does',prose(wtd))+moatCard+(cap.body?card('Manufacturing capacity',prose(tidyCapacity(cap.body),8)):'')+(certs.body?card('Technical Moats & Certifications',prose(certs.body)):'')+(products.length?card('Products and platforms',list(products,12)):'')+(markets.length?card('End markets',list(markets,12)):'')+drhpExtra+'</div>'
 }
 function opFinancials(){
     let actuals=A(D.actuals);
@@ -1945,7 +2139,18 @@ function opExecution(){
     // then the profile's capital commitments. pick() skips the empty ones — `a||b` cannot, because
     // ddBlock returns a truthy {} when it misses.
     let capexPlan=topicBlock('capex_expansion');
-    return'<div class="stack"><div class="credibility"><div class="grade">'+E(w.credibility_grade||'—')+'</div><div><h3>Walk the Talk</h3><p>'+E(w.summary||'')+'</p></div><div class="cred-metrics"><span><b>'+E(w.quarters_covered||track.quarters_n||'—')+'</b> calls covered</span><span><b>'+E(w.reconciled_n||track.verdicts_total||'—')+'</b> reconciled</span><span><b>'+E(w.guidance_hit_rate||'—')+'%</b> guidance hit</span></div></div>'+(guidance.body?card(guidance.title,prose(guidance.body)):'')+(strategyPlan.body?card('Stated strategy',badge('Issuer-stated')+prose(strategyPlan.body)):'')+(open?card('Open commitments',badge('Management guidance','guide')+open+(openDropped?'<p class="method-note">'+openDropped+' capex commitment'+(openDropped===1?'':'s')+' shown in the capex ledger above, not repeated here.</p>':''),'guide-card'):'')+(capexCard())+(verdict?card('Evidence-tested commitments',verdict+(verdictDropped?'<p class="method-note">'+verdictDropped+' tested commitment'+(verdictDropped===1?'':'s')+' already appear in the capex ledger above with their status, and are not repeated here.</p>':'')):'')+'<article class="card inference-card"><h3>Management Tone & Outlook Assessment</h3>'+badge('Analytical inference','inference')+'<p>'+E(w.tone_latest||'No qualitative assessment available.')+'</p></article></div>'
+    // DRHP-backed listed company (INDOMIM, DEVSON; company_page_quality_20261217): no call history means no Walk-the-Talk
+    // or Tone placeholder of dashes; the offer document's use of proceeds and equipment-order status are shown instead
+    let oe=sec('objects_execution'),oeObjs=A(oe.objects),oeCards='';
+    if(oeObjs.length){
+        oeCards+=card('Use of offer proceeds',table(['Object','Amount ₹cr','Category'],oeObjs.map(x=>[E(x.purpose||x.purpose_short||'—'),x.amount_rs!=null?N(x.amount_rs/10000000,2):(x.amount_lakhs!=null?N(x.amount_lakhs/100,2):'—'),E(x.purpose_group||'—')])));
+    }
+    if(oe.orders_not_placed&&oe.orders_not_placed.flag&&oe.orders_not_placed.note){
+        oeCards+=card('Equipment order status','<p>'+E(oe.orders_not_placed.note)+'</p>','caution');
+    }
+    let wttHead=(w.symbol||w.credibility_grade)?'<div class="credibility"><div class="grade">'+E(w.credibility_grade||'—')+'</div><div><h3>Walk the Talk</h3><p>'+E(w.summary||'')+'</p></div><div class="cred-metrics"><span><b>'+E(w.quarters_covered||track.quarters_n||'—')+'</b> calls covered</span><span><b>'+E(w.reconciled_n||track.verdicts_total||'—')+'</b> reconciled</span><span><b>'+E(w.guidance_hit_rate||'—')+'%</b> guidance hit</span></div></div>':'';
+    let toneCard=w.tone_latest?'<article class="card inference-card"><h3>Management Tone & Outlook Assessment</h3>'+badge('Analytical inference','inference')+'<p>'+E(w.tone_latest)+'</p></article>':'';
+    return'<div class="stack">'+wttHead+oeCards+(guidance.body?card(guidance.title,prose(guidance.body)):'')+(strategyPlan.body?card('Stated strategy',badge('Issuer-stated')+prose(strategyPlan.body)):'')+(open?card('Open commitments',badge('Management guidance','guide')+open+(openDropped?'<p class="method-note">'+openDropped+' capex commitment'+(openDropped===1?'':'s')+' shown in the capex ledger above, not repeated here.</p>':''),'guide-card'):'')+(capexCard())+(verdict?card('Evidence-tested commitments',verdict+(verdictDropped?'<p class="method-note">'+verdictDropped+' tested commitment'+(verdictDropped===1?'':'s')+' already appear in the capex ledger above with their status, and are not repeated here.</p>':'')):'')+toneCard+'</div>'
 }
 function opRisks(){
     // `find`, `cr`, `line` and `non` were computed here and then discarded by the hardcoded version
@@ -1954,20 +2159,34 @@ function opRisks(){
     // legitimately owns. Only `ar` is actually used.
     let ar=A(C.risks);
     let rows=[],seen=new Set();
-    let add=(head,note)=>{let k=dedupeKey(head);if(!k||seen.has(k))return;seen.add(k);rows.push({risk:head,note:note||''})};
+    let preamble=/consider to be the most significant|may not be exhaustive|if any or (?:a|some) combination of the following risks|in order to obtain (?:a )?(?:more )?complete understanding|to obtain (?:a )?(?:more )?complete understanding|investor should read this section together|prospective investors should (?:read|pay particular attention)|certain conventions|is an independent agency and is not a related party|additional risks and uncertainties|unless specified or quantified|any of the following risks,? as well as|^for details,? see\b|^for example,/i;
+    let add=(head,note)=>{if(!head||preamble.test(String(head).trim()))return;let k=dedupeKey(head);if(!k||seen.has(k))return;seen.add(k);rows.push({risk:head,note:note||''})};
     [topicBlock('risks'),ddBlock('bull_bear','bear'),ddBlock('risks','risk')]
         .filter(b=>String(b.body||'').trim())
         .forEach(b=>bullets(b.body).forEach(s=>{let h=headNote(s);add(h.head,h.note)}));
     A(sec('risks').internal_operational).concat(A(sec('risks').financial_valuation),A(sec('risks').strategy_growth),A(sec('verdict').concerns_observed))
         .forEach(x=>add(x&&(x.title||x.risk)||value(x),x&&(x.detail||x.evidence)||''));
     ar.forEach(x=>add(x.risk||value(x),x.detail||x.impact||''));
-    if(!rows.length)return'<div class="empty">No risk disclosures are stored for this company. This is an evidence gap, not an absence of risk.</div>';
-    return'<div class="risk-stack">'+rows.slice(0,12).map((x,i)=>'<article class="risk-row"><div class="risk-row-num"><span>'+(i+1)+'</span></div><div class="risk-row-body"><h3>'+E(x.risk)+'</h3>'+(x.note?'<p>'+E(x.note)+'</p>':'')+'</div></article>').join('')+'</div>'
+    // the offer document's litigation / contingent-liability / pending-approval figures as a strip above the risks
+    // (INDOMIM: ₹421.25 cr litigation, ₹227.45 cr contingent liabilities; company_page_quality_20261217)
+    let rk=sec('risks'),lit=rk.litigation_summary||{},cont=rk.contingent_liabilities||{},stripItems=[];
+    if(lit.total_amount_lakhs!=null)stripItems.push('<div><span>Litigation exposure</span><b>₹'+N(lit.total_amount_lakhs/100,2)+' cr'+(lit.pct_of_networth!=null?' · '+N(lit.pct_of_networth,1)+'% of net worth':'')+'</b></div>');
+    if(cont.amount_lakhs!=null)stripItems.push('<div><span>Contingent liabilities'+(cont.period?' ('+E(cont.period)+')':'')+'</span><b>₹'+N(cont.amount_lakhs/100,2)+' cr'+(cont.pct_of_networth!=null?' · '+N(cont.pct_of_networth,1)+'% of net worth':'')+'</b></div>');
+    if(A(rk.approvals_pending).length)stripItems.push('<div><span>Pending approvals</span><b>'+E(A(rk.approvals_pending).length)+'</b></div>');
+    let strip=stripItems.length?'<div class="analysis-strip">'+stripItems.join('')+'</div>':'';
+    if(!rows.length&&!strip)return'<div class="empty">No risk disclosures are stored for this company. This is an evidence gap, not an absence of risk.</div>';
+    return strip+'<div class="risk-stack">'+rows.slice(0,12).map((x,i)=>'<article class="risk-row"><div class="risk-row-num"><span>'+(i+1)+'</span></div><div class="risk-row-body"><h3>'+E(x.risk)+'</h3>'+(x.note?'<p>'+E(x.note)+'</p>':'')+'</div></article>').join('')+'</div>'
 }
 function opPeers(){
     let pp=P.peers||{},all=[pp.target,...A(pp.peers)].filter(Boolean),groups={};
-    all.forEach(x=>(groups[x.s===I.symbol?I.symbol:(x.group||'Reference')]??=[]).push(x));
-    return '<div class="stack">'+Object.keys(groups).map(g=>card(g,table(['Company','FY','Revenue ₹cr','Growth','EBITDA margin','PAT ₹cr','PAT growth','P/E','Market cap ₹cr'],groups[g].map(x=>[E(x.name),E(x.fy),N(x.rev,0),x.rev_growth==null?'—':N(x.rev_growth,1)+'%',N(x.ebitda_margin,1)+'%',N(x.pat,0),x.pat_growth==null?'—':N(x.pat_growth,1)+'%',x.pe==null?'—':N(x.pe,1)+'x',N(x.mcap,0)])))).join('')+'<p class="method-note">'+E(I.symbol)+' is shown separately. Stored operating peer groups remain distinct lenses rather than one blended reference set.</p></div>'
+    all.forEach(x=>(groups[x.s===I.symbol?I.symbol:(x.group||'Keyword-matched operational peers')]??=[]).push(x));
+    let sk=Q.sk||{},ip=sec('industry_peers'),indFacts=cleanIndustryFacts(ip.other_material_facts),drhpCards='';
+    if(sk.overview)drhpCards+=card('Industry context ('+E(sk.industry||I.sector||'Sector')+')','<p>'+E(sk.overview)+'</p>'+(sk.drivers?list(String(sk.drivers).split('|'),6):''),'positive');
+    else if(indFacts.length)drhpCards+=card('Industry trends',list(indFacts,5),'positive');
+    let skPeers=peersWithValues(sk.peers,['eps','pe','ronw']);
+    if(skPeers.length)drhpCards+=card('Offer-document disclosed peers',table(['Company','FY','EPS','P/E','RoNW'],skPeers.map(x=>[E(x.name||'—'),E(x.fy||'—'),E(x.eps||'—'),E(x.pe||'—'),E(x.ronw||'—')])));
+    let peerTables=Object.keys(groups).map(g=>card(g,table(['Company','FY','Revenue ₹cr','Growth','EBITDA margin','PAT ₹cr','PAT growth','P/E','Market cap ₹cr'],groups[g].map(x=>[E(x.name),E(x.fy),N(x.rev,0),x.rev_growth==null?'—':N(x.rev_growth,1)+'%',N(x.ebitda_margin,1)+'%',N(x.pat,0),x.pat_growth==null?'—':N(x.pat_growth,1)+'%',x.pe==null?'—':N(x.pe,1)+'x',N(x.mcap,0)])))).join('');
+    return '<div class="stack">'+drhpCards+peerTables+'<p class="method-note">'+E(I.symbol)+' peer views keep issuer-disclosed comparables and keyword-matched companies separate.</p></div>'
 }
 
 const inVerdictDrhp=inVerdict;inVerdict=()=>I.symbol==='CUMMINSIND'?cuVerdict():inVerdictDrhp();
@@ -2062,7 +2281,7 @@ function engBlock(b){switch(b&&b.type){
 function engCards(cards){engCss();var h=A(cards).map(function(c){var body=(c.q?'<p class="eng-q">'+E(c.q)+'</p>':'')+A(c.blocks).map(engBlock).join('');return card(c.title,body,'eng-card')}).join('');return h?'<div class="eng-cards">'+h+'</div>':''}
 function engSection(s,old){return function(){var o=old?old():'';return(s.legacy==='before'?o:'')+engCards(s.cards)+(s.legacy==='after'?o:'')}}
 const legacyTabs=allTabs.filter(t=>t[0]!=='listing'||(!M.stock&&P.ipo?.summary?.Symbol)).filter(t=>t[0]!=='ownership'||P.coverage.drhp||['EXIDEIND','CUMMINSIND'].includes(I.symbol)).filter(t=>t[0]!=='verdict'||R.verdict||I.symbol==='CUMMINSIND');
-const tabs=PM?A(PM.sections).map(s=>{let h=HANDLERS[s.renderer]||HANDLERS[s.id]||(()=>'<div class="empty">This module has no compatible renderer.</div>');/* the document's Business story under any other Business renderer (2026-12-17, Option 2): drhpBusiness and storyBusiness draw it themselves */if(s.id==='business'&&STORY&&s.renderer!=='drhpBusiness'&&s.renderer!=='storyBusiness'){let own=h;h=()=>own()+'<div class="stack">'+storyCards()+'</div>'}return[s.id,s.label,Array.isArray(s.cards)?engSection(s,s.legacy?h:null):h]}):legacyTabs;
+const tabs=PM?A(PM.sections).map(s=>{let h=HANDLERS[s.renderer]||HANDLERS[s.id]||(()=>'<div class="empty">This module has no compatible renderer.</div>');/* the document's Business story under any other Business renderer (2026-12-17, Option 2): drhpBusiness and storyBusiness draw it themselves */if(s.id==='business'&&STORY&&s.renderer!=='drhpBusiness'&&s.renderer!=='storyBusiness'){let own=h;h=()=>{let html=own(),seen=bizRegistry();bizClaim(seen,'own',html.replace(/<[^>]+>/g,' '),false);return html+'<div class="stack">'+storyCards(null,seen)+'</div>'}}return[s.id,s.label,Array.isArray(s.cards)?engSection(s,s.legacy?h:null):h]}):legacyTabs;
 let verticalTabs=PM?tabs:(A(P.themes).length?[...tabs.slice(0,2),['themes','Themes & Need of Hour',themeIntelligence],...tabs.slice(2)]:tabs);
 if ((PM && PM.adapters && PM.adapters.deepDive && PM.adapters.deepDive.profile === "operating-deep-dive") || I.symbol === "WELCORP") {
     /* Verdict is LAST and Offer & Listing FIRST, the same rule as
@@ -2654,10 +2873,11 @@ function drhpOfferStructure(c){
 }
 /* RHP peer cards may contain only issuer-disclosed comparables.  The legacy peer_panel
    is keyword-derived operational context and must never become a valuation comparison. */
+const cleanIndustryFacts=raw=>A(raw).map(x=>cleanNarrative(x&&x.value||x)).filter(s=>{if(!s||s.length<55||isJunkProse(s))return false;if(/^(?:Exhibit|Chart|Figure|Table|Note\(s\)|Source\(s\)?)\s*[\d:(]|\bExhibit\s+\d+(?:\.\d+)?(?:\([a-z]\))?:|\bManufacturing PMI\b/i.test(s))return false;if(/\b(?:our company|we operate|we manufacture|we offer|our promoters|our products)\b/i.test(s))return false;if((s.match(/(?:^|\s)(?:\d{4}(?:[EPF])?|\d+(?:\.\d+)?%|\d{1,3}(?:,\d{3})+)(?=\s|$)/g)||[]).length>=6)return false;if(/\($|\bcredit\s+\d+\.?$/i.test(s))return false;return true}).map(s=>concise(s,260)).slice(0,5);
 function drhpPeersGeneric(){
-    let ip=sec('industry_peers'), sk=Q.sk||{}, facts=A(ip.other_material_facts).map(x=>x.value||x);
+    let ip=sec('industry_peers'), sk=Q.sk||{}, facts=cleanIndustryFacts(ip.other_material_facts);
     let position=[ip.market_position?.positioning,ip.market_position?.basis].filter(Boolean);
-    let metrics=A(sk.market_size||sk.cagrs),drivers=A(sk.drivers||sk.growth_drivers),peers=A(ip.peers_drhp);
+    let metrics=A(sk.market_size||sk.cagrs),drivers=A(sk.drivers||sk.growth_drivers),peers=peersWithValues(ip.peers_drhp,['revenue_cr','rev','ebitda_margin','ronw','pe']);
     let hasRonw=peers.some(x=>x.ronw!=null), hasOpm=peers.some(x=>x.ebitda_margin!=null);
     let peerCols=['Company','Period','Revenue ₹cr'].concat(hasOpm?['EBITDA margin']:[]).concat(hasRonw?['RoNW %']:[]).concat(['P/E']);
     let peerRows=peers.map(x=>[E(x.name||x.company||x.s),E(x.fy||x.period||'—'),x.revenue_cr==null&&x.rev==null?'—':N(x.revenue_cr??x.rev,2)].concat(hasOpm?[x.ebitda_margin==null?'—':N(x.ebitda_margin,2)+'%']:[]).concat(hasRonw?[x.ronw==null?'—':N(x.ronw,2)+'%']:[]).concat([x.pe==null?'—':N(x.pe,2)+'x']));
