@@ -21,7 +21,6 @@
   "ADVANTAENTERPRISES",
   "AGRITECH",
   "AHCL",
-  "AJPACK",
   "AJWA",
   "AMANTA",
   "AMBAAUTO",
@@ -145,7 +144,6 @@
   "HESTERBIO",
   "HILTON",
   "HINDAPL",
-  "HOTELPOLOTOWERS",
   "HOTLSILV",
   "HRMNYCP",
   "HRYNSHP",
@@ -360,5 +358,5 @@
   "YASHOPTICS",
   "ZENITHSTL"
  ],
- "n_retained": 356
+ "n_retained": 354
 }
