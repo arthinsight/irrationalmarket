@@ -327,14 +327,17 @@ function d2lNow(r){
    (NSE-only) row — 3 of 8 today, including SPECTRAA at 184x QIB — and printing 0.0x there would
    state "retail did not subscribe" about an issue that is 184x subscribed. `x===null` catches it;
    `!x` would swallow a REAL 0.00x (FXMULTITECH and VIVEKANAND both carry a true zero QIB today).
-   GMP 0 with a known premium is "Nil", not "0": a bare 0 beside a rupee label reads as a price. */
+   GMP 0 with a known premium is "Nil", not "0": a bare 0 beside a rupee label reads as a price.
+   LABEL "Unlisted price" (owner 2026-12-17): the cell shows the PRICE (`unl_price` = upper band + premium)
+   with the premium % beside it. No band known -> the premium alone, marked "premium", so a bare premium is
+   never read as a price. Keys stay gmp/gmp_pct. */
 function sx(x){return(x===null||x===undefined)?'—':(Math.round(x*100)/100)+'x';}
 function gmpCell(r){
   if(r.gmp===null||r.gmp===undefined) return '—';
-  if(Number(r.gmp)===0) return 'Nil';
-  var s='₹'+(Math.round(r.gmp*100)/100);
-  if(r.gmp_pct!==null&&r.gmp_pct!==undefined) s+=' <span class="gmp-pct">('+(r.gmp_pct>0?'+':'')+(Math.round(r.gmp_pct*10)/10)+'%)</span>';
-  return s;
+  var pct=(r.gmp_pct!==null&&r.gmp_pct!==undefined)?' <span class="gmp-pct">('+(r.gmp_pct>0?'+':'')+(Math.round(r.gmp_pct*10)/10)+'%)</span>':'';
+  if(r.unl_price!==null&&r.unl_price!==undefined) return '₹'+(Math.round(r.unl_price*100)/100)+(Number(r.gmp)===0?' <span class="gmp-pct">(no premium)</span>':pct);
+  if(Number(r.gmp)===0) return 'No premium';
+  return '₹'+(Math.round(r.gmp*100)/100)+' premium'+pct;
 }
 function subBlock(r){
   if(r.sub_state!=='open'){
@@ -344,7 +347,7 @@ function subBlock(r){
   return '<div class="sub-strip"><span class="sub-cell"><b>QIB</b><strong>'+sx(r.sub_qib)+'</strong></span>'
        + '<span class="sub-cell"><b>NII</b><strong>'+sx(r.sub_nii)+'</strong></span>'
        + '<span class="sub-cell"><b>Retail</b><strong>'+sx(r.sub_ret)+'</strong></span>'
-       + '<span class="sub-cell"><b>GMP</b><strong>'+gmpCell(r)+'</strong></span></div>';
+       + '<span class="sub-cell" title="Price in the unlisted (grey) market before listing: upper price band + premium. Third-party, unofficial."><b>Unlisted price</b><strong>'+gmpCell(r)+'</strong></span></div>';
 }
 /* THE ANCHOR BOOK, IN A MODAL (owner 2026-09-21). The rows are the SAME `drhp.anchor_allotment`
    the company page renders via `anchorCard()`, inlined into the payload at build time and already
