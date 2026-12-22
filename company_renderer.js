@@ -2352,6 +2352,56 @@ function devCss(){
     + 'vertical-align:1px}'
     + '.dev-more{margin-top:12px;padding:5px 12px;border:1px solid #e2e8f0;border-radius:999px;'
     + 'background:#f8fafc;color:#334155;font:700 11px Inter,sans-serif;cursor:pointer}'
+    /* OWNERSHIP SUPPLY PRESSURE row + popup (2026-12-21, owner-approved HONASA prototype). One row per
+       stock: tone badge + headline, one-line summary, "Show details" on the right. The popup is the
+       `.eng-modal` idiom (fixed overlay, removed on close) with the prototype's seller table and buyer grid. */
+    + '.sp-wrap{display:flex;gap:12px;align-items:center;justify-content:space-between}'
+    + '.sp-main{min-width:0}.sp-l1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;'
+    + 'color:#0f172a;font-weight:600;font-size:13.5px}.sp-l2{margin-top:2px;color:#334155;font-size:13px}'
+    + '.sp-l2 strong{color:#0f172a;font-weight:700}'
+    + '.sp-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;'
+    + 'white-space:nowrap}.sp-badge.green{background:#dcfce7;color:#166534}'
+    + '.sp-badge.amber{background:#fef3c7;color:#92400e}.sp-badge.red{background:#fee2e2;color:#991b1b}'
+    + '.sp-badge.gray{background:#f1f5f9;color:#374151}'
+    + '.sp-open{flex:0 0 auto;border:1px solid #dbe4ef;background:#fff;color:#1d4ed8;font:600 12px Inter,sans-serif;'
+    + 'padding:5px 11px;border-radius:8px;cursor:pointer;white-space:nowrap}'
+    + '.sp-open:hover{background:#eff6ff;border-color:#bfdbfe}'
+    + '.sp-modal{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;display:flex;'
+    + 'align-items:center;justify-content:center;padding:16px}'
+    + '.sp-box{background:#fff;border-radius:14px;width:100%;max-width:680px;max-height:90vh;overflow-y:auto;'
+    + 'box-shadow:0 20px 50px rgba(0,0,0,.22);border:1px solid #e5e7eb;color:#111827}'
+    + '.sp-head{display:flex;justify-content:space-between;gap:12px;padding:18px 20px 14px;border-bottom:1px solid #e5e7eb}'
+    + '.sp-head h3{margin:0;font-size:15.5px;font-weight:700;display:flex;flex-wrap:wrap;gap:8px;align-items:center}'
+    + '.sp-head p{margin:6px 0 0;font-size:13.5px;color:#374151}'
+    + '.sp-x{flex:0 0 auto;border:0;background:#f3f4f6;color:#374151;width:30px;height:30px;border-radius:50%;'
+    + 'font-size:18px;line-height:1;cursor:pointer}.sp-x:hover{background:#e5e7eb}'
+    + '.sp-body{padding:16px 20px}.sp-lab{margin:0 0 10px;font-size:11.5px;font-weight:700;text-transform:uppercase;'
+    + 'letter-spacing:.04em;color:#6b7280}'
+    + '.sp-body table{width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13px}'
+    /* the page's global `th,td` (nowrap, right-aligned, uppercase th, min-width:82px on mobile) is reset here */
+    + '.sp-tw{overflow-x:auto;margin-bottom:18px}.sp-tw table{margin-bottom:0}'
+    + '.sp-body th,.sp-body td{text-align:left;padding:8px 10px;border-bottom:1px solid #e5e7eb;vertical-align:middle;'
+    + 'white-space:normal;min-width:0}'
+    + '.sp-body th{font-size:11.5px;color:#6b7280;font-weight:600;background:#f9fafb;text-transform:none;letter-spacing:0}'
+    + '.sp-body td:first-child{min-width:120px}'
+    + '.sp-body .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    + '.sp-sub{color:#6b7280;font-size:11.5px}'
+    + '.sp-bar{display:inline-block;width:80px;height:7px;background:#e5e7eb;border-radius:999px;overflow:hidden;'
+    + 'vertical-align:middle;margin-right:6px}.sp-bar i{display:block;height:100%;background:#d97706;border-radius:999px}'
+    + '.sp-buy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:12px 14px;background:#f9fafb;'
+    + 'border:1px solid #e5e7eb;border-radius:10px;font-size:13px}'
+    + '.sp-buy .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}'
+    + '.sp-buy .v span{font-weight:400;color:#6b7280;margin-left:4px}'
+    + '.sp-mq{font-size:10.5px;background:#dbeafe;color:#1e40af;padding:1px 6px;border-radius:999px;margin-left:6px;font-weight:600}'
+    + '.sp-foot{padding:12px 20px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;background:#f9fafb}'
+    + '@media(max-width:760px){.sp-wrap{flex-direction:column;align-items:flex-start;gap:6px}'
+    /* phone: each seller becomes a 2x2 card (name | remaining, sales | status), no sideways scroll */
+    + '.sp-body table,.sp-body tbody{display:block}.sp-body thead{display:none}'
+    + '.sp-body tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:9px 0;border-bottom:1px solid #e5e7eb}'
+    + '.sp-body td{display:block;border:0;padding:0;min-width:0}'
+    + '.sp-body td:nth-child(1){grid-column:1;grid-row:1}.sp-body td:nth-child(3){grid-column:2;grid-row:1}'
+    + '.sp-body td:nth-child(2){grid-column:1;grid-row:2;color:#374151}'
+    + '.sp-body td:nth-child(4){grid-column:2;grid-row:2;text-align:right}.sp-bar{display:none}}'
     + '@media(max-width:760px){.dev-row{grid-template-columns:1fr;gap:3px}}';
   document.head.appendChild(st);
 }
@@ -2368,7 +2418,91 @@ function devText(t){ return E(String(t||'')).replace(/\*\*([^*]+)\*\*/g,'<strong
    are additive and the existing rendering is byte-identical for every pre-existing row.
    The `r.url ? <a> : ''` guard was already here and already correct -- it simply had never been
    exercised by a real linkless row until these deals arrived. */
+/* OWNERSHIP SUPPLY PRESSURE (kind:'supply', 2026-12-21). At most one per stock, from
+   `recent_developments.supply_rows` via the same `developments.rows` list, so it sorts with the
+   filings by date. Every figure and phrase is the producer's (master ownership_supply_pressure.py);
+   this only formats. Rows are kept in SPROWS so the delegated click can find the popup data. */
+var SPROWS = [];
+var SP_STATUS_TONE = {'Exited':'green','Almost exited':'green','Below 5%':'amber','Still selling':'red','Stable':'gray'};
+function spNum(v){ var n = Number(v); return v==null || v==='' || !isFinite(n) ? null : n; }
+/* never '0.00%' (2026-12-22): a tiny figure reads '<0.01%' */
+function spPct(v){ var n = spNum(v); return n==null ? '' : (n >= 0.1 ? n.toFixed(1) : n >= 0.005 ? n.toFixed(2) : '<0.01') + '%'; }
+function spCr(v){
+  var n = spNum(v); if (n==null || n===0) return '';
+  return '₹' + n.toLocaleString('en-IN',{maximumFractionDigits: n >= 10 ? 0 : 1}) + ' Cr';
+}
+function spBoldFirstPct(s){ return E(s||'').replace(/(~\d+(?:\.\d+)?%)/, '<strong>$1</strong>'); }
+function spShortDate(iso){
+  var m = String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? (DEVMON[+m[2]-1] + ' ' + (+m[3])) : E(iso||'');
+}
+function spHead(r){
+  return '<span class="sp-badge '+E(r.tone||'amber')+'">&#9679; '+E(r.badge||'')+'</span> <span>'+E(r.text||'')+'</span>';
+}
+function spRow(r,hidden){
+  var i = SPROWS.length; SPROWS.push(r);
+  var p = r.popup || {}, has = A(p.sellers).length || A((p.buyers||{}).rows).length || A(p.net_buyers).length;
+  return '<li class="dev-row dev-supply'+(hidden?' dev-hidden':'')+'"'+(hidden?' style="display:none"':'')+'>'
+    + '<span class="dev-date">'+devDate(r.date)+'</span><span class="dev-text"><span class="sp-wrap"><span class="sp-main">'
+    + '<span class="sp-l1">'+spHead(r)+'</span>'
+    + (r.summary ? '<span class="sp-l2" style="display:block">'+spBoldFirstPct(r.summary)+'</span>' : '')
+    + '</span>'
+    + (has ? '<button class="sp-open" type="button" data-sp="'+i+'">Show details</button>' : '')
+    + '</span></span></li>';
+}
+function spPopup(r){
+  var p = r.popup || {}, b = p.buyers || {}, lb = p.lead === 'buyers';
+  function trades(list){ return A(list).map(function(x){
+      var c = spCr(x.cr);
+      return x.main ? '<strong>'+spPct(x.pct)+'</strong> ('+E(x.label)+(c?', '+c:'')+')' : spPct(x.pct)+' ('+E(x.label)+')';
+    }).join(' + '); }
+  function estCell(e){
+    var est = spNum(e.est_remaining_pct), was = spNum(e.was_pct);
+    if (est == null && !e.est_text) return '<span class="sp-sub" title="not disclosed">—</span>';
+    /* guard: the producer labels tiny stakes; an unlabelled one still never reads '~0.00%' */
+    var shown = e.est_text ? E(e.est_text) : (est < 0.1 ? '&lt;0.1%' : '~'+spPct(est));
+    var w = est == null ? 3 : est < 0.1 ? (est > 0 ? 3 : 0) : (was ? Math.min(100, 100*est/was) : Math.min(100, est*4));
+    var wl = (was != null && (est == null || Math.abs(was-est) >= 0.05)) ? '<br><span class="sp-sub">was '+spPct(was)+'</span>' : '';
+    return '<span title="'+E(e.est_basis||'')+'"><span class="sp-bar"><i style="width:'+w.toFixed(0)+'%"></i></span><strong>'+shown+'</strong>'+wl+'</span>';
+  }
+  /* buying buckets (p.lead==='buyers', 2026-12-22): net buyers over the window lead; sellers follow */
+  var nbrows = lb ? A(p.net_buyers).map(function(e){
+    var c = spCr(e.bought_cr), d = spNum(e.buy_days);
+    return '<tr><td><strong title="'+E(e.name||'')+'">'+E(e.short||e.name||'')+'</strong><br><span class="sp-sub">'+E(e.role||'')+'</span></td>'
+      + '<td><strong>+'+spPct(e.net_pct)+'</strong>'+(c?' ('+c+')':'')
+      + (d ? '<br><span class="sp-sub">'+d+' buying day'+(d===1?'':'s')+(e.buy_span?', '+E(e.buy_span):'')+'</span>' : '')+'</td>'
+      + '<td class="num">'+estCell(e)+'</td></tr>';
+  }).join('') : '';
+  var netb = nbrows ? '<p class="sp-lab">Who bought (net, '+spShortDate(p.window_start)+' – '+spShortDate(p.window_end)+') &amp; est. stake now (% of company)</p><div class="sp-tw"><table><thead><tr>'
+    + '<th>Buyer (role)</th><th>Bought (net)</th><th class="num">Est. stake now</th></tr></thead><tbody>'+nbrows+'</tbody></table></div>' : '';
+  var rows = A(p.sellers).map(function(e){
+    var sales = trades(e.sales), cell = estCell(e);
+    var st = e.status ? '<span class="sp-badge '+(SP_STATUS_TONE[e.status]||'gray')+'">'+E(e.status)+'</span>'
+                      : '<span class="sp-sub" title="not disclosed">—</span>';
+    return '<tr><td><strong title="'+E(e.name||'')+'">'+E(e.short||e.name||'')+'</strong><br><span class="sp-sub">'+E(e.role||'')+'</span></td>'
+      + '<td>'+sales+'</td><td class="num">'+cell+'</td><td>'+st+'</td></tr>';
+  }).join('');
+  var sellers = rows ? '<p class="sp-lab">'+(lb ? 'Also sold (net)' : 'Active sellers')+' &amp; est. remaining stake (% of company)</p><div class="sp-tw"><table><thead><tr>'
+    + '<th>Seller (role)</th><th>Recent sales</th><th class="num">Est. remaining</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '';
+  var brows = A(b.rows).map(function(x){
+    var c = spCr(x.cr);
+    return '<div title="'+E(x.name||'')+'">'+E(x.short||x.name||'')+(x.marquee?'<span class="sp-mq">Marquee</span>':'')+'</div>'
+      + '<div class="v">'+spPct(x.pct)+(c?' <span>('+c+')</span>':'')+'</div>';
+  }).join('');
+  var money = spCr(b.sold_cr), px = spNum(b.price);
+  var buyers = (brows && !lb) ? '<p class="sp-lab">Who bought the '+spShortDate(b.date)+' supply (~'+spPct(b.sold_pct)
+    + (money?' / '+money:'') + (px?' @ ₹'+px.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):'')
+    + ')</p><div class="sp-buy">'+brows+'</div>' : '';
+  var ts = spNum(p.total_shares), shares = ts == null ? '' : (ts >= 1e6 ? '~'+Math.round(ts/1e6).toLocaleString('en-IN')+'M' : ts.toLocaleString('en-IN'));
+  return '<div class="sp-box" role="dialog" aria-modal="true" aria-label="Ownership and supply pressure">'
+    + '<div class="sp-head"><div><h3>'+spHead(r)+'</h3>'+(r.summary?'<p>'+spBoldFirstPct(r.summary)+'</p>':'')+'</div>'
+    + '<button class="sp-x" type="button" aria-label="Close">&times;</button></div>'
+    + '<div class="sp-body">'+netb+sellers+buyers+'</div>'
+    + '<div class="sp-foot">Latest event date: <strong>'+devDate(r.date)+'</strong> &middot; All figures shown as <strong>% of company</strong>'
+    + (shares ? ' (computed from '+shares+' total shares)' : '')+' and <strong>₹ Cr</strong>.</div></div>';
+}
 function devRow(r,hidden){
+  if (r && r.kind === 'supply') return spRow(r,hidden);
   return '<li class="dev-row'+(hidden?' dev-hidden':'')+'"'+(hidden?' style="display:none"':'')+'>'
     + '<span class="dev-date">'+devDate(r.date)+'</span><span class="dev-text">'
     /* The space after </span> is LOAD-BEARING, not formatting. Without it the badge and the
@@ -2435,6 +2569,21 @@ function devBind(){
     var open = rows[0].style.display === 'none';
     for (var i=0;i<rows.length;i++) rows[i].style.display = open ? '' : 'none';
     btn.textContent = open ? 'Show less' : ('Show '+rows.length+' more');
+  });
+  /* Supply-pressure popup: open on "Show details", close on the x, the backdrop or Escape. */
+  document.addEventListener('click', function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var m = t.closest('.sp-modal');
+    if (m && (t === m || t.closest('.sp-x'))) { m.remove(); return; }
+    var b = t.closest('.sp-open'); if (!b) return;
+    var r = SPROWS[+b.getAttribute('data-sp')]; if (!r) return;
+    var old = document.querySelector('.sp-modal'); if (old) old.remove();
+    var d = document.createElement('div'); d.className = 'sp-modal'; d.innerHTML = spPopup(r);
+    document.body.appendChild(d);
+    var x = d.querySelector('.sp-x'); if (x) x.focus();
+  });
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Escape') { var m = document.querySelector('.sp-modal'); if (m) m.remove(); }
   });
 }
 function renderVertical(app){let nav='<nav class="tabbar vertical-nav" aria-label="Company research">'+verticalTabs.filter(t=>t[0]!=='themes').map(t=>'<a data-section="'+t[0]+'" href="#'+t[0]+'">'+t[1]+'</a>').join('')+'</nav>';let sections=verticalTabs.map(t=>'<section class="vertical-section" id="'+t[0]+'"><div class="section-head"><p class="eyebrow">Research module</p><h2>'+t[1]+'</h2></div>'+t[2]()+'</section>').join('');app.innerHTML='<div class="company-content">'+hero()+devSection()+'<div class="research-shell">'+nav+sections+'</div></div>'+explorer();initExplorer();let links=[...document.querySelectorAll('.vertical-nav a')],parts=verticalTabs.map(t=>document.getElementById(t[0])).filter(Boolean),setActive=id=>{links.forEach(a=>a.classList.toggle('active',a.dataset.section===id));let active=links.find(a=>a.dataset.section===id);if(active&&matchMedia('(max-width:760px)').matches){let bar=active.parentElement;bar.scrollLeft=active.offsetLeft-(bar.clientWidth-active.offsetWidth)/2}},sync=()=>{let marker=scrollY+135,current=parts[0];parts.forEach(x=>{if(x.offsetTop<=marker)current=x});if(current)setActive(current.id)};/* A DIRECT TAB CLICK IS THE READER'S EXPLICIT CHOICE, so it becomes the sticky preference that
