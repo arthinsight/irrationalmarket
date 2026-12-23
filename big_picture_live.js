@@ -37,6 +37,90 @@
     return Math.round(18 + ((v + 3) / 6) * 82) + '%';
   }
 
+  /* ---------------- Sector Stage-2 popup (2026-12-23) ----------------
+     Owner: "if I click on it can I see the stage 2 stock list in pop up?" The list is `intel.json.sector_stage2`
+     (symbol + market cap, the same stocks the count on the bar counts). Names come from the company explorer
+     file, fetched once on the first click; a symbol without a name is shown alone. Descriptive only: no signal. */
+  var namesPromise = null;
+  function companyNames() {
+    if (!namesPromise) {
+      namesPromise = fetch('../data/company_explorer.json').then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (d) {
+          var out = {};
+          Object.keys(d || {}).forEach(function (k) {
+            (Array.isArray(d[k]) ? d[k] : []).forEach(function (x) { if (x && x.symbol && x.name) out[x.symbol] = x.name; });
+          });
+          return out;
+        }).catch(function () { return {}; });
+    }
+    return namesPromise;
+  }
+  function titleCase(n) {
+    return String(n || '').toLowerCase().replace(/\b([a-z])/g, function (m) { return m.toUpperCase(); })
+      .replace(/\b(Ltd|Limited)\.?$/i, function (m) { return m.charAt(0).toUpperCase() + m.slice(1).toLowerCase(); });
+  }
+  function closeSectorPopup() {
+    var el = document.getElementById('sector-pop');
+    if (el) { el.parentNode.removeChild(el); }
+    document.removeEventListener('keydown', popKey);
+    if (closeSectorPopup.back && closeSectorPopup.back.focus) { closeSectorPopup.back.focus(); }
+  }
+  function popKey(e) { if (e.key === 'Escape') { closeSectorPopup(); } }
+  function openSectorPopup(sector, rows, from) {
+    closeSectorPopup();
+    closeSectorPopup.back = from || null;
+    var wrap = document.createElement('div');
+    wrap.id = 'sector-pop';
+    wrap.setAttribute('style', 'position:fixed;inset:0;z-index:1000;background:rgba(15,23,42,.45);display:flex;' +
+      'align-items:center;justify-content:center;padding:16px');
+    wrap.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="sector-pop-h" style="background:#fff;' +
+      'color:inherit;border-radius:var(--r-md,12px);box-shadow:var(--sh-2,0 10px 30px rgba(0,0,0,.2));width:min(560px,100%);' +
+      'max-height:80vh;display:flex;flex-direction:column">' +
+      '<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line,#e5e7eb)">' +
+      '<div style="flex:1"><h3 id="sector-pop-h" style="margin:0;font-size:var(--fs-lg,18px)">' + esc(sector) + '</h3>' +
+      '<p style="margin:4px 0 0;color:var(--mut,#64748b);font-size:var(--fs-sm,13px)">' + rows.length +
+      ' stock' + (rows.length === 1 ? '' : 's') + ' in Stage 2 (advancing), largest market cap first. ' +
+      'Stage is a description of the price trend, not a recommendation.</p></div>' +
+      '<button type="button" aria-label="Close" data-close="1" style="border:0;background:none;font-size:22px;line-height:1;' +
+      'cursor:pointer;color:var(--mut,#64748b);padding:2px 6px">×</button></div>' +
+      '<ol id="sector-pop-list" style="list-style:none;margin:0;padding:6px 0;overflow:auto"></ol></div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', function (e) {
+      if (e.target === wrap || (e.target.getAttribute && e.target.getAttribute('data-close'))) { closeSectorPopup(); }
+    });
+    document.addEventListener('keydown', popKey);
+    var btn = wrap.querySelector('[data-close]');
+    if (btn) { btn.focus(); }
+    function draw(names) {
+      var ol = document.getElementById('sector-pop-list');
+      if (!ol) { return; }
+      ol.innerHTML = rows.map(function (r) {
+        var nm = names[r.s] ? titleCase(names[r.s]) : '';
+        var mc = r.mc == null ? '—' : '₹' + Number(r.mc).toLocaleString('en-IN') + ' cr';
+        return '<li style="display:flex;gap:12px;align-items:baseline;padding:8px 18px;border-bottom:1px solid var(--line,#f1f5f9)">' +
+          '<a href="../company/?sym=' + encodeURIComponent(r.s) + '" style="flex:1;min-width:0;text-decoration:none;color:inherit">' +
+          '<b>' + esc(r.s) + '</b>' + (nm ? ' <span style="color:var(--mut,#64748b)">' + esc(nm) + '</span>' : '') + '</a>' +
+          '<span style="white-space:nowrap;color:var(--mut,#64748b);font-size:var(--fs-sm,13px)">' + mc + '</span></li>';
+      }).join('');
+    }
+    draw({});
+    companyNames().then(draw);
+  }
+  function bindSectorPopup(list, members) {
+    if (list.getAttribute('data-pop-bound')) { return; }
+    list.setAttribute('data-pop-bound', '1');
+    function hit(e) {
+      var el = e.target && e.target.closest ? e.target.closest('.sector-open') : null;
+      if (!el) { return; }
+      var sec = el.getAttribute('data-sector');
+      if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') { return; } e.preventDefault(); }
+      openSectorPopup(sec, list.__members[sec] || [], el);
+    }
+    list.addEventListener('click', hit);
+    list.addEventListener('keydown', hit);
+    list.__members = members;
+  }
+
   /* ---------------- F&O index direction (2026-12-08) ----------------
      Renders `data.fno_direction` (build_deploy/fno_public.py) into #fno-index-direction. The
      section stays hidden when the payload is null; the chart is skipped (tables still render) when
@@ -557,14 +641,28 @@
         return (Number(b.sepa_score) || 0) - (Number(a.sepa_score) || 0) ||
                (Number(b.stage2_buys) || 0) - (Number(a.stage2_buys) || 0);
       });
-      var picked = byScore.slice(0, 3).concat(byScore.slice(-2));
+      /* Owner 2026-12-23: "show all strong 3 sector, don't restrict to number". EVERY Strong (>= 3) sector, then
+         EVERY Weak (<= -3) one; the old top 3 + bottom 2 only when no sector is Strong, so the block is never empty. */
+      var strong = byScore.filter(function (r) { return Number(r.sepa_score) >= 3; });
+      var weak = byScore.filter(function (r) { return Number(r.sepa_score) <= -3; });
+      var picked = strong.length ? strong.concat(weak) : byScore.slice(0, 3).concat(byScore.slice(-2));
+      var members = data.sector_stage2 || {};
       list.innerHTML = picked.map(function (r) {
         var tone = toneOf(r.sepa_score);
-        return '<div class="sector"><b>' + esc(r.sector) + '</b><div class="track"><div class="fill' +
+        var n = Number(r.stage2_buys) || 0;
+        var rows = members[r.sector] || [];
+        var open = rows.length > 0;
+        return '<div class="sector' + (open ? ' sector-open' : '') + '"' + (open ?
+          ' role="button" tabindex="0" data-sector="' + esc(r.sector) + '" title="Show the ' + n +
+          ' Stage-2 stocks in ' + esc(r.sector) + '" style="cursor:pointer"' : '') + '><b>' + esc(r.sector) +
+          (open ? ' <span aria-hidden="true" style="color:var(--mut);font-weight:400">›</span>' : '') +
+          '</b><div class="track"><div class="fill' +
           (tone === 'good' ? '' : ' ' + tone) + '" style="width:' + barWidth(r.sepa_score) +
           '"></div></div><span class="trend ' + tone + '">' + strength(r.sepa_score) +
-          ' · ' + (Number(r.stage2_buys) || 0) + '</span></div>';
+          ' · ' + n + '</span></div>';
       }).join('');
+      bindSectorPopup(list, members);
+      list.__members = members;
     }
 
     var bodies = document.querySelectorAll('.panel table tbody');
