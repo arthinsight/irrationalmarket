@@ -38,10 +38,7 @@
     return Math.round(18 + ((v + 3) / 6) * 82) + '%';
   }
 
-  /* ---------------- Sector Stage-2 popup (2026-12-23) ----------------
-     Owner: "if I click on it can I see the stage 2 stock list in pop up?" The list is `intel.json.sector_stage2`
-     (symbol + market cap, the same stocks the count on the bar counts). Names come from the company explorer
-     file, fetched once on the first click; a symbol without a name is shown alone. Descriptive only: no signal. */
+  /* Sector popup */
   var namesPromise = null;
   function companyNames() {
     if (!namesPromise) {
@@ -80,7 +77,7 @@
       '<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line,#e5e7eb)">' +
       '<div style="flex:1"><h3 id="sector-pop-h" style="margin:0;font-size:var(--fs-lg,18px)">' + esc(sector) + '</h3>' +
       '<p style="margin:4px 0 0;color:var(--mut,#64748b);font-size:var(--fs-sm,13px)">' + rows.length +
-      ' of ' + (total || rows.length) + ' Stage-2 stocks, those with RS rank 90 or higher and market cap of 10,000 cr or more, longest in Stage 2 first. ' +
+      ' of ' + (total || rows.length) + ' Stage-2 stocks shown, longest in Stage 2 first. ' +
       'Return is from the close on the day the stock entered Stage 2. ' +
       'Stage is a description of the price trend, not a recommendation.</p></div>' +
       '<button type="button" aria-label="Close" data-close="1" style="border:0;background:none;font-size:22px;line-height:1;' +
@@ -96,21 +93,16 @@
     document.addEventListener('keydown', popKey);
     var btn = wrap.querySelector('[data-close]');
     if (btn) { btn.focus(); }
-    /* Owner 2026-12-23: Stock, Mcap, Stage 2 since, Return; default sort = Stage 2 since, oldest first. A stock that
-       entered Stage 2 before the stage history starts has no date (`b` = "before" that day) and sorts first. */
     var sortKey = 'd', sortDir = 1, lastNames = {};
     function dateKey(r) { return r.d || ('0' + (r.b || '')); }
-    function val(r, k) { return k === 'd' ? dateKey(r) : k === 'mc' ? r.mc : k === 'r' ? r.r : k === 'rs' ? r.rs : r.s; }
+    function val(r, k) { return k === 'd' ? dateKey(r) : k === 'mc' ? r.mc : k === 'r' ? r.r : r.s; }
     function fmtDate(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); return m ? m[3] + ' ' + MON[Number(m[2]) - 1] + ' ' + m[1].slice(2) : '—'; }
     function draw(names) {
       lastNames = names || {};
       var head = document.getElementById('sector-pop-head'), body = document.getElementById('sector-pop-list');
       if (!head || !body) { return; }
-      /* Owner 2026-12-23: on a phone the 5 columns ran off-screen (493px table in a 358px box) and "Stage 2 since" /
-         "Return" were hidden. Narrow screens: no company name, tighter padding, shorter labels, mcap without the symbol. */
       var narrow = (window.innerWidth || 1024) < 560, pad = narrow ? '6px 5px' : '8px 12px';
-      var cols = [['s', 'Stock', 'left'], ['mc', narrow ? 'Mcap cr' : 'Mcap', 'right'], ['rs', narrow ? 'RS' : 'RS rank', 'right'],
-                  ['d', 'Stage 2 since', 'right'], ['r', 'Return', 'right']];
+      var cols = [['s', 'Stock', 'left'], ['mc', narrow ? 'Mcap cr' : 'Mcap', 'right'], ['d', 'Stage 2 since', 'right'], ['r', 'Return', 'right']];
       head.innerHTML = cols.map(function (c) {
         var on = sortKey === c[0];
         return '<th scope="col" style="position:sticky;top:0;background:#fff;text-align:' + c[2] + ';padding:' + pad + ';' +
@@ -135,7 +127,6 @@
           '" style="text-decoration:none;color:inherit"><b>' + esc(r.s) + '</b>' +
           (nm ? ' <span style="color:var(--mut,#64748b)">' + esc(nm) + '</span>' : '') + '</a></td>' +
           '<td style="' + td + 'text-align:right;white-space:nowrap;color:var(--mut,#64748b)">' + mc + '</td>' +
-          '<td style="' + td + 'text-align:right;white-space:nowrap">' + (r.rs == null ? '—' : Math.round(r.rs)) + '</td>' +
           '<td style="' + td + 'text-align:right;white-space:' + (narrow ? 'normal' : 'nowrap') + '">' + since + '</td>' +
           '<td style="' + td + 'text-align:right;white-space:nowrap;font-weight:600;color:' + tone + '">' + ret + '</td></tr>';
       }).join('');
@@ -674,50 +665,27 @@
     /* SECTOR LEADERSHIP - leaders and laggards from the grid, not five frozen rows. */
     var list = document.querySelector('.sector-list');
     if (list && grid.length) {
-      /* 2026-12-23 SECOND LAYER: `score` = the weekly leadership rating (+3 only for a Stage-2 leader beating Nifty with
-         its RS line near its high; a +3 laggard is +2); `sepa_score` (3 daily MA conditions) is the fallback. */
       var rating = function (r) { return r.score != null ? Number(r.score) : (Number(r.sepa_score) || 0); };
-      var rsOf = function (r) { return r.rs3m != null ? Number(r.rs3m) : -1e9; };
       var members = data.sector_stage2 || {};
-      /* Owner 2026-12-23: "If no stock on it don't show the row" - a sector with no popup stock (Stage 2, RS rank 90+,
-         mcap 10,000 cr+) is left out. An older payload without sector_stage2 keeps every row. */
       var hasMembers = Object.keys(members).length > 0;
-      var byScore = grid.filter(function (r) { return !hasMembers || (members[r.sector] || []).length > 0; })
-        .sort(function (a, b) {
-        /* Owner 2026-12-23: "date since sector is +3, oldest leading sector first" */
-        /* then the longest run at +2/+3 first (owner: "how many weeks ... score 2 or 3") */
-        return rating(b) - rating(a) || (Number(b.lead_weeks) || 0) - (Number(a.lead_weeks) || 0) || rsOf(b) - rsOf(a) ||
-               (Number(b.stage2_buys) || 0) - (Number(a.stage2_buys) || 0);
-      });
-      /* Owner 2026-12-23: "show the strongest max 5 rows ... under them a Show all button". */
+      var byScore = grid.filter(function (r) { return !hasMembers || (members[r.sector] || []).length > 0; });
       var picked = byScore.slice(0, 5);
-      var LABELS = {'close>150&200': 'close above 150/200-day', '150>200': '150-day above 200-day',
-        '200 rising 1m': '200-day rising', '50>150&200': '50-day above 150/200-day', 'close>50': 'close above 50-day',
-        'within 25% of high': 'within 25% of 52-week high', 'weekly stage 2': 'weekly Stage 2',
-        'RS > Nifty 3m': 'beating Nifty over 3 months', 'RS > Nifty 6m': 'beating Nifty over 6 months',
-        'RS > Nifty 12m': 'beating Nifty over 12 months', 'RS line near high': 'RS line near its high'};
-      var why = function (r) {
-        if (r.score == null) { return ''; }
-        if (r.leader) { return 'Stage-2 leader: every check passed (week of ' + shortDate(r.score_asof) + ')'; }
-        var f = (r.lead_failed || []).map(function (k) { return LABELS[k] || k; });
-        return f.length ? 'Not a Stage-2 leader. Missing: ' + f.join(', ') : '';
-      };
       var rowHtml = function (r) {
         var sc = rating(r), tone = toneOf(sc);
         var n = Number(r.stage2_buys) || 0;
         var rows = members[r.sector] || [];
         var open = rows.length > 0;
         return '<div class="sector' + (open ? ' sector-open' : '') + '"' + (open ?
-          ' role="button" tabindex="0" data-sector="' + esc(r.sector) + '" data-n="' + n + '" title="Show the ' + rows.length +
-          ' Stage-2 stocks with RS rank 90+ and mcap 10,000 cr+ in ' + esc(r.sector) + '" style="cursor:pointer"' : '') + '><b>' + esc(r.sector) +
+          ' role="button" tabindex="0" data-sector="' + esc(r.sector) + '" data-n="' + n + '" title="Show ' + rows.length +
+          ' Stage-2 stocks in ' + esc(r.sector) + '" style="cursor:pointer"' : '') + '><b>' + esc(r.sector) +
           (open ? ' <span aria-hidden="true" style="color:var(--mut);font-weight:400">›</span>' : '') +
           (sc >= 2 && Number(r.lead_weeks) > 0 ? '<span class="sector-weeks" style="display:block;font-weight:400;' +
-          'font-size:var(--fs-xs,12px);color:var(--mut,#64748b);white-space:nowrap" title="Rated +2 or +3 every week for ' +
-          r.lead_weeks + (r.lead_weeks_capped ? ' or more' : '') + ' weeks in a row">' + r.lead_weeks + (r.lead_weeks_capped ? '+' : '') +
+          'font-size:var(--fs-xs,12px);color:var(--mut,#64748b);white-space:nowrap" title="' +
+          r.lead_weeks + (r.lead_weeks_capped ? ' or more' : '') + ' weeks in a row at +2 or +3">' + r.lead_weeks + (r.lead_weeks_capped ? '+' : '') +
           (Number(r.lead_weeks) === 1 ? ' wk' : ' wks') + ' at +2/+3</span>' : '') +
           '</b><div class="track"><div class="fill' +
           (tone === 'good' ? '' : ' ' + tone) + '" style="width:' + barWidth(sc) +
-          '"></div></div><span class="trend ' + tone + '" title="' + esc(why(r)) + '">' + strength(sc) +
+          '"></div></div><span class="trend ' + tone + '">' + strength(sc) +
           ' · ' + n + '</span></div>';
       };
       var rest = byScore.filter(function (r) { return picked.indexOf(r) < 0; });
@@ -726,15 +694,13 @@
       var draw = function () {
         var shown = expanded ? byScore : picked;
         list.innerHTML = (shown.length ? shown.map(rowHtml).join('') :
-          '<p style="margin:0;color:var(--mut,#64748b)">No sector has a Stage-2 stock with RS rank 90+ and market cap ' +
-          'of 10,000 cr or more this week.</p>') + (rest.length ?
+          '<p style="margin:0;color:var(--mut,#64748b)">No sectors to show this week.</p>') + (rest.length ?
           '<button type="button" class="sector-more" aria-expanded="' + expanded + '" style="margin-top:var(--sp-2,8px);' +
           'background:none;border:1px solid var(--line,#e5e7eb);border-radius:var(--r-pill,999px);padding:6px 14px;' +
           'cursor:pointer;font:inherit;font-size:var(--fs-sm,13px);color:inherit;justify-self:start">' +
           (expanded ? 'Show fewer' : 'Show all ' + byScore.length + ' sectors (+' + rest.length + ')') + '</button>' : '') +
           (asof ? '<p class="sector-note" style="margin:var(--sp-2,8px) 0 0;color:var(--mut,#64748b);font-size:var(--fs-xs,12px)">' +
-          'Rating set weekly on the first session of the week (' + shortDate(asof) + '). Strong +3 = Stage-2 leader beating ' +
-          'Nifty over 3, 6 and 12 months with its relative-strength line near its high; Firm +2 = the same trend without that leadership.</p>' : '');
+          'Rating updated weekly (week of ' + shortDate(asof) + ').</p>' : '');
         var more = list.querySelector('.sector-more');
         if (more) { more.addEventListener('click', function () { expanded = !expanded; draw();
           var m2 = list.querySelector('.sector-more'); if (m2) { m2.focus(); } }); }
