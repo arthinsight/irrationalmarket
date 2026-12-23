@@ -12,6 +12,7 @@
     v = Number(v);
     if (!isFinite(v)) return '—';
     if (v >= 3) return 'Strong';
+    if (v >= 2) return 'Firm';          /* 2026-12-23: a +3 trend that is not a Stage-2 leader (second layer) */
     if (v >= 1) return 'Positive';
     if (v <= -1) return 'Weak';
     return 'Flat';
@@ -66,7 +67,7 @@
     if (closeSectorPopup.back && closeSectorPopup.back.focus) { closeSectorPopup.back.focus(); }
   }
   function popKey(e) { if (e.key === 'Escape') { closeSectorPopup(); } }
-  function openSectorPopup(sector, rows, from) {
+  function openSectorPopup(sector, rows, from, total) {
     closeSectorPopup();
     closeSectorPopup.back = from || null;
     var wrap = document.createElement('div');
@@ -74,33 +75,65 @@
     wrap.setAttribute('style', 'position:fixed;inset:0;z-index:1000;background:rgba(15,23,42,.45);display:flex;' +
       'align-items:center;justify-content:center;padding:16px');
     wrap.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="sector-pop-h" style="background:#fff;' +
-      'color:inherit;border-radius:var(--r-md,12px);box-shadow:var(--sh-2,0 10px 30px rgba(0,0,0,.2));width:min(560px,100%);' +
+      'color:inherit;border-radius:var(--r-md,12px);box-shadow:var(--sh-2,0 10px 30px rgba(0,0,0,.2));width:min(680px,100%);' +
       'max-height:80vh;display:flex;flex-direction:column">' +
       '<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line,#e5e7eb)">' +
       '<div style="flex:1"><h3 id="sector-pop-h" style="margin:0;font-size:var(--fs-lg,18px)">' + esc(sector) + '</h3>' +
       '<p style="margin:4px 0 0;color:var(--mut,#64748b);font-size:var(--fs-sm,13px)">' + rows.length +
-      ' stock' + (rows.length === 1 ? '' : 's') + ' in Stage 2 (advancing), largest market cap first. ' +
+      ' of ' + (total || rows.length) + ' Stage-2 stocks, those with RS rank 90 or higher and market cap of 10,000 cr or more, longest in Stage 2 first. ' +
+      'Return is from the close on the day the stock entered Stage 2. ' +
       'Stage is a description of the price trend, not a recommendation.</p></div>' +
       '<button type="button" aria-label="Close" data-close="1" style="border:0;background:none;font-size:22px;line-height:1;' +
       'cursor:pointer;color:var(--mut,#64748b);padding:2px 6px">×</button></div>' +
-      '<ol id="sector-pop-list" style="list-style:none;margin:0;padding:6px 0;overflow:auto"></ol></div>';
+      '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:var(--fs-sm,13px)">' +
+      '<thead><tr id="sector-pop-head"></tr></thead><tbody id="sector-pop-list"></tbody></table></div></div>';
     document.body.appendChild(wrap);
     wrap.addEventListener('click', function (e) {
+      var th = e.target && e.target.closest ? e.target.closest('[data-sort]') : null;
+      if (th) { var k = th.getAttribute('data-sort'); sortDir = sortKey === k ? -sortDir : (k === 's' ? 1 : (k === 'd' ? 1 : -1)); sortKey = k; draw(lastNames); return; }
       if (e.target === wrap || (e.target.getAttribute && e.target.getAttribute('data-close'))) { closeSectorPopup(); }
     });
     document.addEventListener('keydown', popKey);
     var btn = wrap.querySelector('[data-close]');
     if (btn) { btn.focus(); }
+    /* Owner 2026-12-23: Stock, Mcap, Stage 2 since, Return; default sort = Stage 2 since, oldest first. A stock that
+       entered Stage 2 before the stage history starts has no date (`b` = "before" that day) and sorts first. */
+    var sortKey = 'd', sortDir = 1, lastNames = {};
+    function dateKey(r) { return r.d || ('0' + (r.b || '')); }
+    function val(r, k) { return k === 'd' ? dateKey(r) : k === 'mc' ? r.mc : k === 'r' ? r.r : k === 'rs' ? r.rs : r.s; }
+    function fmtDate(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); return m ? m[3] + ' ' + MON[Number(m[2]) - 1] + ' ' + m[1].slice(2) : '—'; }
     function draw(names) {
-      var ol = document.getElementById('sector-pop-list');
-      if (!ol) { return; }
-      ol.innerHTML = rows.map(function (r) {
-        var nm = names[r.s] ? titleCase(names[r.s]) : '';
+      lastNames = names || {};
+      var head = document.getElementById('sector-pop-head'), body = document.getElementById('sector-pop-list');
+      if (!head || !body) { return; }
+      var cols = [['s', 'Stock', 'left'], ['mc', 'Mcap', 'right'], ['rs', 'RS rank', 'right'], ['d', 'Stage 2 since', 'right'], ['r', 'Return', 'right']];
+      head.innerHTML = cols.map(function (c) {
+        var on = sortKey === c[0];
+        return '<th scope="col" style="position:sticky;top:0;background:#fff;text-align:' + c[2] + ';padding:8px 12px;' +
+          'border-bottom:1px solid var(--line,#e5e7eb);font-weight:600;white-space:nowrap">' +
+          '<button type="button" data-sort="' + c[0] + '" style="border:0;background:none;font:inherit;cursor:pointer;' +
+          'color:inherit;padding:0" aria-sort="' + (on ? (sortDir > 0 ? 'ascending' : 'descending') : 'none') + '">' +
+          c[1] + (on ? (sortDir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
+      }).join('');
+      var list = rows.slice().sort(function (a, b) {
+        var x = val(a, sortKey), y = val(b, sortKey);
+        if (x == null && y == null) { return 0; } if (x == null) { return 1; } if (y == null) { return -1; }
+        return (x < y ? -1 : x > y ? 1 : 0) * sortDir || String(a.s).localeCompare(String(b.s));
+      });
+      body.innerHTML = list.map(function (r) {
+        var nm = lastNames[r.s] ? titleCase(lastNames[r.s]) : '';
         var mc = r.mc == null ? '—' : '₹' + Number(r.mc).toLocaleString('en-IN') + ' cr';
-        return '<li style="display:flex;gap:12px;align-items:baseline;padding:8px 18px;border-bottom:1px solid var(--line,#f1f5f9)">' +
-          '<a href="../company/?sym=' + encodeURIComponent(r.s) + '" style="flex:1;min-width:0;text-decoration:none;color:inherit">' +
-          '<b>' + esc(r.s) + '</b>' + (nm ? ' <span style="color:var(--mut,#64748b)">' + esc(nm) + '</span>' : '') + '</a>' +
-          '<span style="white-space:nowrap;color:var(--mut,#64748b);font-size:var(--fs-sm,13px)">' + mc + '</span></li>';
+        var since = r.d ? fmtDate(r.d) : (r.b ? 'before ' + fmtDate(r.b) : '—');
+        var ret = r.r == null ? '—' : (r.r > 0 ? '+' : r.r < 0 ? MINUS : '') + Math.abs(r.r).toFixed(1) + '%';
+        var tone = r.r == null ? 'var(--mut,#64748b)' : r.r >= 0 ? 'var(--good,#15803d)' : 'var(--bad,#b91c1c)';
+        var td = 'padding:8px 12px;border-bottom:1px solid var(--line,#f1f5f9);';
+        return '<tr><td style="' + td + '"><a href="../company/?sym=' + encodeURIComponent(r.s) +
+          '" style="text-decoration:none;color:inherit"><b>' + esc(r.s) + '</b>' +
+          (nm ? ' <span style="color:var(--mut,#64748b)">' + esc(nm) + '</span>' : '') + '</a></td>' +
+          '<td style="' + td + 'text-align:right;white-space:nowrap;color:var(--mut,#64748b)">' + mc + '</td>' +
+          '<td style="' + td + 'text-align:right;white-space:nowrap">' + (r.rs == null ? '—' : Math.round(r.rs)) + '</td>' +
+          '<td style="' + td + 'text-align:right;white-space:nowrap">' + since + '</td>' +
+          '<td style="' + td + 'text-align:right;white-space:nowrap;font-weight:600;color:' + tone + '">' + ret + '</td></tr>';
       }).join('');
     }
     draw({});
@@ -114,7 +147,7 @@
       if (!el) { return; }
       var sec = el.getAttribute('data-sector');
       if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') { return; } e.preventDefault(); }
-      openSectorPopup(sec, list.__members[sec] || [], el);
+      openSectorPopup(sec, list.__members[sec] || [], el, Number(el.getAttribute('data-n')) || 0);
     }
     list.addEventListener('click', hit);
     list.addEventListener('keydown', hit);
@@ -637,30 +670,59 @@
     /* SECTOR LEADERSHIP - leaders and laggards from the grid, not five frozen rows. */
     var list = document.querySelector('.sector-list');
     if (list && grid.length) {
+      /* 2026-12-23 SECOND LAYER: `score` = the weekly leadership rating (+3 only for a Stage-2 leader beating Nifty with
+         its RS line near its high; a +3 laggard is +2); `sepa_score` (3 daily MA conditions) is the fallback. */
+      var rating = function (r) { return r.score != null ? Number(r.score) : (Number(r.sepa_score) || 0); };
+      var rsOf = function (r) { return r.rs3m != null ? Number(r.rs3m) : -1e9; };
       var byScore = grid.slice().sort(function (a, b) {
-        return (Number(b.sepa_score) || 0) - (Number(a.sepa_score) || 0) ||
+        return rating(b) - rating(a) || rsOf(b) - rsOf(a) ||
                (Number(b.stage2_buys) || 0) - (Number(a.stage2_buys) || 0);
       });
-      /* Owner 2026-12-23: "show all strong 3 sector, don't restrict to number". EVERY Strong (>= 3) sector, then
-         EVERY Weak (<= -3) one; the old top 3 + bottom 2 only when no sector is Strong, so the block is never empty. */
-      var strong = byScore.filter(function (r) { return Number(r.sepa_score) >= 3; });
-      var weak = byScore.filter(function (r) { return Number(r.sepa_score) <= -3; });
-      var picked = strong.length ? strong.concat(weak) : byScore.slice(0, 3).concat(byScore.slice(-2));
+      /* Owner 2026-12-23: "show the strongest max 5 rows ... under them a Show all button". */
+      var picked = byScore.slice(0, 5);
+      var LABELS = {'close>150&200': 'close above 150/200-day', '150>200': '150-day above 200-day',
+        '200 rising 1m': '200-day rising', '50>150&200': '50-day above 150/200-day', 'close>50': 'close above 50-day',
+        'within 25% of high': 'within 25% of 52-week high', 'weekly stage 2': 'weekly Stage 2',
+        'RS > Nifty 3m': 'beating Nifty over 3 months', 'RS line near high': 'RS line near its high'};
+      var why = function (r) {
+        if (r.score == null) { return ''; }
+        if (r.leader) { return 'Stage-2 leader: every check passed (week of ' + shortDate(r.score_asof) + ')'; }
+        var f = (r.lead_failed || []).map(function (k) { return LABELS[k] || k; });
+        return f.length ? 'Not a Stage-2 leader. Missing: ' + f.join(', ') : '';
+      };
       var members = data.sector_stage2 || {};
-      list.innerHTML = picked.map(function (r) {
-        var tone = toneOf(r.sepa_score);
+      var rowHtml = function (r) {
+        var sc = rating(r), tone = toneOf(sc);
         var n = Number(r.stage2_buys) || 0;
         var rows = members[r.sector] || [];
         var open = rows.length > 0;
         return '<div class="sector' + (open ? ' sector-open' : '') + '"' + (open ?
-          ' role="button" tabindex="0" data-sector="' + esc(r.sector) + '" title="Show the ' + n +
-          ' Stage-2 stocks in ' + esc(r.sector) + '" style="cursor:pointer"' : '') + '><b>' + esc(r.sector) +
+          ' role="button" tabindex="0" data-sector="' + esc(r.sector) + '" data-n="' + n + '" title="Show the ' + rows.length +
+          ' Stage-2 stocks with RS rank 90+ in ' + esc(r.sector) + '" style="cursor:pointer"' : '') + '><b>' + esc(r.sector) +
           (open ? ' <span aria-hidden="true" style="color:var(--mut);font-weight:400">›</span>' : '') +
           '</b><div class="track"><div class="fill' +
-          (tone === 'good' ? '' : ' ' + tone) + '" style="width:' + barWidth(r.sepa_score) +
-          '"></div></div><span class="trend ' + tone + '">' + strength(r.sepa_score) +
+          (tone === 'good' ? '' : ' ' + tone) + '" style="width:' + barWidth(sc) +
+          '"></div></div><span class="trend ' + tone + '" title="' + esc(why(r)) + '">' + strength(sc) +
           ' · ' + n + '</span></div>';
-      }).join('');
+      };
+      var rest = byScore.filter(function (r) { return picked.indexOf(r) < 0; });
+      var asof = (byScore.filter(function (r) { return r.score_asof; })[0] || {}).score_asof;
+      var expanded = false;
+      var draw = function () {
+        var shown = expanded ? byScore : picked;
+        list.innerHTML = shown.map(rowHtml).join('') + (rest.length ?
+          '<button type="button" class="sector-more" aria-expanded="' + expanded + '" style="margin-top:var(--sp-2,8px);' +
+          'background:none;border:1px solid var(--line,#e5e7eb);border-radius:var(--r-pill,999px);padding:6px 14px;' +
+          'cursor:pointer;font:inherit;font-size:var(--fs-sm,13px);color:inherit;justify-self:start">' +
+          (expanded ? 'Show fewer' : 'Show all ' + byScore.length + ' sectors (+' + rest.length + ')') + '</button>' : '') +
+          (asof ? '<p class="sector-note" style="margin:var(--sp-2,8px) 0 0;color:var(--mut,#64748b);font-size:var(--fs-xs,12px)">' +
+          'Rating set weekly on the first session of the week (' + shortDate(asof) + '). Strong +3 = Stage-2 leader beating ' +
+          'Nifty with its relative-strength line near its high; Firm +2 = the same trend without that leadership.</p>' : '');
+        var more = list.querySelector('.sector-more');
+        if (more) { more.addEventListener('click', function () { expanded = !expanded; draw();
+          var m2 = list.querySelector('.sector-more'); if (m2) { m2.focus(); } }); }
+      };
+      draw();
       bindSectorPopup(list, members);
       list.__members = members;
     }
