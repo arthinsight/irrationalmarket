@@ -685,8 +685,8 @@
       var byScore = grid.filter(function (r) { return !hasMembers || (members[r.sector] || []).length > 0; })
         .sort(function (a, b) {
         /* Owner 2026-12-23: "date since sector is +3, oldest leading sector first" */
-        var sa = rating(a) === 3 && a.score_since ? a.score_since : '9', sb = rating(b) === 3 && b.score_since ? b.score_since : '9';
-        return rating(b) - rating(a) || (sa < sb ? -1 : sa > sb ? 1 : 0) || rsOf(b) - rsOf(a) ||
+        /* then the longest run at +2/+3 first (owner: "how many weeks ... score 2 or 3") */
+        return rating(b) - rating(a) || (Number(b.lead_weeks) || 0) - (Number(a.lead_weeks) || 0) || rsOf(b) - rsOf(a) ||
                (Number(b.stage2_buys) || 0) - (Number(a.stage2_buys) || 0);
       });
       /* Owner 2026-12-23: "show the strongest max 5 rows ... under them a Show all button". */
@@ -694,7 +694,8 @@
       var LABELS = {'close>150&200': 'close above 150/200-day', '150>200': '150-day above 200-day',
         '200 rising 1m': '200-day rising', '50>150&200': '50-day above 150/200-day', 'close>50': 'close above 50-day',
         'within 25% of high': 'within 25% of 52-week high', 'weekly stage 2': 'weekly Stage 2',
-        'RS > Nifty 3m': 'beating Nifty over 3 months', 'RS line near high': 'RS line near its high'};
+        'RS > Nifty 3m': 'beating Nifty over 3 months', 'RS > Nifty 6m': 'beating Nifty over 6 months',
+        'RS > Nifty 12m': 'beating Nifty over 12 months', 'RS line near high': 'RS line near its high'};
       var why = function (r) {
         if (r.score == null) { return ''; }
         if (r.leader) { return 'Stage-2 leader: every check passed (week of ' + shortDate(r.score_asof) + ')'; }
@@ -710,8 +711,10 @@
           ' role="button" tabindex="0" data-sector="' + esc(r.sector) + '" data-n="' + n + '" title="Show the ' + rows.length +
           ' Stage-2 stocks with RS rank 90+ and mcap 10,000 cr+ in ' + esc(r.sector) + '" style="cursor:pointer"' : '') + '><b>' + esc(r.sector) +
           (open ? ' <span aria-hidden="true" style="color:var(--mut);font-weight:400">›</span>' : '') +
-          (sc === 3 && r.score_since ? '<span class="sector-since" style="display:block;font-weight:400;font-size:var(--fs-xs,12px);' +
-          'color:var(--mut,#64748b);white-space:nowrap" title="Strong +3 every week since this date">since ' + (r.score_since_before ? 'before ' : '') + shortDate(r.score_since) + ' ' + String(r.score_since).slice(2, 4) + '</span>' : '') +
+          (sc >= 2 && Number(r.lead_weeks) > 0 ? '<span class="sector-weeks" style="display:block;font-weight:400;' +
+          'font-size:var(--fs-xs,12px);color:var(--mut,#64748b);white-space:nowrap" title="Rated +2 or +3 every week for ' +
+          r.lead_weeks + (r.lead_weeks_capped ? ' or more' : '') + ' weeks in a row">' + r.lead_weeks + (r.lead_weeks_capped ? '+' : '') +
+          (Number(r.lead_weeks) === 1 ? ' wk' : ' wks') + ' at +2/+3</span>' : '') +
           '</b><div class="track"><div class="fill' +
           (tone === 'good' ? '' : ' ' + tone) + '" style="width:' + barWidth(sc) +
           '"></div></div><span class="trend ' + tone + '" title="' + esc(why(r)) + '">' + strength(sc) +
@@ -731,7 +734,7 @@
           (expanded ? 'Show fewer' : 'Show all ' + byScore.length + ' sectors (+' + rest.length + ')') + '</button>' : '') +
           (asof ? '<p class="sector-note" style="margin:var(--sp-2,8px) 0 0;color:var(--mut,#64748b);font-size:var(--fs-xs,12px)">' +
           'Rating set weekly on the first session of the week (' + shortDate(asof) + '). Strong +3 = Stage-2 leader beating ' +
-          'Nifty with its relative-strength line near its high; Firm +2 = the same trend without that leadership.</p>' : '');
+          'Nifty over 3, 6 and 12 months with its relative-strength line near its high; Firm +2 = the same trend without that leadership.</p>' : '');
         var more = list.querySelector('.sector-more');
         if (more) { more.addEventListener('click', function () { expanded = !expanded; draw();
           var m2 = list.querySelector('.sector-more'); if (m2) { m2.focus(); } }); }
