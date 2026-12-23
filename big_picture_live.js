@@ -106,11 +106,15 @@
       lastNames = names || {};
       var head = document.getElementById('sector-pop-head'), body = document.getElementById('sector-pop-list');
       if (!head || !body) { return; }
-      var cols = [['s', 'Stock', 'left'], ['mc', 'Mcap', 'right'], ['rs', 'RS rank', 'right'], ['d', 'Stage 2 since', 'right'], ['r', 'Return', 'right']];
+      /* Owner 2026-12-23: on a phone the 5 columns ran off-screen (493px table in a 358px box) and "Stage 2 since" /
+         "Return" were hidden. Narrow screens: no company name, tighter padding, shorter labels, mcap without the symbol. */
+      var narrow = (window.innerWidth || 1024) < 560, pad = narrow ? '6px 5px' : '8px 12px';
+      var cols = [['s', 'Stock', 'left'], ['mc', narrow ? 'Mcap cr' : 'Mcap', 'right'], ['rs', narrow ? 'RS' : 'RS rank', 'right'],
+                  ['d', 'Stage 2 since', 'right'], ['r', 'Return', 'right']];
       head.innerHTML = cols.map(function (c) {
         var on = sortKey === c[0];
-        return '<th scope="col" style="position:sticky;top:0;background:#fff;text-align:' + c[2] + ';padding:8px 12px;' +
-          'border-bottom:1px solid var(--line,#e5e7eb);font-weight:600;white-space:nowrap">' +
+        return '<th scope="col" style="position:sticky;top:0;background:#fff;text-align:' + c[2] + ';padding:' + pad + ';' +
+          'border-bottom:1px solid var(--line,#e5e7eb);font-weight:600;white-space:' + (narrow ? 'normal' : 'nowrap') + '">' +
           '<button type="button" data-sort="' + c[0] + '" style="border:0;background:none;font:inherit;cursor:pointer;' +
           'color:inherit;padding:0" aria-sort="' + (on ? (sortDir > 0 ? 'ascending' : 'descending') : 'none') + '">' +
           c[1] + (on ? (sortDir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
@@ -121,18 +125,18 @@
         return (x < y ? -1 : x > y ? 1 : 0) * sortDir || String(a.s).localeCompare(String(b.s));
       });
       body.innerHTML = list.map(function (r) {
-        var nm = lastNames[r.s] ? titleCase(lastNames[r.s]) : '';
-        var mc = r.mc == null ? '—' : '₹' + Number(r.mc).toLocaleString('en-IN') + ' cr';
+        var nm = (!narrow && lastNames[r.s]) ? titleCase(lastNames[r.s]) : '';
+        var mc = r.mc == null ? '—' : (narrow ? '' : '₹') + Number(r.mc).toLocaleString('en-IN') + (narrow ? '' : ' cr');
         var since = r.d ? fmtDate(r.d) : (r.b ? 'before ' + fmtDate(r.b) : '—');
         var ret = r.r == null ? '—' : (r.r > 0 ? '+' : r.r < 0 ? MINUS : '') + Math.abs(r.r).toFixed(1) + '%';
         var tone = r.r == null ? 'var(--mut,#64748b)' : r.r >= 0 ? 'var(--good,#15803d)' : 'var(--bad,#b91c1c)';
-        var td = 'padding:8px 12px;border-bottom:1px solid var(--line,#f1f5f9);';
+        var td = 'padding:' + pad + ';border-bottom:1px solid var(--line,#f1f5f9);';
         return '<tr><td style="' + td + '"><a href="../company/?sym=' + encodeURIComponent(r.s) +
           '" style="text-decoration:none;color:inherit"><b>' + esc(r.s) + '</b>' +
           (nm ? ' <span style="color:var(--mut,#64748b)">' + esc(nm) + '</span>' : '') + '</a></td>' +
           '<td style="' + td + 'text-align:right;white-space:nowrap;color:var(--mut,#64748b)">' + mc + '</td>' +
           '<td style="' + td + 'text-align:right;white-space:nowrap">' + (r.rs == null ? '—' : Math.round(r.rs)) + '</td>' +
-          '<td style="' + td + 'text-align:right;white-space:nowrap">' + since + '</td>' +
+          '<td style="' + td + 'text-align:right;white-space:' + (narrow ? 'normal' : 'nowrap') + '">' + since + '</td>' +
           '<td style="' + td + 'text-align:right;white-space:nowrap;font-weight:600;color:' + tone + '">' + ret + '</td></tr>';
       }).join('');
     }
@@ -674,8 +678,15 @@
          its RS line near its high; a +3 laggard is +2); `sepa_score` (3 daily MA conditions) is the fallback. */
       var rating = function (r) { return r.score != null ? Number(r.score) : (Number(r.sepa_score) || 0); };
       var rsOf = function (r) { return r.rs3m != null ? Number(r.rs3m) : -1e9; };
-      var byScore = grid.slice().sort(function (a, b) {
-        return rating(b) - rating(a) || rsOf(b) - rsOf(a) ||
+      var members = data.sector_stage2 || {};
+      /* Owner 2026-12-23: "If no stock on it don't show the row" - a sector with no popup stock (Stage 2, RS rank 90+,
+         mcap 10,000 cr+) is left out. An older payload without sector_stage2 keeps every row. */
+      var hasMembers = Object.keys(members).length > 0;
+      var byScore = grid.filter(function (r) { return !hasMembers || (members[r.sector] || []).length > 0; })
+        .sort(function (a, b) {
+        /* Owner 2026-12-23: "date since sector is +3, oldest leading sector first" */
+        var sa = rating(a) === 3 && a.score_since ? a.score_since : '9', sb = rating(b) === 3 && b.score_since ? b.score_since : '9';
+        return rating(b) - rating(a) || (sa < sb ? -1 : sa > sb ? 1 : 0) || rsOf(b) - rsOf(a) ||
                (Number(b.stage2_buys) || 0) - (Number(a.stage2_buys) || 0);
       });
       /* Owner 2026-12-23: "show the strongest max 5 rows ... under them a Show all button". */
@@ -690,7 +701,6 @@
         var f = (r.lead_failed || []).map(function (k) { return LABELS[k] || k; });
         return f.length ? 'Not a Stage-2 leader. Missing: ' + f.join(', ') : '';
       };
-      var members = data.sector_stage2 || {};
       var rowHtml = function (r) {
         var sc = rating(r), tone = toneOf(sc);
         var n = Number(r.stage2_buys) || 0;
@@ -698,8 +708,10 @@
         var open = rows.length > 0;
         return '<div class="sector' + (open ? ' sector-open' : '') + '"' + (open ?
           ' role="button" tabindex="0" data-sector="' + esc(r.sector) + '" data-n="' + n + '" title="Show the ' + rows.length +
-          ' Stage-2 stocks with RS rank 90+ in ' + esc(r.sector) + '" style="cursor:pointer"' : '') + '><b>' + esc(r.sector) +
+          ' Stage-2 stocks with RS rank 90+ and mcap 10,000 cr+ in ' + esc(r.sector) + '" style="cursor:pointer"' : '') + '><b>' + esc(r.sector) +
           (open ? ' <span aria-hidden="true" style="color:var(--mut);font-weight:400">›</span>' : '') +
+          (sc === 3 && r.score_since ? '<span class="sector-since" style="display:block;font-weight:400;font-size:var(--fs-xs,12px);' +
+          'color:var(--mut,#64748b);white-space:nowrap" title="Strong +3 every week since this date">since ' + (r.score_since_before ? 'before ' : '') + shortDate(r.score_since) + ' ' + String(r.score_since).slice(2, 4) + '</span>' : '') +
           '</b><div class="track"><div class="fill' +
           (tone === 'good' ? '' : ' ' + tone) + '" style="width:' + barWidth(sc) +
           '"></div></div><span class="trend ' + tone + '" title="' + esc(why(r)) + '">' + strength(sc) +
@@ -710,7 +722,9 @@
       var expanded = false;
       var draw = function () {
         var shown = expanded ? byScore : picked;
-        list.innerHTML = shown.map(rowHtml).join('') + (rest.length ?
+        list.innerHTML = (shown.length ? shown.map(rowHtml).join('') :
+          '<p style="margin:0;color:var(--mut,#64748b)">No sector has a Stage-2 stock with RS rank 90+ and market cap ' +
+          'of 10,000 cr or more this week.</p>') + (rest.length ?
           '<button type="button" class="sector-more" aria-expanded="' + expanded + '" style="margin-top:var(--sp-2,8px);' +
           'background:none;border:1px solid var(--line,#e5e7eb);border-radius:var(--r-pill,999px);padding:6px 14px;' +
           'cursor:pointer;font:inherit;font-size:var(--fs-sm,13px);color:inherit;justify-self:start">' +
