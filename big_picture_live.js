@@ -624,7 +624,7 @@
       mini[2].innerHTML = '<b>' + esc(label(regime.minor_trend)) + '</b><span>Near-term trend</span>';
       mini[3].innerHTML = '<b>' + (Number(regime.sepa_momentum) > 0 ? 'Building' :
         Number(regime.sepa_momentum) < 0 ? 'Fading' : 'Flat') +
-        '</b><span>Trend momentum · ' + esc(label(regime.sepa_momentum)) + '</span>';
+        '</b><span>Trend momentum</span>';
     }
 
     var grid = data.sector_grid || [];
@@ -758,9 +758,9 @@
       readTitle.parentNode.innerHTML = '<b>Current market read</b>Market is ' +
         esc(String(regime.hero || '').toUpperCase()) + ' (' + esc(label(regime.code)) +
         '). Breadth is ' + pct(breadth.bull_pct) + ' and ' + stage2 +
-        ' Stage-2 BUY candidates are present, while the broad trend is ' +
-        esc(String(regime.major_trend || '').toLowerCase()) + ' and trend momentum is ' +
-        esc(label(regime.sepa_momentum)) +
+        ' stocks are in an uptrend phase, while the broad trend is ' +
+        esc(String(regime.major_trend || '').toLowerCase()) + ' and momentum is ' +
+        (Number(regime.sepa_momentum) > 0 ? 'building' : Number(regime.sepa_momentum) < 0 ? 'fading' : 'flat') +
         '. The page surfaces this alignment and divergence so visitors can form their own view.';
     }
   }
