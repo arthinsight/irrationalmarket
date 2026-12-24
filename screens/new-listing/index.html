@@ -924,7 +924,9 @@ if(!window.M2D){window.M2D=(function(){
   const esc=s=>(s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   // strength colour cue for the (already-relabelled) signal labels — visual ranking, no buy/sell words
   const SIGCLS={'Stage-1 Breakout':'sig-strong','New High':'sig-pos','VCP Pivot':'sig-pos','MA Pullback':'sig-pos','Breakdown':'sig-neg','Distribution':'sig-neg','Topping':'sig-warn','Advancing (S2)':'sig-mut','Entered Stage 2':'sig-strong','Repeat':'sig-mut'};
-  const sigSpan=s=>s?`<span class="${SIGCLS[s]||''}">${esc(s)}</span>`:'<span class="dis">—</span>';
+  // Display names only (owner 2026-12-23): the data, filters and SIGCLS keep the internal signal names.
+  const SIGNAME={'VCP Pivot':'Tight-range breakout','Stage-1 Breakout':'Base breakout','MA Pullback':'Pullback'};
+  const sigSpan=s=>s?`<span class="${SIGCLS[s]||''}">${esc(SIGNAME[s]||s)}</span>`:'<span class="dis">—</span>';
   // Stage-2 entry day: duration==1 while "Advancing (S2)" means it JUST entered Stage 2 -> show "Entered Stage 2".
   const sigCell=(sig,dur)=>sigSpan((sig==='Advancing (S2)'&&Number(dur)===1)?'Entered Stage 2':sig);
   // readable category labels (display only — raw value kept for the default filter / _is_default)
@@ -977,7 +979,7 @@ if(!window.M2D){window.M2D=(function(){
       ['MCap latest (cr)',f(r.m,0)],['Close',f(r.cl,2)]];
     // Institution Accumulation group
     const IA=[['First Accumulation month',esc(r.fam)||'—'],['Category',esc(catLabel(r.c))],
-      ['Accumulation threshold date',esc(r.atd)||'—'],['Price doubled date',esc(r.pdd)||'—'],
+      ['Accumulation began',esc(r.atd)||'—'],['Price doubled date',esc(r.pdd)||'—'],
       ['Latest Accumulating %',f(r.a,1)+'%'],['Latest Accumulating month',esc(r.lm)||'—']];
     const rows=arr=>arr.map(([k,v])=>`<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
     return `<div class="m2kv">${rows(P)}</div>`+
@@ -993,9 +995,9 @@ if(!window.M2D){window.M2D=(function(){
   // vpe_df_60d_sum is stored ALREADY ×100 (rounded 1dp) in universe_stage_analysis.csv — display as-is at 1dp.
   // groups -> [header, [[colKey, label, formatter],...], asOfCaption?]; renders stacked (no wide table)
   const XG=[
-    ['Volume / VPE',[['vpe_df_60d_sum','vol_vpe_60d Σ',v=>xnum(v,1)],['vpe_zone_cumul_df','zone_vol_vpe Σ',v=>xnum(v,2)]]],
+    ['Volume pressure',[['vpe_df_60d_sum','Last 60 days',v=>xnum(v,1)],['vpe_zone_cumul_df','This stage',v=>xnum(v,2)]]],
     ['Prior Base',[['duration_from_prev_signal','Days since',xint],['pct_change_from_prev_signal','Return %',xpct],['drawdown_from_prev_signal','Drawdown %',xpct],['stage_changed_since_prev_signal','Stage changed?',xbool]],'from the latest stage-change / pivot session'],
-    ['New Pivot',[['base_count','Base count',xint],['pivot_close','Pivot close',v=>xnum(v,2)],['pivot_low','Pivot low',v=>xnum(v,2)]],'from the latest stage-change / pivot session'],
+    ['Latest breakout',[['base_count','Bases so far',xint],['pivot_close','Breakout close',v=>xnum(v,2)],['pivot_low','Breakout-day low',v=>xnum(v,2)]],'from the latest stage-change / pivot session'],
   ];
   // Stacked like Key data (same .m2kv label:value grid), just grouped under sub-headers — no wide table.
   function kvExt(r){
@@ -1003,9 +1005,9 @@ if(!window.M2D){window.M2D=(function(){
     return XG.map(([g,cols,cap])=>{
       let rows=cols.map(([k,lbl,fmt])=>`<div class="kv"><span class="k">${esc(lbl)}</span><span class="v">${fmt(sx[k])}</span></div>`).join('');
       // Previous-stage fields (from the row payload, not sx) live under the Volume / VPE group. Shown only when non-null.
-      if(g==='Volume / VPE'){
-        if(r.prev_stage!=null) rows+=`<div class="kv"><span class="k">Prev stage</span><span class="v">${xint(r.prev_stage)}</span></div>`;
-        if(r.prev_zone_vpe!=null) rows+=`<div class="kv"><span class="k">Prev zone-VPE</span><span class="v">${xnum(r.prev_zone_vpe,2)}</span></div>`;
+      if(g==='Volume pressure'){
+        if(r.prev_stage!=null) rows+=`<div class="kv"><span class="k">Previous stage</span><span class="v">${xint(r.prev_stage)}</span></div>`;
+        if(r.prev_zone_vpe!=null) rows+=`<div class="kv"><span class="k">Previous stage pressure</span><span class="v">${xnum(r.prev_zone_vpe,2)}</span></div>`;
       }
       const c=cap?`<div class="m2gcap">${esc(cap)}</div>`:'';
       return `<div class="m2gsec"><div class="m2gh">${esc(g)}</div>${c}<div class="m2kv">${rows}</div></div>`;
@@ -1431,7 +1433,7 @@ function runRenderer(selected){
   // repaints #store-company. The file is cached after the first load, so a switch costs no network
   // beyond the company JSON itself.
   var script=document.createElement('script');
-  script.src='../../screens_renderer.js?v=10fda1bf03';
+  script.src='../../screens_renderer.js?v=afd922e9d8';
   script.onload=function(){deepDive(selected);};
   document.body.appendChild(script);
 }
