@@ -837,7 +837,31 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
      on cache and connection. The panel is now rendered inline, the stylesheets are static, and there
      is no second document to correct after the fact. */
   (function(){
-    var active='annc-s1';
+    /* THE TAB IS IN THE URL (owner 2026-12-25: "if anyone shares the corp action tracker page, it
+       still loads announcements"). `?tab=announcements|circulars|calendar|tracker`; absent or unknown
+       = Announcements, so a plain /feed/ link is unchanged. replaceState, not pushState: a tab click
+       is not a page, so Back still leaves the Feed. The panel JS owns calendar/tracker + `item`. */
+    var SEC_OF={announcements:'annc-s1',circulars:'annc-s2',calendar:'annc-s3',actions:'annc-s3',tracker:'annc-s3'};
+    function urlTab(){
+      var t=''; try{ t=(new URLSearchParams(location.search).get('tab')||'').toLowerCase(); }catch(e){}
+      if(SEC_OF[t]) return SEC_OF[t];
+      var h=(location.hash||'').replace('#','');
+      return /^annc-s[123]$/.test(h)?h:'annc-s1';
+    }
+    function writeTab(id){
+      if(!(window.history&&history.replaceState&&window.URLSearchParams)) return;
+      var q=new URLSearchParams(location.search), v='announcements';
+      if(id==='annc-s2') v='circulars';
+      else if(id==='annc-s3'){
+        var on=document.querySelector('#annc [data-ca-view].on');
+        v=(on&&on.getAttribute('data-ca-view')==='trk')?'tracker':'calendar';
+      }
+      if(v==='announcements') q.delete('tab'); else q.set('tab',v);
+      q.delete('item');
+      var s=q.toString();
+      history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+(/^#annc-s[123]$/.test(location.hash)?'':location.hash));
+    }
+    var active=urlTab();
     function showSection(id){
       active=id;
       ['annc-s1','annc-s2','annc-s3'].forEach(function(sid){
@@ -854,7 +878,7 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
     }
     var tabs=document.querySelector('.feed-tabs');
     if(tabs) tabs.addEventListener('click',function(e){
-      var t=e.target.closest('[data-section]'); if(t) showSection(t.dataset.section);
+      var t=e.target.closest('[data-section]'); if(t){ showSection(t.dataset.section); writeTab(t.dataset.section); }
     });
     /* The " of NaN" scrub is kept, and it is a PLASTER over a real defect in the counter itself:
        `total` is movers.length + stats.theme_rows, and a date whose payload carries an empty stats
@@ -1415,6 +1439,7 @@ function anncMain(P, BASE){
   function buClose(){
     if(!BU_OPEN) return;
     var o=BU_OPEN; BU_OPEN=null;
+    if(o.trk) urlSet("item",null);   // tracker popup only; the buyback popup never wrote it
     if(o.bg.parentNode) o.bg.parentNode.removeChild(o.bg);
     document.body.style.overflow=o.ov||"";
     if(o.opener && o.opener.focus) o.opener.focus();
@@ -1801,25 +1826,50 @@ function anncMain(P, BASE){
     if(st.mode==="latest") return latestDates().concat(latestCircDates());
     return [st.mode];
   }
-  var TRK={loaded:false,loading:false,items:[],fams:new Set(),q:"",comp:false,view:"cal"};
-  var TRK_FAMS=["OPEN_OFFER","DEMERGER","MERGER","GROUP_CONSOLIDATION","DELISTING","RIGHTS","ACQUISITION","DIVESTMENT","CAPITAL_REDUCTION"];
+  /* VIEW + OPEN ITEM ARE IN THE URL (owner 2026-12-25: a shared Tracker link opened Announcements).
+     `?tab=tracker[&item=<tracker file stem>]` / `?tab=calendar`; the Feed template owns the section
+     part of `tab`. replaceState only - a view switch is not a page. See DESIGN.md "Feed: tab, view
+     and tracker item in the URL". */
+  function urlQ(){ try{ return new URLSearchParams(location.search); }catch(e){ return null; } }
+  function urlSet(k,v){
+    var q=urlQ(); if(!q||!(window.history&&history.replaceState)) return;
+    if(v==null||v==="") q.delete(k); else q.set(k,v);
+    var s=q.toString();
+    history.replaceState(history.state,"",location.pathname+(s?"?"+s:"")+location.hash);
+  }
+  var _q0=urlQ(), _tab0=_q0?String(_q0.get("tab")||"").toLowerCase():"";
+  var TRK={loaded:false,loading:false,items:[],fams:new Set(),q:"",comp:false,
+           view:(_tab0==="tracker"?"trk":"cal"),
+           want:(_tab0==="tracker"&&_q0&&_q0.get("item"))||""};
+  var TRK_FAMS=["OPEN_OFFER","BUYBACK","DEMERGER","MERGER","GROUP_CONSOLIDATION","DELISTING","RIGHTS","ACQUISITION","DIVESTMENT","CAPITAL_REDUCTION"];
   function fmtFam(f){return String(f||"").replace(/_/g," ").replace(/\b\w/g,function(c){return c.toUpperCase();});}
   function loadTracker(){
     if(TRK.loaded||TRK.loading) return;
     TRK.loading=true;
     fetch(BASE+"/annc/tracker/index.json")
       .then(function(r){if(!r.ok) throw new Error("HTTP "+r.status);return r.json();})
-      .then(function(j){TRK.items=(j&&j.items)||[];TRK.loaded=true;TRK.loading=false;drawTracker();})
+      .then(function(j){TRK.items=(j&&j.items)||[];TRK.loaded=true;TRK.loading=false;drawTracker();openWanted();})
       .catch(function(){TRK.loading=false;});
+  }
+  /* A shared `item` opens once the index is in. Looked up in the WHOLE index (a completed situation
+     is filtered out of the table by default but its link must still open); an id the index no longer
+     carries still opens from its own file, which supplies the header. */
+  function openWanted(){
+    var w=TRK.want; TRK.want=""; if(!w||TRK.view!=="trk") return;
+    var hit=null;
+    TRK.items.forEach(function(r){ if(!hit && String(r.file||"").replace(/\.json$/,"")===w) hit=r; });
+    if(!hit && /^[A-Za-z0-9_.&-]+$/.test(w)) hit={file:w+".json",symbol:w.split("_")[0],company:""};
+    if(hit) openTrackerModal(hit);
   }
   function openTrackerModal(item){
     buClose();
+    urlSet("item",String(item.file||"").replace(/\.json$/,""));
     var bg=document.createElement("div"); bg.className="bu-modal-bg";
     bg.innerHTML='<div class="bu-modal" role="dialog" aria-modal="true" aria-labelledby="trk-h">'+BU_X+
       '<div class="bu-h" id="trk-h">'+C.esc(item.symbol)+' &mdash; '+C.esc(item.company||"")+'</div>'+
       '<div class="bu-empty">Loading filing timeline&hellip;</div></div>';
     document.body.appendChild(bg);
-    BU_OPEN={bg:bg,opener:document.activeElement,ov:document.body.style.overflow};
+    BU_OPEN={bg:bg,opener:document.activeElement,ov:document.body.style.overflow,trk:1};
     document.body.style.overflow="hidden";
     bg.addEventListener("click",function(e){if(e.target===bg||e.target.closest(".bu-x")) buClose();});
     fetch(BASE+"/annc/tracker/"+encodeURIComponent(item.file))
@@ -1871,6 +1921,49 @@ function anncMain(P, BASE){
         if(dt.discovered_price) addKpi('Exit / Discovered Price','Rs '+dt.discovered_price);
         if(d.you_get||d.terms) addKpi('Terms / Entitlement',d.you_get||d.terms);
         if(d.verdict) addKpi('Verdict',d.verdict);
+        /* BUYBACK (owner 2026-12-24): the estimate rides on the INDEX item (price-derived), never the detail file */
+        var bb=(d.family==="BUYBACK"&&item.bb)||null, bbh="";
+        if(bb){
+          var px=function(n){return n==null?"–":"Rs "+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});};
+          var rs=function(n){return n==null?"–":(n<0?"-":"")+"Rs "+C.fmt(Math.abs(Math.round(n)));};
+          var pc=function(n,sg){return n==null?"–":((sg&&n>0)?"+":"")+Number(n).toFixed(2)+"%";};
+          addKpi('Method',bb.method);
+          addKpi('Offer Size','Rs '+C.fmt(Math.round(bb.size_rs/1e7))+' Cr');
+          addKpi('Shares to Buy Back',C.fmt(bb.shares)+(bb.shares_source==='derived'?' (size / price)':''));
+          if(bb.pct_equity!=null) addKpi('Of Total Equity',pc(bb.pct_equity));
+          if(bb.close!=null) addKpi('Last Close'+(bb.close_date?' ('+dmy(bb.close_date)+')':''),px(bb.close));
+          if(bb.premium_pct!=null) addKpi('Buyback Price vs Close',pc(bb.premium_pct,1));
+          if(bb.ratio_small!=null){
+            /* ONE scenario (owner 2026-12-25): buy at the last close, everyone tenders, cost basis of the shares left */
+            var tr=function(k,v){return '<tr><td>'+k+'</td><td>'+v+'</td></tr>';};
+            /* 2026-12-25: an OFFICIAL ratio (Letter of Offer, saved by the ledger) replaces the all-tender estimate */
+            var off=bb.ratio_source==="official";
+            var rl=off?' &middot; official (Letter of Offer)':' (all tender)';
+            bbh='<h4 style="margin:var(--sp-3) 0 0;font-size:var(--fs-sm)">If you buy at the last close and everyone tenders</h4>'+
+              '<div class="bu-tw"><table class="bu-t"><tbody>'+
+              tr('Tender price',px(bb.price))+
+              tr('Last close'+(bb.close_date?' ('+C.esc(dmy(bb.close_date))+')':''),px(bb.close))+
+              tr('Premium',pc(bb.premium_pct,1))+
+              tr('Acceptance ratio, small shareholder'+rl,pc(bb.ratio_small)+(off&&bb.ratio_small_text?' ('+C.esc(bb.ratio_small_text.replace('/',' for every '))+')':''))+
+              (bb.ratio_general!=null?tr('Acceptance ratio, general category'+(off?rl:''),pc(bb.ratio_general)+
+                (off&&bb.ratio_general_text?' ('+C.esc(bb.ratio_general_text.replace('/',' for every '))+')':'')):'')+
+              tr('Shares bought (Rs 2 lakh lot)',C.fmt(bb.lot)+' ('+rs(bb.lot_value)+')')+
+              tr('Shares accepted',C.fmt(bb.accepted))+
+              tr('Shares left',C.fmt(bb.left))+
+              (bb.cost_left!=null?tr('<b>Cost basis of the shares left</b> (break-even)','<b>'+px(bb.cost_left)+'</b> ('+
+                pc(-bb.cost_left_pct)+' below close)'):'')+
+              '</tbody></table></div>';
+          }
+          bbh+='<div class="circ-co" style="margin-top:8px;padding:8px 10px;background:var(--bg-alt,#f8f9fb);border-radius:6px;line-height:1.45">'+
+            (bb.ratio_source==="official"?
+            'The ratio is the official entitlement from the Letter of Offer: what is accepted if every eligible holder '+
+            'tenders; more can be accepted when others do not. The close and the cost basis are estimates. '+
+            'Brokerage and taxes left out. ':
+            'Estimate: the ratio assumes every eligible holder tenders; the Letter of Offer gives the official ratio. '+
+            'The small-holder pool from the shareholding pattern counts holdings up to Rs 2 lakh face value, so it is an '+
+            'upper bound on the pool and the ratio shown is a floor. Brokerage and taxes left out. ')+
+            'For information only; not a recommendation.</div>';
+        }
         var notes=[];
         if(dt.objects) notes.push('<div><b>Objects of Issue:</b> '+C.esc(dt.objects)+'</div>');
         if(dt.terms_note) notes.push('<div><b>Exchange Terms:</b> '+C.esc(dt.terms_note)+'</div>');
@@ -1888,7 +1981,7 @@ function anncMain(P, BASE){
           ' <span class="trk-st '+C.esc(d.status||"ACTIVE")+'">'+C.esc(d.status||"ACTIVE")+'</span></div>'+
           '<div class="circ-co">'+C.esc(fmtFam(d.family))+' &middot; Step '+(d.step_idx+1)+' of '+d.step_total+': '+C.esc(d.stage_label||"")+'</div>'+
           '<div class="trk-steps">'+steps+'</div>'+
-          (ov.length?'<div class="trk-ov">'+ov.join("")+'</div>':'')+
+          (ov.length?'<div class="trk-ov">'+ov.join("")+'</div>':'')+bbh+
           (notes.length?'<div class="circ-co" style="margin-top:8px;padding:8px 10px;background:var(--bg-alt,#f8f9fb);border-radius:6px;line-height:1.45">'+notes.join("")+'</div>':'')+
           '<h4 style="margin:var(--sp-3) 0 0;font-size:var(--fs-sm)">Filings Timeline ('+(d.timeline||[]).length+')</h4>'+
           '<ul class="trk-tl">'+tl+'</ul>';
@@ -1971,15 +2064,21 @@ function anncMain(P, BASE){
   C.chips($('annc-trkfams'),TRK_FAMS,TRK.fams,drawTracker,fmtFam);
   $('annc-trkq').oninput=function(e){TRK.q=e.target.value.toLowerCase().trim(); drawTracker();};
   $('annc-trkcomp').onchange=function(e){TRK.comp=!!e.target.checked; drawTracker();};
+  function setCaView(v){
+    TRK.view=v;
+    document.querySelectorAll('#annc [data-ca-view]').forEach(function(x){
+      var on=x.getAttribute('data-ca-view')===v; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on);
+    });
+    $('annc-cal-pane').hidden=(v!=="cal");
+    $('annc-trk-pane').hidden=(v!=="trk");
+  }
+  /* a shared ?tab=tracker link: toggle + panes BEFORE the first paint, so draw() fills the tracker */
+  if(TRK.view!=="cal") setCaView(TRK.view);
   document.addEventListener('click',function(e){
     var vb=e.target.closest('#annc [data-ca-view]');
     if(vb){
-      TRK.view=vb.getAttribute('data-ca-view');
-      document.querySelectorAll('#annc [data-ca-view]').forEach(function(x){
-        var on=x===vb; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on);
-      });
-      $('annc-cal-pane').hidden=(TRK.view!=="cal");
-      $('annc-trk-pane').hidden=(TRK.view!=="trk");
+      setCaView(vb.getAttribute('data-ca-view'));
+      urlSet("item",null); urlSet("tab",TRK.view==="trk"?"tracker":"calendar");
       if(TRK.view==="trk") drawTracker(); else drawUnlocks();
       return;
     }
