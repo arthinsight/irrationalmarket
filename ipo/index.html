@@ -374,7 +374,7 @@ function ret(v,n){
 function anchBtn(r,i){
   if(r.anch_book&&r.anch_book.rows&&r.anch_book.rows.length){
     ANCH[i]=r.anch_book;
-    return '<button type="button" class="anch-btn" data-anch="'+i+'">'+r.anch_book.n+' anchors ↗</button>';
+    return '<button type="button" class="anch-btn" data-anch="'+i+'" data-anch-key="'+esc(r.sym||r.name||'')+'">'+r.anch_book.n+' anchors ↗</button>';
   }
   if(r.anch==='arrived'&&r.anch_url)
     return '<a class="anch-btn anch-btn-file" target="_blank" rel="noopener" href="'+esc(r.anch_url)+'">Filing ↗</a>';
@@ -421,7 +421,18 @@ function anchOpen(i){
 function anchClose(){
   document.getElementById('anch-modal').hidden=true;
   document.body.style.overflow='';
+  ipoSetQ({anchors:null});
 }
+/* POPUPS ARE IN THE URL TOO (owner 2026-12-25: "it has popups for anchor owners, lead manager etc so we need
+   links for those as well"). One writer for every param so tab / popup writes never clobber each other.
+   `null` deletes. replaceState: opening a popup is not a page, Back still leaves /ipo/. */
+function ipoSetQ(o){
+  if(!(window.history&&history.replaceState&&window.URLSearchParams))return;
+  var q=new URLSearchParams(location.search);
+  Object.keys(o).forEach(function(k){if(o[k]===null||o[k]===undefined||o[k]==='')q.delete(k);else q.set(k,o[k]);});
+  var s=q.toString();history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);
+}
+var IPO_BY={lm:'lead-manager',own:'anchor-owner',an:'anchor-house'},IPO_BY_IN={'lead-manager':'lm','anchor-owner':'own','anchor-house':'an',lm:'lm',owner:'own',anchor:'an'};
 function company(r){
   if(r.doc_url) return '<a href="'+esc(r.doc_url)+'" target="_blank" rel="noopener" title="open the '+esc(r.doc||'offer document')+'">'+esc(r.name)+'</a>';
   return r.page?'<a href="../company/?sym='+encodeURIComponent(r.page)+'">'+esc(r.name)+'</a>':esc(r.name);
@@ -457,15 +468,36 @@ function trOpen(name,n){TRD.name=name;TRD.grain=st.grain;TRD.n=n||'';TRD.year=nu
   document.getElementById('tr-body').innerHTML='<div class="loading">Loading listings…</div>';
   TRD.loading=TRD.loading||fetch('../data/sme.json').then(function(q){if(!q.ok)throw new Error('HTTP '+q.status);return q.json();});
   TRD.loading.then(function(rows){TRD.rows=rows||[];if(!d.hidden)trRender();}).catch(function(e){TRD.loading=null;document.getElementById('tr-body').innerHTML='<div class="empty">Listings could not load: '+esc(e&&e.message||e)+'</div>';});}
-function trClose(){document.getElementById('tr-modal').hidden=true;document.body.style.overflow='';}
-records.addEventListener('click',function(e){var b=e.target.closest('[data-tr-name]');if(b)trOpen(b.getAttribute('data-tr-name'),b.getAttribute('data-tr-n'));});
+function trClose(){document.getElementById('tr-modal').hidden=true;document.body.style.overflow='';ipoSetQ({name:null});}
+records.addEventListener('click',function(e){var b=e.target.closest('[data-tr-name]');if(b){trOpen(b.getAttribute('data-tr-name'),b.getAttribute('data-tr-n'));ipoSetQ({tab:'record',by:IPO_BY[st.grain],name:b.getAttribute('data-tr-name')});}});
 document.getElementById('tr-modal').addEventListener('click',function(e){if(e.target.closest('[data-tr-close]')){trClose();return;}var y=e.target.closest('[data-tr-year]');if(y){TRD.year=y.getAttribute('data-tr-year');trRender();}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.getElementById('tr-modal').hidden)trClose();});
-document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(!b)return;st.tab=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x===b);});document.getElementById('calendar-view').hidden=st.tab!=='calendar';document.getElementById('record-view').hidden=st.tab!=='record';});boards.addEventListener('click',function(e){var b=e.target.closest('[data-board]');if(b){st.board=b.dataset.board;renderCal();}});
+/* THE TAB IS IN THE URL (owner 2026-12-25, same contract as /feed/): `?tab=calendar|record`. Absent or
+   unknown = Calendar, so a plain /ipo/ link is unchanged. replaceState, not pushState: a tab click is not
+   a page, so Back still leaves the IPO page. Calendar is the default, so it DELETES `tab` (clean URL). */
+var IPO_TABS={calendar:'calendar',record:'record','track-record':'record'};
+function ipoShowTab(t,write){st.tab=t;document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x.dataset.tab===t);});document.getElementById('calendar-view').hidden=t!=='calendar';document.getElementById('record-view').hidden=t!=='record';
+  if(!write)return;
+  /* a tab click starts clean: no popup param survives it; `by` is kept only on Track Record */
+  ipoSetQ({tab:t==='calendar'?null:t,name:null,anchors:null,by:t==='record'&&st.grain!=='lm'?IPO_BY[st.grain]:null});}
+/* LOAD-TIME POPUP: called once from __IPO_INIT__ after the first render, because the buttons it looks for
+   exist only then. Unknown values are ignored (the page opens as it would without them). */
+function ipoOpenFromUrl(){
+  var q;try{q=new URLSearchParams(location.search);}catch(e){return;}
+  var by=IPO_BY_IN[(q.get('by')||'').toLowerCase()],name=q.get('name'),ak=q.get('anchors');
+  if(st.tab==='record'){
+    if(by&&by!==st.grain){st.grain=by;document.querySelectorAll('#grain button').forEach(function(x){x.classList.toggle('on',x.dataset.grain===by);});renderRecords();}
+    if(name){var hit=null;document.querySelectorAll('#records [data-tr-name]').forEach(function(b){if(!hit&&b.getAttribute('data-tr-name')===name)hit=b;});
+      if(hit)trOpen(name,hit.getAttribute('data-tr-n'));else ipoSetQ({name:null});}
+  }else if(ak){var a=null;document.querySelectorAll('[data-anch-key]').forEach(function(b){if(!a&&b.getAttribute('data-anch-key')===ak)a=b;});
+    if(a)anchOpen(a.dataset.anch);else ipoSetQ({anchors:null});}
+}
+document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(!b)return;ipoShowTab(b.dataset.tab,true);});
+(function(){var t='';try{t=(new URLSearchParams(location.search).get('tab')||'').toLowerCase();}catch(e){}if(IPO_TABS[t]&&IPO_TABS[t]!=='calendar')ipoShowTab(IPO_TABS[t],false);})();boards.addEventListener('click',function(e){var b=e.target.closest('[data-board]');if(b){st.board=b.dataset.board;renderCal();}});
 /* DELEGATED, not bound per button: the cards are re-rendered on every search keystroke and every
    board filter, so a direct binding would be lost on the first filter and re-attached on rows that
    already have one. The listener lives on the container, which outlives every render. */
-cal.addEventListener('click',function(e){var b=e.target.closest('[data-anch]');if(b)anchOpen(b.dataset.anch);});
+cal.addEventListener('click',function(e){var b=e.target.closest('[data-anch]');if(b){anchOpen(b.dataset.anch);ipoSetQ({anchors:b.getAttribute('data-anch-key')});}});
 document.getElementById('anch-modal').addEventListener('click',function(e){
   if(e.target.closest('[data-anch-close]')){anchClose();return;}
   /* the scheme toggle. Delegated for the same reason the card buttons are: the modal's table is
@@ -478,7 +510,7 @@ document.getElementById('anch-modal').addEventListener('click',function(e){
   Array.prototype.forEach.call(document.querySelectorAll('.anch-sub[data-sub="'+t.dataset.exp+'"]'),
     function(r){r.hidden=open;});
 });
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.getElementById('anch-modal').hidden)anchClose();});document.getElementById('cal-q').addEventListener('input',function(e){st.calQ=e.target.value;renderCal();});document.getElementById('grain').addEventListener('click',function(e){var b=e.target.closest('[data-grain]');if(!b)return;st.grain=b.dataset.grain;document.querySelectorAll('#grain button').forEach(function(x){x.classList.toggle('on',x===b);});renderRecords();});document.getElementById('tr-q').addEventListener('input',function(e){st.trQ=e.target.value;renderRecords();});document.getElementById('reliable').addEventListener('click',function(e){st.reliable=!st.reliable;e.currentTarget.classList.toggle('on',st.reliable);renderRecords();});window.__IPO_INIT__=function(){try{var node=document.getElementById('signal-data');if(!node)throw Error('IPO payload was not found');sig=JSON.parse(node.textContent);document.getElementById('asof').textContent='Data refreshed from the current IPO pipeline';renderSummary();renderCal();renderRecords();}catch(e){cal.innerHTML='<div class="empty">IPO data could not load: '+esc(e.message)+'</div>';}};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.getElementById('anch-modal').hidden)anchClose();});document.getElementById('cal-q').addEventListener('input',function(e){st.calQ=e.target.value;renderCal();});document.getElementById('grain').addEventListener('click',function(e){var b=e.target.closest('[data-grain]');if(!b)return;st.grain=b.dataset.grain;document.querySelectorAll('#grain button').forEach(function(x){x.classList.toggle('on',x===b);});renderRecords();ipoSetQ({by:st.grain==='lm'?null:IPO_BY[st.grain],name:null});});document.getElementById('tr-q').addEventListener('input',function(e){st.trQ=e.target.value;renderRecords();});document.getElementById('reliable').addEventListener('click',function(e){st.reliable=!st.reliable;e.currentTarget.classList.toggle('on',st.reliable);renderRecords();});window.__IPO_INIT__=function(){try{var node=document.getElementById('signal-data');if(!node)throw Error('IPO payload was not found');sig=JSON.parse(node.textContent);document.getElementById('asof').textContent='Data refreshed from the current IPO pipeline';renderSummary();renderCal();renderRecords();ipoOpenFromUrl();}catch(e){cal.innerHTML='<div class="empty">IPO data could not load: '+esc(e.message)+'</div>';}};
 /* THE PAYLOAD IS FETCHED, NOT EMBEDDED (2026-08-25). A nightly IPO refresh should move one JSON
    file, not re-push the page. The init above is a named function rather than an IIFE because it
    reads #signal-data SYNCHRONOUSLY - run on parse it would read the empty tag the export now
