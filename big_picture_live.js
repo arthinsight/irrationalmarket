@@ -596,9 +596,287 @@
     set('fl-explain-body', parts.map(function (p) { return '<span>' + p + '</span>'; }).join(''));
   }
 
+  /* ---------------- NIFTY option flow + active levels (2026-12-24, owner design) ----------------
+     Renders `data.nifty_views` (build_deploy/fno_public.py nifty_views_payload) into #nifty-views: per monthly expiry,
+     option flow against the same point of the 12 prior expiries, and the cycle range / floor / ceiling / broken levels
+     / strike table. Dates print DD-MM-YYYY (DD-MM without the year). Null payload -> section hidden. */
+  var renderNiftyViews = (function () {
+  var NV = null, nvBound = false;
+  const tip = document.getElementById("bpTip");
+  const chainWrap = document.getElementById("bpChainWrap");
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const dmy = s => s ? `${s.slice(8,10)}-${s.slice(5,7)}-${s.slice(0,4)}` : "";
+    const dm = s => s ? `${s.slice(8,10)}-${s.slice(5,7)}` : "";
+    const dLabel = s => `${+s.slice(8,10)} ${MON[+s.slice(5,7)-1]} ${s.slice(0,4)}`;
+    const fmtN = (v, s = false) => {
+      if (v == null || !isFinite(v)) return "—";
+      const out = Math.round(v).toLocaleString("en-IN");
+      return s && v > 0 ? "+" + out : out;
+    };
+    const fmtCr = v => (v >= 0 ? "+" : "−") + "₹" + Math.abs(v).toFixed(1);
+    // pills use the SAME 25th-75th band the tile prints as "Typical range" (fix: 79th pct read "Typical" above it)
+    function bandStatusClass(type, pct) {
+      if (pct == null) return "flat";
+      return (pct > 75 || pct < 25) ? "warn" : "flat";
+    }
+    function bandStatusText(type, pct) {
+      if (pct == null) return "—";
+      if (type === "net") return pct > 75 ? "High put tilt" : pct < 25 ? "High call tilt" : "Typical";
+      return pct > 75 ? "Above typical" : pct < 25 ? "Below typical" : "Typical";
+    }
+    function wallBadge(st) {
+      const S = (st || "").toUpperCase();
+      if (S === "BROKEN") return `<span class="bp-pill bear">BROKEN</span>`;
+      if (S === "TESTED") return `<span class="bp-pill warn">TESTED</span>`;
+      if (S === "CUTTING") return `<span class="bp-pill warn">CUTTING</span>`;
+      return `<span class="bp-pill bull">HOLDING</span>`;
+    }
+    function showTip(ev, html) {
+      tip.innerHTML = html;
+      tip.style.display = "block";
+      let x = ev.clientX + 14, y = ev.clientY + 14;
+      const r = tip.getBoundingClientRect();
+      if (x + r.width > window.innerWidth - 10) x = ev.clientX - r.width - 14;
+      if (y + r.height > window.innerHeight - 10) y = ev.clientY - r.height - 14;
+      tip.style.left = x + "px";
+      tip.style.top = y + "px";
+    }
+    function hideTip() { tip.style.display = "none"; }
+  
+    function renderBandChart(elId, rows, field, bandField, opts) {
+      const el = document.getElementById(elId);
+      const W = opts.width, H = opts.height;
+      const M = { top: 18, right: 16, bottom: 28, left: 48 };
+      const pw = W - M.left - M.right, ph = H - M.top - M.bottom;
+  
+      const vals = [];
+      rows.forEach(r => {
+        vals.push(r[field]);
+        const b = r[bandField];
+        if (b) {
+          vals.push(b.p25, b.p75, b.p90);
+          if (opts.showP10) vals.push(b.p10);
+        }
+      });
+      if (opts.includeZero) vals.push(0);
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      const span = (maxV - minV) || 100;
+      minV -= span * 0.08; maxV += span * 0.10;
+  
+      const n = rows.length;
+      const xOf = i => M.left + (n <= 1 ? pw / 2 : (i / (n - 1)) * pw);
+      const yOf = v => M.top + ph - ((v - minV) / (maxV - minV)) * ph;
+  
+      let grid = "";
+      for (let s = 0; s <= 4; s++) {
+        const val = minV + ((maxV - minV) * s) / 4, y = yOf(val);
+        grid += `<line x1="${M.left}" y1="${y.toFixed(1)}" x2="${W - M.right}" y2="${y.toFixed(1)}" stroke="#f1f5f9"/>`;
+        grid += `<text x="${M.left - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748b">${fmtN(val)}</text>`;
+      }
+      const zeroLine = (opts.includeZero && minV < 0 && maxV > 0)
+        ? `<line x1="${M.left}" y1="${yOf(0).toFixed(1)}" x2="${W - M.right}" y2="${yOf(0).toFixed(1)}" stroke="#cbd5e1" stroke-width="1.2"/>`
+        : "";
+  
+      let xLabels = "";
+      const idxs = new Set();
+      const tc = Math.min(n, 7);
+      for (let k = 0; k < tc; k++) idxs.add(Math.round((k / Math.max(1, tc - 1)) * (n - 1)));
+      idxs.forEach(i => {
+        xLabels += `<text x="${xOf(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748b">D${rows[i].dte}</text>`;
+      });
+  
+      let bandPoly = "";
+      const topPts = [], botPts = [];
+      rows.forEach((r, i) => {
+        const b = r[bandField];
+        if (!b) return;
+        topPts.push(`${xOf(i).toFixed(1)},${yOf(b.p75).toFixed(1)}`);
+        botPts.unshift(`${xOf(i).toFixed(1)},${yOf(b.p25).toFixed(1)}`);
+      });
+      if (topPts.length >= 2) {
+        bandPoly = `<polygon points="${topPts.concat(botPts).join(" ")}" fill="rgba(148,163,184,0.22)"/>`;
+      }
+  
+      const poly = (fn, stroke, w, dash = "") => {
+        const pts = [];
+        rows.forEach((r, i) => { const v = fn(r); if (v != null) pts.push(`${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`); });
+        return pts.length < 2 ? "" : `<polyline points="${pts.join(" ")}" fill="none" stroke="${stroke}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`;
+      };
+  
+      let shiftMark = "";
+      if (opts.breakDate) {
+        const bi = rows.findIndex(r => r.date === opts.breakDate);
+        if (bi >= 0) {
+          const bx = xOf(bi), by = yOf(rows[bi][field]);
+          shiftMark = `
+            <line x1="${bx.toFixed(1)}" y1="${M.top}" x2="${bx.toFixed(1)}" y2="${(H - M.bottom).toFixed(1)}" stroke="#d97706" stroke-width="1.4" stroke-dasharray="4,3"/>
+            <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="4.5" fill="#d97706" stroke="#fff" stroke-width="1.5"/>
+            <text x="${Math.min(W - M.right - 2, bx + 5).toFixed(1)}" y="${(M.top + 10).toFixed(1)}" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="${bi > n * 0.7 ? 'end' : 'start'}">Range shift (${dm(rows[bi].date)})</text>`;
+        }
+      }
+  
+      const last = rows[n - 1];
+      const colW = n > 1 ? pw / (n - 1) : pw;
+      const hits = rows.map((_, i) => `<rect data-i="${i}" x="${Math.max(M.left, xOf(i) - colW / 2).toFixed(1)}" y="${M.top}" width="${colW.toFixed(1)}" height="${ph}" fill="transparent" style="cursor:crosshair"/>`).join("");
+  
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
+        ${grid}${zeroLine}${bandPoly}
+        ${opts.showP10 ? poly(r => r[bandField]?.p10, "#94a3b8", 1.2, "4,4") : ""}
+        ${poly(r => r[bandField]?.p90, "#94a3b8", 1.2, "4,4")}
+        ${poly(r => r[bandField]?.p50, "#64748b", 1.1, "2,3")}
+        ${shiftMark}
+        ${poly(r => r[field], opts.color, 2.5)}
+        <circle cx="${xOf(n - 1).toFixed(1)}" cy="${yOf(last[field]).toFixed(1)}" r="4" fill="${opts.color}" stroke="#fff" stroke-width="1.5"/>
+        ${xLabels}
+        <line x1="${M.left}" y1="${M.top}" x2="${M.left}" y2="${H - M.bottom}" stroke="#e2e8f0"/>
+        <line x1="${M.left}" y1="${H - M.bottom}" x2="${W - M.right}" y2="${H - M.bottom}" stroke="#e2e8f0"/>
+        <g class="bp-hits">${hits}</g>
+      </svg>`;
+  
+      el.querySelectorAll(".bp-hits rect").forEach(rect => {
+        const r = rows[Number(rect.getAttribute("data-i"))], b = r[bandField];
+        rect.addEventListener("mousemove", ev => {
+          showTip(ev, `
+            <div class="bp-tip-hd"><span>${dmy(r.date)} (DTE ${r.dte})</span><span>${fmtN(r.spot)}</span></div>
+            <div class="bp-tip-row"><span>${opts.label}</span><b>${fmtN(r[field], opts.signed)}</b></div>
+            ${b ? `<div class="bp-tip-row"><span>Mid</span><span>${fmtN(b.p50, opts.signed)}</span></div>
+                   <div class="bp-tip-row"><span>Typical range</span><span>${fmtN(b.p25, opts.signed)} to ${fmtN(b.p75, opts.signed)}</span></div>` : ""}
+          `);
+        });
+        rect.addEventListener("mouseleave", hideTip);
+      });
+    }
+  
+  
+    const STATE = { inside: ["bull", "Inside Cycle Range"], above: ["bull", "Above Cycle Range"],
+                    below: ["bear", "Below Cycle Range"], outside: ["warn", "Outside Cycle Range"] };
+    function nvRender(expKey) {
+      const E = NV.expiries[expKey], f = E.flow, rows = f.rows, lat = rows[rows.length - 1], L = E.levels;
+      document.getElementById("bpFlowSub").innerHTML = `As of <b>${dmy(lat.date)}</b> · ${lat.dte} days to expiry · ₹ Cr`;
+      const kpi = (lab, t, v, b, signed) => `
+        <div class="bp-kpi">
+          <div class="bp-kpi-top"><span class="bp-kpi-label">${lab}</span><span class="bp-pill ${bandStatusClass(t, b?.pct)}">${bandStatusText(t, b?.pct)}</span></div>
+          <div class="bp-kpi-val">${fmtN(v, signed)} <span style="font-size:13px;font-weight:600;color:#64748b">₹ Cr</span></div>
+          <div class="bp-kpi-note">Typical range: ${fmtN(b?.p25, signed)} to ${fmtN(b?.p75, signed)}</div>
+        </div>`;
+      document.getElementById("bpFlowKpis").innerHTML = kpi("Call Flow", "ce", lat.ce, lat.ce_b) +
+        kpi("Put Flow", "pe", lat.pe, lat.pe_b) + kpi("Net Flow (Puts − Calls)", "net", lat.net, lat.net_b, true);
+      const fs = document.getElementById("bpFlowStrip");
+      fs.className = "bp-strip";
+      if (f.shift_date) {
+        fs.classList.add(f.shift_state === "above" ? "bull" : f.shift_state === "below" ? "bear" : "warn");
+        fs.innerHTML = `<strong>Cycle Status:</strong> <span>NIFTY moved outside its opening cycle range on <b>${dmy(f.shift_date)}</b> (${f.shift_dte} days to expiry).</span>`;
+      } else {
+        fs.innerHTML = `<strong>Cycle Status:</strong> <span>NIFTY remains inside its opening cycle range.</span>`;
+      }
+      document.getElementById("bpCeMeta").textContent = bandStatusText("ce", lat.ce_b?.pct);
+      document.getElementById("bpPeMeta").textContent = bandStatusText("pe", lat.pe_b?.pct);
+      document.getElementById("bpNetMeta").textContent = bandStatusText("net", lat.net_b?.pct);
+      document.getElementById("bpFlowFoot").textContent = `${rows.length} trading days · Positioning context only, not a trading call.`;
+      renderBandChart("bpChartCe", rows, "ce", "ce_b", { color: "#dc2626", label: "Call Flow", width: 540, height: 220, breakDate: f.shift_date });
+      renderBandChart("bpChartPe", rows, "pe", "pe_b", { color: "#16a34a", label: "Put Flow", width: 540, height: 220, breakDate: f.shift_date });
+      renderBandChart("bpChartNet", rows, "net", "net_b", { color: "#2563eb", label: "Net (Puts − Calls)", width: 1100, height: 235, signed: true, includeZero: true, showP10: true, breakDate: f.shift_date });
+  
+      const sig = document.getElementById("bpWallSignal"), st = STATE[L.state];
+      sig.className = "bp-pill " + st[0]; sig.textContent = st[1];
+      document.getElementById("bpWallSub").innerHTML = `As of <b>${dmy(L.as_of)}</b> · Futures: <b>${fmtN(L.fut)}</b> · ${L.days_left} days to expiry`;
+      document.getElementById("bpBoxVal").textContent = `${fmtN(L.range_lo)} – ${fmtN(L.range_hi)}`;
+      document.getElementById("bpBoxSub").textContent = `Opened ${dmy(L.range_from)} · Futures ${fmtN(L.range_fut)}`;
+      document.getElementById("bpPeVal").textContent = `${fmtN(L.floor)} PE`;
+      document.getElementById("bpPeSub").textContent = `Opening floor: ${fmtN(L.floor0)} PE`;
+      document.getElementById("bpCeVal").textContent = `${fmtN(L.ceiling)} CE`;
+      document.getElementById("bpCeSub").textContent = `Opening ceiling: ${fmtN(L.ceiling0)} CE`;
+      const brkEl = document.getElementById("bpBreaks");
+      brkEl.className = "bp-strip" + (L.broken.length ? " bear" : " bull");
+      brkEl.innerHTML = L.broken.length
+        ? `<strong>Broken Levels (${L.broken.length}):</strong> ` + L.broken.map(e => `<span class="bp-pill bear">${dm(e.date)}: ${fmtN(e.strike)} ${e.side.toUpperCase()}</span>`).join(" ")
+        : `<strong>Broken Levels:</strong> <span>None broken so far this expiry.</span>`;
+  
+      const pts = [L.range_lo, L.range_hi, L.fut, L.floor, L.ceiling];
+      const minP = Math.floor((Math.min(...pts) - 150) / 100) * 100;
+      const maxP = Math.ceil((Math.max(...pts) + 150) / 100) * 100;
+      const pct = p => Math.max(2, Math.min(98, ((p - minP) / ((maxP - minP) || 1)) * 100));
+      const lad = document.getElementById("bpLadder");
+      lad.innerHTML = `<div class="bp-axis"></div><div class="bp-band" style="left:${pct(L.range_lo)}%;width:${Math.max(1, pct(L.range_hi) - pct(L.range_lo))}%;"></div>`;
+      // futures label on top, floor and ceiling below; when floor/ceiling sit within 7% of each other the
+      // ceiling's label is pushed to the right of its dot so no two labels overlap (fix: 3 labels stacked)
+      const near = Math.abs(pct(L.ceiling) - pct(L.floor)) < 7;
+      [
+        { p: L.floor, c: "#16a34a", l: `${fmtN(L.floor)} PE`, pos: "bot", dx: near ? -34 : 0 },
+        { p: L.ceiling, c: "#dc2626", l: `${fmtN(L.ceiling)} CE`, pos: "bot", dx: near ? 34 : 0 },
+        { p: L.fut, c: "#1d4ed8", l: `${fmtN(L.fut)} Fut`, pos: "top", dx: 0 },
+      ].forEach(m => {
+        const el = document.createElement("div");
+        el.className = "bp-marker";
+        el.style.left = pct(m.p) + "%";
+        el.innerHTML = `<span class="tag ${m.pos}" style="color:${m.c};margin-left:${m.dx}px">${m.l}</span><div class="dot" style="background:${m.c}"></div>`;
+        lad.appendChild(el);
+      });
+      document.getElementById("bpTicks").innerHTML = [minP, Math.round((minP + maxP) / 2), maxP].map(t => `<span>${fmtN(t)}</span>`).join("");
+  
+      const v = (s, k) => s ? (s.est && k === "in" ? "≈" : "") + s[k].toFixed(1) : "—";
+      const n = s => s ? `<span class="${s.net >= 0 ? 'bp-pos' : 'bp-neg'}">${s.est ? "≈" : ""}${fmtCr(s.net)}</span>` : "—";
+      document.getElementById("bpChainBody").innerHTML = L.chain.map(r => `
+        <tr class="${r.atm ? 'atm' : ''}">
+          <td class="c">${r.ce ? wallBadge(r.ce.st) : ""}</td>
+          <td>${n(r.ce)}</td><td>${v(r.ce, "out")}</td><td>${v(r.ce, "in")}</td>
+          <td class="c strike">${fmtN(r.strike)}${r.atm ? ' ★' : ''}</td>
+          <td>${v(r.pe, "in")}</td><td>${v(r.pe, "out")}</td><td>${n(r.pe)}</td>
+          <td class="c">${r.pe ? wallBadge(r.pe.st) : ""}</td>
+        </tr>`).join("");
+      let note = document.getElementById("bpChainNote");
+      if (!note) { note = document.createElement("p"); note.id = "bpChainNote"; note.style.cssText = "color:#64748b;font-size:12px;margin:8px 2px 0;line-height:1.5"; chainWrap.appendChild(note); }
+      note.innerHTML = L.chain.some(r => (r.ce && r.ce.est) || (r.pe && r.pe.est)) ? "≈ estimated" : "";
+    }
+  /* The index call / put DTE tables (owner 2026-12-24) live under "Show more" below NIFTY Option Flow. If this
+     section has no data they go back to #fno-index-direction, so they never disappear with it. */
+  function nvHome(inFlow) {
+    var grid = document.getElementById('fno-idx-tables'), dest = inFlow ? document.getElementById('bpFlowTblWrap')
+      : document.querySelector('#fno-index-direction .fno-stack');
+    if (grid && dest && grid.parentNode !== dest) { if (inFlow) dest.appendChild(grid); else dest.insertBefore(grid, dest.firstChild); }
+  }
+  function renderNiftyViews(v) {
+    var sec = document.getElementById('nifty-views');
+    if (!sec) return;
+    if (!v || !v.order || !v.order.length || !v.expiries) { nvHome(false); sec.hidden = true; return; }
+    NV = v;
+    const sel = document.getElementById("bpExpSelect");
+    const keep = sel.value;
+    sel.innerHTML = "";
+    v.order.forEach(function (k, i) {
+      const o = document.createElement("option");
+      o.value = k; o.textContent = dmy(k) + (i === 0 ? " (Current)" : "");
+      sel.appendChild(o);
+    });
+    if (keep && v.expiries[keep]) sel.value = keep;
+    if (!nvBound) {
+      nvBound = true;
+      sel.addEventListener("change", function () { nvRender(sel.value); });
+      const btn = document.getElementById("bpChainBtn");
+      btn.addEventListener("click", function () {
+        const open = chainWrap.classList.toggle("open");
+        btn.textContent = open ? "Show less" : "Show more";
+      });
+      const tb = document.getElementById("bpFlowTblBtn"), tw = document.getElementById("bpFlowTblWrap");
+      tb.addEventListener("click", function () {
+        tw.hidden = !tw.hidden;
+        tb.textContent = tw.hidden ? "Show more" : "Show less";
+      });
+    }
+    nvHome(true);
+    sec.hidden = false;
+    try { nvRender(sel.value || v.order[0]); }
+    catch (e) { nvHome(false); sec.hidden = true; throw e; }   /* the index tables never vanish with this section */
+  }
+  return renderNiftyViews;
+  })();
+
   function update(data) {
     try { renderFno(data.fno_direction); } catch (e) {
       var s = document.getElementById('fno-index-direction'); if (s) { s.hidden = true; }
+    }
+    try { renderNiftyViews(data.nifty_views); } catch (e) {
+      var nv = document.getElementById('nifty-views'); if (nv) { nv.hidden = true; }
     }
     try { renderFlows(data.fno_flows); } catch (e) {
       var fl = document.getElementById('fno-flows'); if (fl) { fl.hidden = true; }

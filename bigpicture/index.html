@@ -11,6 +11,376 @@
   <style>
     :root{--bg:#f8fafc;--card:rgba(255,255,255,.95);--line:rgba(15,23,42,.08);--hl:#2563eb;--txt:#0f172a;--mut:#475569;--g50:#f8fafc;--g100:#f1f5f9;--g200:#e2e8f0;--g300:#cbd5e1;--g500:#64748b;--g700:#334155;--g900:#0f172a;--good:#059669;--good-bg:rgba(5,150,105,.08);--warn:#d97706;--warn-bg:rgba(217,119,6,.09);--bad:#dc2626;--bad-bg:rgba(220,38,38,.07);--info:#2563eb;--info-bg:rgba(37,99,235,.07);--chip-bg:#eef2f8;--fs-xs:11px;--fs-sm:12.5px;--fs-base:14px;--fs-md:15px;--fs-lg:18px;--fs-xl:22px;--fs-2xl:28px;--lh-tight:1.25;--lh-base:1.5;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-8:32px;--r-sm:6px;--r-md:8px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--sh-2:0 4px 14px rgba(15,23,42,.08);--page-max:1440px}
     *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:var(--fs-base);line-height:var(--lh-base)} a{color:inherit;text-decoration:none} a:focus-visible,button:focus-visible{outline:2px solid var(--hl);outline-offset:3px;border-radius:var(--r-sm)} h1,h2,h3{margin:0;font-family:Outfit,Inter,sans-serif;color:var(--txt);letter-spacing:-.025em} h1{font-size:var(--fs-2xl);line-height:var(--lh-tight);font-weight:600;letter-spacing:-.01em}/* MATCHES /feed/ AND /ipo/. These three are the same KIND of page - eyebrow + section title - and read as one set; this one alone kept a local clamp() and rendered its title at 48px against their 28px (owner 2026-08-31). The shared --fs-2xl rule is what the other two resolve to, so the scale owns the size and a future change to the token moves all three. */ h2{font-size:var(--fs-xl);line-height:var(--lh-tight);font-weight:600} h3{font-size:var(--fs-md);font-weight:600}.wrap{width:min(calc(100% - 40px),var(--page-max));margin:0 auto}.eyebrow{margin:0 0 var(--sp-2);color:var(--hl);font-size:var(--fs-xs);font-weight:700;letter-spacing:.1em;text-transform:uppercase}.site-header{position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line);background:rgba(248,250,252,.94);backdrop-filter:blur(12px)}.nav{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4)}.brand{display:flex;align-items:center;gap:var(--sp-2);font-family:Outfit,sans-serif;font-size:var(--fs-md);font-weight:600}.brand-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r-sm);background:var(--g900);color:#fff;font-size:var(--fs-sm);font-weight:700}.nav-links{display:flex;align-items:center;gap:var(--sp-4);color:var(--mut);font-size:var(--fs-sm);font-weight:600}.nav-links a:hover{color:var(--txt)}.nav-links .active{color:var(--hl)}main{padding:var(--sp-8) 0 72px}.page-head{display:flex;justify-content:space-between;gap:var(--sp-5);align-items:end;margin-bottom:var(--sp-6)}.subtitle{max-width:620px;margin:var(--sp-2) 0 0;color:var(--g700);font-size:var(--fs-md)}.asof{margin:0;color:var(--mut);font-size:var(--fs-sm);white-space:nowrap}.asof b{color:var(--txt)}.regime{display:grid;grid-template-columns:1.5fr 1fr;gap:var(--sp-4);padding:var(--sp-6);border:1px solid var(--line);border-radius:var(--r-md);background:linear-gradient(120deg,var(--card),var(--info-bg));box-shadow:var(--sh-1)}.regime-name{display:flex;align-items:center;gap:var(--sp-3);font-family:Outfit,sans-serif;font-size:clamp(24px,3vw,34px);font-weight:600;letter-spacing:-.025em}.status{display:inline-flex;align-items:center;gap:6px;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);background:var(--good-bg);color:var(--good);font-family:Inter,sans-serif;font-size:var(--fs-xs);font-weight:700;letter-spacing:.04em;text-transform:uppercase}.status i{width:7px;height:7px;border-radius:50%;background:currentColor}.regime p{max-width:650px;margin:var(--sp-3) 0 0;color:var(--g700);font-size:var(--fs-md)}.regime-meta{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-3);align-content:center}.mini-stat{padding:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card)}.mini-stat b{display:block;font-family:Outfit,sans-serif;font-size:var(--fs-lg);line-height:var(--lh-tight)}.mini-stat span{display:block;margin-top:var(--sp-1);color:var(--mut);font-size:var(--fs-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase}.section{margin-top:var(--sp-8)}.section-title{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-4);margin-bottom:var(--sp-4)}.section-title p{margin:0;color:var(--mut);font-size:var(--fs-sm)}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-3)}.kpi{padding:var(--sp-4);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);box-shadow:var(--sh-1)}.kpi-label{color:var(--mut);font-size:var(--fs-xs);font-weight:700;letter-spacing:.07em;text-transform:uppercase}.kpi-value{margin-top:var(--sp-2);font-family:Outfit,sans-serif;font-size:var(--fs-2xl);font-weight:600;line-height:var(--lh-tight)}.kpi-note{margin-top:var(--sp-2);font-size:var(--fs-sm);color:var(--g700)}.up{color:var(--good)}.down{color:var(--bad)}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:var(--sp-4)}.panel{padding:var(--sp-5);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);box-shadow:var(--sh-1)}.panel-sub{margin:var(--sp-1) 0 var(--sp-5);color:var(--mut);font-size:var(--fs-sm)}.sector-list{display:grid;gap:var(--sp-2)}.sector{display:grid;grid-template-columns:minmax(120px,1fr) 1.4fr 76px;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--line);font-size:var(--fs-sm)}.sector:last-child{border-bottom:0}.sector b{font-weight:600}.track{height:8px;overflow:hidden;border-radius:var(--r-pill);background:var(--g100)}.fill{height:100%;border-radius:inherit;background:var(--good)}.fill.warn{background:var(--warn)}.fill.bad{background:var(--bad)}.trend{text-align:right;font-weight:700}.trend.good{color:var(--good)}.trend.warn{color:var(--warn)}.trend.bad{color:var(--bad)}.stage-chart{display:grid;gap:var(--sp-4);padding-top:var(--sp-1)}.stage-row{display:grid;grid-template-columns:84px 1fr 42px;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm)}.stage-row span:first-child{font-weight:600}.stage-bar{height:18px;overflow:hidden;border-radius:var(--r-sm);background:var(--g100)}.stage-fill{height:100%;background:var(--info)}.stage-fill.good{background:var(--good)}.stage-fill.warn{background:var(--warn)}.stage-fill.bad{background:var(--bad)}.table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}.table th{text-align:left;padding:0 var(--sp-2) var(--sp-2);color:var(--mut);font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase}.table td{padding:var(--sp-3) var(--sp-2);border-top:1px solid var(--line)}.table td:first-child{font-weight:600}.badge{display:inline-block;padding:var(--sp-1) var(--sp-2);border-radius:var(--r-sm);font-size:var(--fs-xs);font-weight:700}.badge.good{background:var(--good-bg);color:var(--good)}.badge.warn{background:var(--warn-bg);color:var(--warn)}.insight{padding:var(--sp-5);border-left:4px solid var(--info);border-radius:var(--r-sm);background:var(--info-bg);color:var(--g700)}.insight b{display:block;margin-bottom:var(--sp-1);font-family:Outfit,sans-serif;font-size:var(--fs-lg);color:var(--txt)}footer{margin-top:var(--sp-8);padding-top:var(--sp-5);border-top:1px solid var(--line);color:var(--mut);font-size:var(--fs-sm)}/* F&O index direction (2026-12-08). Page tokens only; no colour literal. */.badge.bad{background:var(--bad-bg);color:var(--bad)}.badge.plain{background:var(--chip-bg);color:var(--g700)}.grid.even{grid-template-columns:1fr 1fr}.fno-stack{display:grid;gap:var(--sp-4);margin-top:var(--sp-4)}.fno-stack>*,.fno-stack .grid>*{min-width:0}/* grid items default to min-width:auto, so a wide DTE table would widen its panel past the viewport instead of scrolling inside .tbl-scroll */.panel-head{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);flex-wrap:wrap}.panel-head .panel-sub{margin-bottom:0}.tbl-scroll{overflow:auto;max-height:420px;margin-top:var(--sp-4)}.table.num th,.table.num td{white-space:nowrap}.table.num th:not(:first-child),.table.num td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.table td.pos{background:var(--good-bg);color:var(--good);font-weight:600}.table td.neg{background:var(--bad-bg);color:var(--bad);font-weight:600}.table td.nil{color:var(--g500)}.select{font:inherit;font-size:var(--fs-sm);padding:var(--sp-1) var(--sp-2);border:1px solid var(--g200);border-radius:var(--r-sm);background:var(--card);color:var(--txt)}.fno-chart{height:340px;margin-top:var(--sp-4)}.chart-legend{margin-top:var(--sp-2);color:var(--mut);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}.chart-legend b{color:var(--txt)}.chart-legend .k-spot{color:var(--good)}.chart-legend .k-flow{color:var(--hl)}.chart-credit{margin:var(--sp-2) 0 0;color:var(--g500);font-size:var(--fs-xs)}.chart-credit a{text-decoration:underline}.kpi-value .sep{color:var(--g300);font-size:var(--fs-lg)}@media(max-width:900px){.regime,.grid,.grid.even{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.wrap{width:min(calc(100% - 28px),var(--page-max))}.nav-links a:not(:last-child){display:none}.page-head{display:block}.asof{margin-top:var(--sp-3);white-space:normal}.kpis{grid-template-columns:1fr}.regime{padding:var(--sp-4)}.sector{grid-template-columns:105px 1fr 62px;gap:var(--sp-2)}}/* PHONES (2026-12-08, F-FNO-2): a grid item defaults to min-width:auto, so the Broader indices table's 335px minimum widened its whole single-column grid to 377px and the page scrolled sideways 16px at 375px (and 71px at 320px). Items may shrink; on phones the panels and table cells give back padding, and <=360px tightens the table further. Sector rows: one fixed figure column (104px fits "Strong +3 · 140") keeps every bar starting at the same x and the figure on one line. */.grid>*{min-width:0}@media(max-width:560px){.panel{padding:var(--sp-4)}.table th,.table td{padding-left:6px;padding-right:6px}.table th{letter-spacing:.04em}.sector{grid-template-columns:minmax(0,1.1fr) minmax(40px,1fr) 104px}.trend{white-space:nowrap}}@media(max-width:360px){.table{font-size:var(--fs-xs)}.table th,.table td{padding-left:4px;padding-right:4px}}
+    /* NIFTY OPTION FLOW + ACTIVE LEVELS (#nifty-views, 2026-12-24, owner design from
+       /opt/PS/nifty_option_regime_20261223). Colours are page tokens; the literal after the comma is only a fallback. */
+    /* Scoped shared styles for drop-in embedding on arthinsight.com/bigpicture/ */
+    .bp-sec {
+    background: var(--card,#ffffff);
+    border: 1px solid var(--line,#e2e8f0);
+    border-radius: 14px;
+    padding: 18px 20px 20px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    color: var(--txt,#0f172a);
+    font-size: 13px;
+    line-height: 1.4;
+    }
+    .bp-sec * { box-sizing: border-box; }
+    .bp-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    }
+    .bp-title-grp h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--txt,#0f172a);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    }
+    .bp-sub {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--mut,#64748b);
+    }
+    .bp-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    }
+    .bp-controls label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--mut,#64748b);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    }
+    .bp-select {
+    appearance: none;
+    background: var(--g50,#f8fafc);
+    border: 1px solid var(--line,#cbd5e1);
+    border-radius: 8px;
+    padding: 6px 28px 6px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--txt,#0f172a);
+    cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, var(--mut,#475569) 50%), linear-gradient(135deg, var(--mut,#475569) 50%, transparent 50%);
+    background-position: calc(100% - 14px) 52%, calc(100% - 9px) 52%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    }
+    .bp-select:focus { outline: 2px solid var(--hl,#2563eb); outline-offset: 1px; }
+    .bp-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+    }
+    @media (max-width: 760px) {
+    .bp-kpis { grid-template-columns: 1fr; }
+    }
+    .bp-kpi {
+    background: var(--g50,#f8fafc);
+    border: 1px solid var(--line,#e2e8f0);
+    border-radius: 10px;
+    padding: 12px 14px;
+    }
+    .bp-kpi.anchor { border-left: 3px solid var(--hl,#2563eb); }
+    .bp-kpi.pe { border-left: 3px solid var(--good,#16a34a); }
+    .bp-kpi.ce { border-left: 3px solid var(--bad,#dc2626); }
+    .bp-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+    }
+    .bp-kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mut,#64748b);
+    }
+    .bp-kpi-val {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--txt,#0f172a);
+    font-variant-numeric: tabular-nums;
+    }
+    .bp-kpi-note {
+    font-size: 11.5px;
+    color: var(--mut,#64748b);
+    margin-top: 2px;
+    }
+    .bp-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    }
+    .bp-pill.bull { background: #dcfce7; color: var(--good,#166534); }
+    .bp-pill.bear { background: #fee2e2; color: var(--bad,#991b1b); }
+    .bp-pill.warn { background: #fef3c7; color: var(--warn,#92400e); }
+    .bp-pill.flat { background: var(--line,#e2e8f0); color: var(--g700,#334155); }
+    .bp-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 12px;
+    margin-bottom: 14px;
+    border: 1px solid var(--line,#e2e8f0);
+    background: var(--g50,#f8fafc);
+    color: var(--g700,#334155);
+    }
+    .bp-strip.bull { background: #f0fdf4; border-color: #bbf7d0; color: var(--good,#14532d); }
+    .bp-strip.bear { background: #fef2f2; border-color: #fecaca; color: var(--bad,#7f1d1d); }
+    .bp-strip strong { font-weight: 700; }
+    .bp-grid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+    }
+    @media (max-width: 820px) {
+    .bp-grid2 { grid-template-columns: 1fr; }
+    }
+    .bp-card {
+    border: 1px solid var(--line,#e2e8f0);
+    border-radius: 12px;
+    padding: 12px 14px 10px;
+    background: var(--card,#ffffff);
+    }
+    .bp-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    }
+    .bp-card-head h3 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--txt,#0f172a);
+    }
+    .bp-card-meta {
+    font-size: 11px;
+    color: var(--mut,#64748b);
+    }
+    .bp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--mut,#475569);
+    margin-bottom: 6px;
+    }
+    .bp-leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    }
+    .bp-sw-line {
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+    display: inline-block;
+    }
+    .bp-sw-dash {
+    width: 14px;
+    height: 0;
+    border-top: 2px dashed var(--mut,#94a3b8);
+    display: inline-block;
+    }
+    .bp-sw-band {
+    width: 12px;
+    height: 9px;
+    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.28);
+    border: 1px solid rgba(100, 116, 139, 0.25);
+    display: inline-block;
+    }
+    .bp-svg-wrap { width: 100%; }
+    .bp-svg-wrap svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+    }
+    /* Visual Price Ladder */
+    .bp-ladder-box {
+    border: 1px solid var(--line,#e2e8f0);
+    border-radius: 12px;
+    padding: 12px 16px 14px;
+    background: var(--card,#ffffff);
+    }
+    .bp-ladder-track {
+    position: relative;
+    height: 58px;
+    margin: 14px 10px 6px;
+    }
+    .bp-axis {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 28px;
+    height: 4px;
+    background: var(--line,#e2e8f0);
+    border-radius: 99px;
+    }
+    .bp-band {
+    position: absolute;
+    top: 22px;
+    height: 16px;
+    background: rgba(37, 99, 235, 0.14);
+    border: 1px solid rgba(37, 99, 235, 0.45);
+    border-radius: 5px;
+    }
+    .bp-marker {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    height: 58px;
+    width: 2px;
+    }
+    .bp-marker .dot {
+    position: absolute;
+    top: 23px;
+    left: -5px;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    border: 2px solid var(--card,#fff);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+    .bp-marker .tag {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    }
+    .bp-marker .tag.top { top: 2px; }
+    .bp-marker .tag.bot { bottom: 2px; }
+    .bp-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--mut,#64748b);
+    padding: 0 6px;
+    font-variant-numeric: tabular-nums;
+    }
+    /* Inline Show More Toggle + Tables */
+    .bp-toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line,#e2e8f0);
+    }
+    .bp-btn {
+    background: var(--g50,#f8fafc);
+    border: 1px solid var(--line,#cbd5e1);
+    color: var(--txt,#0f172a);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    }
+    .bp-btn:hover { background: var(--line,#f1f5f9); }
+    .bp-foot {
+    font-size: 11px;
+    color: var(--mut,#64748b);
+    }
+    .bp-tbl-wrap {
+    margin-top: 12px;
+    overflow-x: auto;
+    border: 1px solid var(--line,#e2e8f0);
+    border-radius: 10px;
+    display: none;
+    }
+    .bp-tbl-wrap.open { display: block; }
+    .bp-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    }
+    .bp-tbl th, .bp-tbl td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line,#f1f5f9);
+    text-align: right;
+    white-space: nowrap;
+    }
+    .bp-tbl th {
+    background: var(--g50,#f8fafc);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--mut,#475569);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--line,#e2e8f0);
+    }
+    .bp-tbl th.l, .bp-tbl td.l { text-align: left; }
+    .bp-tbl th.c, .bp-tbl td.c { text-align: center; }
+    .bp-tbl tr.is-shift { background: #fefce8; }
+    .bp-tbl tr.atm { background: #eff6ff; font-weight: 600; }
+    .bp-tbl td.strike { background: var(--g50,#f8fafc); font-weight: 700; color: var(--txt,#0f172a); }
+    .bp-tbl tr.atm td.strike { background: #dbeafe; color: var(--hl,#1e40af); }
+    .bp-tbl tr:last-child td { border-bottom: 0; }
+    .bp-pos { color: var(--good,#15803d); font-weight: 600; }
+    .bp-neg { color: var(--bad,#b91c1c); font-weight: 600; }
+    .bp-tip {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    background: var(--txt,#0f172a);
+    color: var(--g50,#f8fafc);
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+    min-width: 185px;
+    display: none;
+    }
+    .bp-tip-hd {
+    font-weight: 700;
+    color: var(--card,#fff);
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+    padding-bottom: 4px;
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    }
+    .bp-tip-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+    }
+    .bp-tip-row span:first-child { color: var(--mut,#94a3b8); }
     /* INSTITUTIONAL FLOWS (#fno-flows, 2026-12-14). Page tokens only; no colour literal. Percentile pills are
        NEUTRAL (owner 2026-12-14: describe, don't advise); --good/--bad colour only the SIGN of a cash flow.
        The chart host is absolutely placed inside a fixed-height wrap and created with autoSize, so the canvas can
@@ -56,14 +426,137 @@
         <article class="kpi"><div class="kpi-label">All stocks net flow PE−CE</div><div class="kpi-value" id="fno-k-stk">—</div><div class="kpi-note">F&amp;O stocks · positive = net put writing</div></article>
       </div>
       <div class="fno-stack">
-        <div class="grid even">
-          <article class="panel"><div class="panel-head"><h3>Index calls flow by DTE</h3><select class="select" id="idx-pivot-select" aria-label="Index scope"></select></div><p class="panel-sub" style="margin-bottom:0">Near-expiry call OI, cumulative from cycle start · negative = covering · positive = writing</p><div class="tbl-scroll"><table class="table num" id="fno-t-ce"><thead></thead><tbody></tbody></table></div></article>
-          <article class="panel"><div class="panel-head"><h3>Index puts flow by DTE</h3><span class="badge plain" id="fno-pe-scope">—</span></div><p class="panel-sub" style="margin-bottom:0">Near-expiry put OI, cumulative from cycle start · positive = put writing · negative = put covering</p><div class="tbl-scroll"><table class="table num" id="fno-t-pe"><thead></thead><tbody></tbody></table></div></article>
-        </div>
         <article class="panel"><h3>All F&amp;O stocks net option flow (PE−CE) by DTE</h3><p class="panel-sub" style="margin-bottom:0">Cumulative net put−call OI shift across F&amp;O stocks · positive = put writing · negative = call writing</p><div class="tbl-scroll"><table class="table num" id="fno-t-stk"><thead></thead><tbody></tbody></table></div></article>
         <article class="panel"><h3>NIFTY spot vs net option flow (PE−CE)</h3><div class="chart-legend" id="fno-legend"><span class="k-spot">NIFTY spot</span> (right scale) · <span class="k-flow">Net option flow PE−CE</span> (left scale)</div><div class="fno-chart" id="fno-chart"></div><p class="chart-credit">Charts by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView</a></p></article>
       </div>
       <aside class="insight" style="margin-top:var(--sp-4)"><b>How to read derivatives index direction</b>Negative call flow with positive put flow means calls are being covered and puts written beneath the index; positive call flow with negative put flow means calls are being written overhead with weaker put support. DTE is days to expiry; each row is one monthly expiry cycle. This describes option positioning only. It is context, not a prediction or a trading call.</aside>
+    </section>
+    <!-- NIFTY OPTION FLOW + ACTIVE LEVELS (2026-12-24, owner design; analytics/FNO_analysis DESIGN "Nifty monthly
+         option range"). Hidden until big_picture_live.js fills it from data/intel.json `nifty_views`
+         (build_deploy/fno_public.py nifty_views_payload); null keeps it hidden. Its table and tiles use bp-* classes, so
+         the live script's positional selectors (.panel table tbody, .kpis .kpi) never see them. -->
+    <section class="section" id="nifty-views" hidden>
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="bp-sec" id="bp-flow-sec">
+          <div class="bp-head">
+            <div class="bp-title-grp">
+              <h2>NIFTY Option Flow</h2>
+              <p class="bp-sub" id="bpFlowSub">—</p>
+            </div>
+            <div class="bp-controls">
+              <label for="bpExpSelect">Expiry</label>
+              <select class="bp-select" id="bpExpSelect" aria-label="Select monthly expiry"></select>
+            </div>
+          </div>
+          <div class="bp-kpis" id="bpFlowKpis"></div>
+          <div class="bp-strip" id="bpFlowStrip"></div>
+          <div class="bp-grid2">
+            <div class="bp-card">
+              <div class="bp-card-head">
+                <h3>Index Calls Flow by DTE</h3>
+                <span class="bp-card-meta" id="bpCeMeta"></span>
+              </div>
+              <div class="bp-legend">
+                <span class="bp-leg-item"><span class="bp-sw-line" style="background:var(--bad,#dc2626)"></span>Current expiry</span>
+                <span class="bp-leg-item"><span class="bp-sw-band"></span>Typical range</span>
+                <span class="bp-leg-item"><span class="bp-sw-dash"></span>Mid / High</span>
+              </div>
+              <div class="bp-svg-wrap" id="bpChartCe"></div>
+            </div>
+            <div class="bp-card">
+              <div class="bp-card-head">
+                <h3>Index Puts Flow by DTE</h3>
+                <span class="bp-card-meta" id="bpPeMeta"></span>
+              </div>
+              <div class="bp-legend">
+                <span class="bp-leg-item"><span class="bp-sw-line" style="background:var(--good,#16a34a)"></span>Current expiry</span>
+                <span class="bp-leg-item"><span class="bp-sw-band"></span>Typical range</span>
+                <span class="bp-leg-item"><span class="bp-sw-dash"></span>Mid / High</span>
+              </div>
+              <div class="bp-svg-wrap" id="bpChartPe"></div>
+            </div>
+          </div>
+          <div class="bp-card">
+            <div class="bp-card-head">
+              <h3>Net Option Flow (Puts − Calls)</h3>
+              <span class="bp-card-meta" id="bpNetMeta"></span>
+            </div>
+            <div class="bp-legend">
+              <span class="bp-leg-item"><span class="bp-sw-line" style="background:var(--hl,#2563eb)"></span>Current net flow</span>
+              <span class="bp-leg-item"><span class="bp-sw-band"></span>Typical range</span>
+              <span class="bp-leg-item"><span class="bp-sw-dash"></span>Low / Mid / High</span>
+              <span class="bp-leg-item"><span class="bp-sw-line" style="background:var(--warn,#d97706);height:2px"></span>Range shift</span>
+            </div>
+            <div class="bp-svg-wrap" id="bpChartNet"></div>
+          </div>
+          <div class="bp-toggle-row"><button type="button" class="bp-btn" id="bpFlowTblBtn">Show more</button><span class="bp-foot">Index call and put flow by days to expiry</span></div>
+        <div id="bpFlowTblWrap" style="margin-top:12px" hidden><div class="grid even" id="fno-idx-tables">
+          <article class="panel"><div class="panel-head"><h3>Index calls flow by DTE</h3><select class="select" id="idx-pivot-select" aria-label="Index scope"></select></div><p class="panel-sub" style="margin-bottom:0">Near-expiry call OI, cumulative from cycle start · negative = covering · positive = writing</p><div class="tbl-scroll"><table class="table num" id="fno-t-ce"><thead></thead><tbody></tbody></table></div></article>
+          <article class="panel"><div class="panel-head"><h3>Index puts flow by DTE</h3><span class="badge plain" id="fno-pe-scope">—</span></div><p class="panel-sub" style="margin-bottom:0">Near-expiry put OI, cumulative from cycle start · positive = put writing · negative = put covering</p><div class="tbl-scroll"><table class="table num" id="fno-t-pe"><thead></thead><tbody></tbody></table></div></article>
+        </div></div>
+        <p class="bp-foot" id="bpFlowFoot" style="margin:10px 0 0;"></p>
+        </div>
+        <div class="bp-sec" id="bp-walls-sec">
+          <div class="bp-head">
+            <div class="bp-title-grp">
+              <h2>
+                <span id="bpWallTitle">NIFTY Active Levels &amp; Walls</span>
+                <span class="bp-pill warn" id="bpWallSignal">—</span>
+              </h2>
+              <p class="bp-sub" id="bpWallSub">—</p>
+            </div>
+          </div>
+          <div class="bp-kpis">
+            <div class="bp-kpi anchor">
+              <div class="bp-kpi-label">Opening Cycle Range</div>
+              <div class="bp-kpi-val" id="bpBoxVal">—</div>
+              <div class="bp-kpi-note" id="bpBoxSub">—</div>
+            </div>
+            <div class="bp-kpi pe">
+              <div class="bp-kpi-label">Active PE Floor</div>
+              <div class="bp-kpi-val" id="bpPeVal">—</div>
+              <div class="bp-kpi-note" id="bpPeSub">—</div>
+            </div>
+            <div class="bp-kpi ce">
+              <div class="bp-kpi-label">Active CE Ceiling</div>
+              <div class="bp-kpi-val" id="bpCeVal">—</div>
+              <div class="bp-kpi-note" id="bpCeSub">—</div>
+            </div>
+          </div>
+          <div class="bp-strip" id="bpBreaks"></div>
+          <div class="bp-ladder-box">
+            <div class="bp-card-head">
+              <h3>Key Levels Map</h3>
+              <span class="bp-card-meta">Shaded band = opening cycle range</span>
+            </div>
+            <div class="bp-ladder-track" id="bpLadder"></div>
+            <div class="bp-ticks" id="bpTicks"></div>
+          </div>
+          <div class="bp-toggle-row">
+            <button type="button" class="bp-btn" id="bpChainBtn">Show more</button>
+            <span class="bp-foot" id="bpWallFoot">Strike-level option activity (₹ Cr) · Positioning context only, not a trading call.</span>
+          </div>
+          <div class="bp-tbl-wrap" id="bpChainWrap">
+            <table class="bp-tbl">
+              <thead>
+                <tr>
+                  <th class="c">CE Status</th>
+                  <th>CE Net</th>
+                  <th>CE Out</th>
+                  <th>CE In</th>
+                  <th class="c">Strike</th>
+                  <th>PE In</th>
+                  <th>PE Out</th>
+                  <th>PE Net</th>
+                  <th class="c">PE Status</th>
+                </tr>
+              </thead>
+              <tbody id="bpChainBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="bp-tip" id="bpTip"></div>
     </section>
     <!-- INSTITUTIONAL FLOWS (2026-12-14, build_deploy/DESIGN.md "Big Picture: institutional flows"). Hidden until
          `big_picture_live.js` fills it from `data/intel.json` `fno_flows` (build_deploy/flows_public.py); a null
