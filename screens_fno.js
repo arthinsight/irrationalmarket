@@ -142,7 +142,8 @@
         '<div class="fno-rc-top"><b>' + esc(r.symbol) + '</b><span class="fno-tag ' + tagCls + '">' + tagTxt + '</span></div>' +
         '<div><span class="fno-rc-k">Start</span> ' + esc(day(r.entry_date)) +
         (isNum(r.entry_px) ? ' <span class="fno-rc-k">(Ref ₹' + fmt(r.entry_px, 1) + ')</span>' : '') + '</div>' +
-        '<div><span class="fno-rc-k">Chg since start</span> ' + signed(r.hold_ret_pct, 1, '%') + '</div>' +
+        '<div><span class="fno-rc-k">' + (r.oi_regime === 'DOWNTREND OI' ? 'Price chg since start' : 'Chg since start') +
+        '</span> ' + signed(r.hold_ret_pct, 1, '%') + '</div>' +
         '<div><span class="fno-rc-k">OI expansion:</span> ' + (exp.length ? esc(exp.join(', ')) : '—') + '</div>' +
         '</button>';
     }).join('');
@@ -487,7 +488,7 @@
       ? 'In the ' + esc(s.oi_regime) + ' regime since <b>' + esc(day(s.entry_date)) + '</b>' +
         (isNum(s.entry_px) ? ' (ref ₹' + fmt(s.entry_px, 1) + ')' : '') +
         (isNum(s.cycles_held) && Number(s.cycles_held) > 0 ? ', ' + fmt(s.cycles_held, 0) + ' expiry cycle' + (Number(s.cycles_held) === 1 ? '' : 's') : '') +
-        '; change since start ' + signed(s.hold_ret_pct, 1, '%') +
+        '; ' + (s.oi_regime === 'DOWNTREND OI' ? 'price change' : 'change') + ' since start ' + signed(s.hold_ret_pct, 1, '%') +
         (isNum(s.oi_retained_pct) ? '; OI retained ' + fmt(s.oi_retained_pct, 1) + '%' : '') +
         (exp.length ? '. OI expansion: ' + esc(exp.join(', ')) + '.' : '.')
       : '';

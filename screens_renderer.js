@@ -2158,15 +2158,72 @@ function opRisks(){
     // single-owner audit report a false collision on `bull_bear/non-obvious`, which Investment Case
     // legitimately owns. Only `ar` is actually used.
     let ar=A(C.risks);
-    let rows=[],seen=new Set();
+    let rows=[];
     let preamble=/consider to be the most significant|may not be exhaustive|if any or (?:a|some) combination of the following risks|in order to obtain (?:a )?(?:more )?complete understanding|to obtain (?:a )?(?:more )?complete understanding|investor should read this section together|prospective investors should (?:read|pay particular attention)|certain conventions|is an independent agency and is not a related party|additional risks and uncertainties|unless specified or quantified|any of the following risks,? as well as|^for details,? see\b|^for example,/i;
-    let add=(head,note)=>{if(!head||preamble.test(String(head).trim()))return;let k=dedupeKey(head);if(!k||seen.has(k))return;seen.add(k);rows.push({risk:head,note:note||''})};
+    let fmtDate=s=>{let m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||'').trim());return m?m[3]+'-'+m[2]+'-'+m[1]:String(s||'').trim()};
+    let fmtTag=(src,asof)=>{let a=String(src||'').replace(/_/g,' ').trim(),b=fmtDate(asof);if(a==='concall')a='Concall';else if(a==='annual report')a='AR';else if(a==='drhp')a='DRHP';if(!a&&b)a='AR';return[a,b].filter(Boolean).join(' · ')};
+    let splitEm=s=>{let m=/^(.+?)\s+[—–]\s+(.+)$/.exec(String(s||'').trim());return m?{base:m[1].trim(),tail:m[2].trim()}:{base:String(s||'').trim(),tail:''}};
+    let normWhole=s=>dedupeKey(String(s||'').replace(/[—–:]+/g,' '));
+    let richScore=r=>{let hasNote=String(r.note||'').trim()?1:0;let tg=String(r.tag||'');let hasDate=/\d{2}-\d{2}-\d{4}/.test(tg)?2:(/Q\dFY\d{2}|FY\d{2}/i.test(tg)?1:0);let len=String(r.risk||'').length+String(r.note||'').length;return[hasNote,hasDate,len]};
+    let isRicher=(a,b)=>{let sa=richScore(a),sb=richScore(b);return sa[0]!==sb[0]?sa[0]>sb[0]:sa[1]!==sb[1]?sa[1]>sb[1]:sa[2]>sb[2]};
+    let isPair=(a,b)=>{
+        let asp=splitEm(a.risk),bsp=splitEm(b.risk);
+        let af=dedupeKey(a.risk),bf=dedupeKey(b.risk);
+        if(af&&af===bf)return true;
+        let aw=normWhole(a.risk+' '+a.note),bw=normWhole(b.risk+' '+b.note);
+        if(aw&&bw){
+            if(aw===bw)return true;
+            if(aw.length>=60&&bw.startsWith(aw))return true;
+            if(bw.length>=60&&aw.startsWith(bw))return true;
+            if(aw.length>=40&&bw.endsWith(aw))return true;
+            if(bw.length>=40&&aw.endsWith(bw))return true;
+        }
+        let ab=dedupeKey(asp.base),bb=dedupeKey(bsp.base);
+        let ad=dedupeKey(asp.tail||a.note),bd=dedupeKey(bsp.tail||b.note);
+        if(ab&&ab===bb&&(!ad||!bd||ad===bd))return true;
+        return false;
+    };
+    let add=(head,note,tag)=>{
+        head=String(head||'').trim();note=String(note||'').trim();tag=String(tag||'').trim();
+        if(!head||preamble.test(head))return;
+        let cand={risk:head,note:note,tag:tag};
+        if(!dedupeKey(head))return;
+        for(let i=0;i<rows.length;i++){
+            if(isPair(cand,rows[i])){
+                if(isRicher(cand,rows[i]))rows[i]=cand;
+                return;
+            }
+        }
+        rows.push(cand);
+    };
+    // v6: keep one concall/deepdive line as one row (no semicolon splitting)
     [topicBlock('risks'),ddBlock('bull_bear','bear'),ddBlock('risks','risk')]
         .filter(b=>String(b.body||'').trim())
-        .forEach(b=>bullets(b.body).forEach(s=>{let h=headNote(s);add(h.head,h.note)}));
+        .forEach(b=>{let tg=fmtTag(b.src,b.as_of);bullets(b.body).forEach(s=>{let h=headNote(s);add(h.head,h.note,tg)})});
+    // v6: DRHP badge dated ONLY from explicit offer-document filing date (never AR rpt_date)
+    let drhpDate=(R&&String(R.src||'').toLowerCase()==='drhp'&&R.rpt_date)||'';
+    let drhpTag=fmtTag('DRHP',drhpDate);
     A(sec('risks').internal_operational).concat(A(sec('risks').financial_valuation),A(sec('risks').strategy_growth),A(sec('verdict').concerns_observed))
-        .forEach(x=>add(x&&(x.title||x.risk)||value(x),x&&(x.detail||x.evidence)||''));
-    ar.forEach(x=>add(x.risk||value(x),x.detail||x.impact||''));
+        .forEach(x=>add(x&&(x.title||x.risk)||value(x),x&&(x.detail||x.note||x.evidence)||'',drhpTag));
+    ar.forEach(x=>add(x.risk||value(x),x.detail||x.note||x.impact||'',fmtTag(x.src||'AR',x.as_of||C.as_of)));
+    // v6: second dedupe sweep after replacements to guarantee 0 residual pairs (e.g. ROSSTECH)
+    let deduped=[];
+    for(let r of rows){
+        let merged=false;
+        for(let i=0;i<deduped.length;i++){
+            if(isPair(r,deduped[i])){
+                if(isRicher(r,deduped[i]))deduped[i]=r;
+                merged=true;
+                break;
+            }
+        }
+        if(!merged)deduped.push(r);
+    }
+    rows=deduped;
+    // v6: judge "generic" from the risk TITLE ONLY — never read the note, never rescue generic title with note words.
+    let reGenTitle=/^(?:foreign\s+exchange|forex|fx|currency|exchange\s+rate|interest\s+rate|macro(?:economic)?|economic|competition|competitive|intense\s+(?:market\s+)?competition|market|market\s+competition|regulatory|regulatory\s+and\s+compliance|government\s+policy|policy|technology|technological|cyber\s*security|data\s+security|human\s+(?:capital|resource)|manpower|talent|attrition|key\s+personnel|raw\s+material|input\s+cost|commodity|inflation|supply\s+chain|geopolitical|global\s+macro|climate|natural\s+disasters?\s+and\s+climate|environmental|esg|legal\s+and\s+compliance|compliance|operational|execution|order\s+execution|project\s+execution|working\s+capital|liquidity|credit|financial|leverage|interest\s+coverage|industry|cyclical(?:ity)?|demand|reputation(?:al)?|insurance|intellectual\s+property|geopolitical\s+instability|trade[- ]?policy\s+and\s+tariff)\s*(?:risk|risks|volatility|uncertainty|fluctuations?|headwinds?)?$/i;
+    let isGeneric=r=>reGenTitle.test(String(r.risk||'').trim())?1:0;
+    rows=rows.map((r,i)=>({r,i,g:isGeneric(r)})).sort((a,b)=>a.g!==b.g?a.g-b.g:a.i-b.i).map(x=>x.r);
     // the offer document's litigation / contingent-liability / pending-approval figures as a strip above the risks
     // (INDOMIM: ₹421.25 cr litigation, ₹227.45 cr contingent liabilities; company_page_quality_20261217)
     let rk=sec('risks'),lit=rk.litigation_summary||{},cont=rk.contingent_liabilities||{},stripItems=[];
@@ -2175,7 +2232,11 @@ function opRisks(){
     if(A(rk.approvals_pending).length)stripItems.push('<div><span>Pending approvals</span><b>'+E(A(rk.approvals_pending).length)+'</b></div>');
     let strip=stripItems.length?'<div class="analysis-strip">'+stripItems.join('')+'</div>':'';
     if(!rows.length&&!strip)return'<div class="empty">No risk disclosures are stored for this company. This is an evidence gap, not an absence of risk.</div>';
-    return strip+'<div class="risk-stack">'+rows.slice(0,12).map((x,i)=>'<article class="risk-row"><div class="risk-row-num"><span>'+(i+1)+'</span></div><div class="risk-row-body"><h3>'+E(x.risk)+'</h3>'+(x.note?'<p>'+E(x.note)+'</p>':'')+'</div></article>').join('')+'</div>'
+    let drawRow=(x,i)=>'<article class="risk-row"><div class="risk-row-num"><span>'+(i+1)+'</span></div><div class="risk-row-body"><h3>'+E(x.risk)+(x.tag?' '+badge(x.tag,'fact'):'')+'</h3>'+(x.note?'<p>'+E(x.note)+'</p>':'')+'</div></article>';
+    let mainHtml='<div class="risk-stack">'+rows.slice(0,12).map(drawRow).join('')+'</div>';
+    let more=rows.slice(12);
+    let moreHtml=more.length?'<details style="margin-top:10px;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;background:#fff"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:#334155">Show '+more.length+' more risk'+(more.length>1?'s':'')+'</summary><div class="risk-stack" style="margin-top:10px">'+more.map((x,i)=>drawRow(x,i+12)).join('')+'</div></details>':'';
+    return strip+mainHtml+moreHtml
 }
 function opPeers(){
     let pp=P.peers||{},all=[pp.target,...A(pp.peers)].filter(Boolean),groups={};
@@ -2402,6 +2463,14 @@ function devCss(){
     + '.sp-body td:nth-child(1){grid-column:1;grid-row:1}.sp-body td:nth-child(3){grid-column:2;grid-row:1}'
     + '.sp-body td:nth-child(2){grid-column:1;grid-row:2;color:#374151}'
     + '.sp-body td:nth-child(4){grid-column:2;grid-row:2;text-align:right}.sp-bar{display:none}}'
+    /* VERIFIED INTERVIEW popup body (2026-12-24): rides the .sp-modal/.sp-box shell above; only the point list is new */
+    + '.iv-meta{margin:6px 0 0;font-size:13px;color:#374151}.iv-meta strong{color:#111827}'
+    + '.iv-pts{margin:0;padding:0;list-style:none;display:grid;gap:12px}'
+    + '.iv-pts li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;font-size:13.5px;line-height:1.5;color:#1f2937}'
+    + '.iv-ts{font-variant-numeric:tabular-nums;font-weight:700;font-size:12px;color:#1d4ed8;text-decoration:none;'
+    + 'border:1px solid #bfdbfe;background:#eff6ff;border-radius:6px;padding:1px 0;text-align:center;align-self:start}'
+    + '.iv-ts:hover{background:#dbeafe}.iv-topic{font-weight:700;color:#111827}'
+    + '.iv-foot a{color:#1d4ed8;font-weight:600}'
     + '@media(max-width:760px){.dev-row{grid-template-columns:1fr;gap:3px}}';
   document.head.appendChild(st);
 }
@@ -2501,8 +2570,45 @@ function spPopup(r){
     + '<div class="sp-foot">Latest event date: <strong>'+devDate(r.date)+'</strong> &middot; All figures shown as <strong>% of company</strong>'
     + (shares ? ' (computed from '+shares+' total shares)' : '')+' and <strong>₹ Cr</strong>.</div></div>';
 }
+/* VERIFIED INTERVIEW (kind:'interview', 2026-12-24). A management / strategic-investor YouTube interview from
+   `recent_developments.interview_rows` in the same `developments.rows` list, so it sorts with the filings by date.
+   The row reads like a filing row plus an "Interview summary" button; the popup reuses the supply shell
+   (.sp-modal/.sp-box/.sp-head/.sp-x) and SPROWS, so the one delegated click handler opens both. */
+function ivClock(sec){
+  var n = Number(sec); if (sec==null || sec==='' || !isFinite(n) || n < 0) return '';
+  n = Math.floor(n); var h = Math.floor(n/3600), m = Math.floor((n%3600)/60), s = n%60;
+  return (h ? h+':'+(m<10?'0':'') : '') + m + ':' + (s<10?'0':'') + s;
+}
+function ivRow(r,hidden){
+  var i = SPROWS.length; SPROWS.push(r);
+  return '<li class="dev-row dev-interview'+(hidden?' dev-hidden':'')+'"'+(hidden?' style="display:none"':'')+'>'
+    + '<span class="dev-date">'+devDate(r.date)+'</span><span class="dev-text"><span class="sp-wrap"><span class="sp-main">'
+    + '<span class="dev-kind">'+E(r.tag||'INTERVIEW')+'</span> '+devText(r.text)
+    + (r.quant?' <span class="dev-quant">'+E(r.quant)+'</span>':'')
+    + (r.url?' <a class="dev-src" href="'+E(r.url)+'" target="_blank" rel="noopener">'+E(r.url_label||'video')+'</a>':'')
+    + '</span><button class="sp-open" type="button" data-sp="'+i+'">Interview summary</button></span></span></li>';
+}
+function ivPopup(r){
+  var p = r.popup || {}, len = ivClock(p.duration_sec);
+  var who = p.speaker ? '<strong>'+E(p.speaker)+'</strong>'+(p.role?', '+E(p.role):'') : E(p.role||'');
+  var pts = A(p.points).map(function(x){
+    var c = ivClock(x.sec);
+    return '<li>'+(c && x.url ? '<a class="iv-ts" href="'+E(x.url)+'" target="_blank" rel="noopener" title="Play from '+c+'">'+c+'</a>' : '<span></span>')
+      + '<span>'+(x.topic?'<span class="iv-topic">'+E(x.topic)+'.</span> ':'')+devText(x.text)+'</span></li>';
+  }).join('');
+  return '<div class="sp-box" role="dialog" aria-modal="true" aria-label="Interview summary">'
+    + '<div class="sp-head"><div><h3><span class="dev-kind">'+E(r.tag||'INTERVIEW')+'</span></h3>'
+    + '<p>'+devText(r.text)+'</p>'
+    + (who?'<p class="iv-meta">'+who+'</p>':'')
+    + '<p class="iv-meta">'+(p.channel?E(p.channel)+' &middot; ':'')+devDate(r.date)+(len?' &middot; '+len:'')+'</p></div>'
+    + '<button class="sp-x" type="button" aria-label="Close">&times;</button></div>'
+    + (pts ? '<div class="sp-body"><p class="sp-lab">What was said (time links open the video there)</p><ul class="iv-pts">'+pts+'</ul></div>' : '')
+    + '<div class="sp-foot iv-foot">'+(p.video_url?'<a href="'+E(p.video_url)+'" target="_blank" rel="noopener">Watch the full interview on YouTube</a> &middot; ':'')
+    + 'Summary of the speaker\'s own remarks; not a filing.</div></div>';
+}
 function devRow(r,hidden){
   if (r && r.kind === 'supply') return spRow(r,hidden);
+  if (r && r.kind === 'interview') return ivRow(r,hidden);
   return '<li class="dev-row'+(hidden?' dev-hidden':'')+'"'+(hidden?' style="display:none"':'')+'>'
     + '<span class="dev-date">'+devDate(r.date)+'</span><span class="dev-text">'
     /* The space after </span> is LOAD-BEARING, not formatting. Without it the badge and the
@@ -2512,7 +2618,7 @@ function devRow(r,hidden){
     + (r.tag?'<span class="dev-kind">'+E(r.tag)+'</span> ':'')
     + devText(r.text)
     + (r.quant?' <span class="dev-quant">'+E(r.quant)+'</span>':'')
-    + (r.url?' <a class="dev-src" href="'+E(r.url)+'" target="_blank" rel="noopener">filing</a>':'')
+    + (r.url?' <a class="dev-src" href="'+E(r.url)+'" target="_blank" rel="noopener">'+E(r.url_label||'filing')+'</a>':'')
     + '</span></li>';
 }
 // Returns the LIST ONLY - the caller supplies its own heading/card chrome, because the two
@@ -2535,6 +2641,7 @@ function devList(rows){
 function devSection(){
   var h = devList(A(P.developments));
   if (!h) return '';
+  var iv = A(P.developments).some(function(r){ return r && r.kind === 'interview'; });
   /* `.dev-section`, NOT `.vertical-section` (owner 2026-09-07: the block sits "between company
      header and sub nav"). `.vertical-section` is styled for sections INSIDE `.research-shell` --
      `border-bottom:1px solid #dbe4ef` and `scroll-margin-top:calc(var(--nav1-h) + 54px)` -- so out
@@ -2551,7 +2658,7 @@ function devSection(){
      half; a heading that says "filings" over a row reading "Abakkus bought 2,80,000 shares" labels
      a market transaction as a company disclosure, which is a wrong fact in the furniture. */
   return '<section class="dev-section" id="recent-developments"><div class="section-head">'
-    + '<p class="eyebrow">Filings and deals</p><h2>Recent developments</h2></div>'
+    + '<p class="eyebrow">'+(iv?'Filings, deals and interviews':'Filings and deals')+'</p><h2>Recent developments</h2></div>'
     + '<div class="stack"><article class="card">'+h+'</article></div></section>';
 }
 /* DELEGATED, not inline. One document-level listener covers whichever layout rendered the button
@@ -2578,7 +2685,7 @@ function devBind(){
     var b = t.closest('.sp-open'); if (!b) return;
     var r = SPROWS[+b.getAttribute('data-sp')]; if (!r) return;
     var old = document.querySelector('.sp-modal'); if (old) old.remove();
-    var d = document.createElement('div'); d.className = 'sp-modal'; d.innerHTML = spPopup(r);
+    var d = document.createElement('div'); d.className = 'sp-modal'; d.innerHTML = r.kind === 'interview' ? ivPopup(r) : spPopup(r);
     document.body.appendChild(d);
     var x = d.querySelector('.sp-x'); if (x) x.focus();
   });

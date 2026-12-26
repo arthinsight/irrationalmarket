@@ -538,6 +538,27 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
   .screen-filters select,.screen-filters input{min-height:40px;padding:8px 10px}
   .screen-top .screen-tag{font-size:var(--fs-xs,11px)}
 }
+/* PHONE: THE LAST COLUMN STAYS ON SCREEN (owner 2026-12-26: "on phone screens, the Signal column of the
+   Momentum screen is cut off"). company_store_prototype.css carries the COMPANY page's phone rule
+   `@media(max-width:760px){th,td{white-space:normal;min-width:82px}th:first-child,td:first-child{min-width:135px}}`,
+   unscoped, so it reached this table too: Symbol 179 + Date 87 + Close 82 + Dur 82 put Signal at x=443-554
+   in a 292-386px scroll box - fully hidden at 320-414. Same 760px breakpoint as that rule, so every width it
+   applies to is undone here. Year hidden on phones (`.screen-yr`): the table spans 30 days, DD-MM is the
+   house short form. Signal may wrap; the ADDED/REMOVED tag drops under the symbol (`display:table`: there is
+   no break opportunity between `</a><span>`), and a symbol is never split mid-word (CORDSCABL|E was: the
+   company css gives every first cell `overflow-wrap:anywhere`).
+   <=360px: the body text goes to --fs-xs, the same step big_picture.html takes for its tables at 360.
+   Measured 26-12 at 320/360/375/390/414: table = box width, Signal fully visible (longest symbol 10 chars). */
+@media(max-width:760px){
+  .screen-top th,.screen-top td{min-width:0;padding-left:4px;padding-right:4px}
+  .screen-top td:first-child,.screen-top td:last-child{white-space:normal}
+  .screen-top td:first-child{overflow-wrap:normal}
+  .screen-top .screen-tag{display:table;margin:3px 0 0}
+  .screen-top .screen-yr{display:none}
+}
+@media(max-width:360px){
+  .screen-top table{font-size:var(--fs-xs,11px)}
+}
 
 
 .fno-page .company-hero{margin:0 0 18px}
@@ -754,7 +775,7 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
     sell or hold any security.</p>
 </section>
 </div>
-<script>window.__FNO__={up:"../../"};</script><script src="../../vendor/lightweight-charts-4.2.1.js"></script><script src="../../screens_fno.js?v=09d41dd02b"></script><script id="nav-sticky-js">
+<script>window.__FNO__={up:"../../"};</script><script src="../../vendor/lightweight-charts-4.2.1.js"></script><script src="../../screens_fno.js?v=6070c55770"></script><script id="nav-sticky-js">
 (function(){
   /* Publish row 1's REAL height as --nav1-h so row 2 pins exactly under it. Measured, not assumed:
      the bucket row wraps at narrow widths and the standalone nav carries a logo the dashboard does

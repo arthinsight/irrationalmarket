@@ -232,6 +232,19 @@ body{margin:0;background:var(--bg);color:var(--txt);
 #tab-momentum2 .mmhist th:first-child,#tab-momentum2 .mmhist td:first-child{text-align:left}
 #tab-momentum2 .mmhist td{text-align:right;padding:3px 9px;border-top:1px solid rgba(255,255,255,.06)}
 #tab-momentum2 .mmhwrap{max-height:340px;overflow:auto}
+/* PHONE: Stage history keeps Signal on screen (owner 2026-12-26). The company page's unscoped phone rule
+   (company_store_prototype.css, max-width:760px: th,td min-width 82px, first 135px) made this 7-column table
+   711px wide in a 258-352px box, Signal at x=505-587, hidden at every phone width. Undo it at the same
+   breakpoint, let text wrap at word breaks, and drop the two lowest-value columns: Close (the price chart sits
+   directly above) and Transition (blank on most rows). Scoped to `.mmhwrap` so the Volume analysis table,
+   which is also `.mmhist` (Date / Volume / MCap / % MCap), keeps all its columns. */
+@media(max-width:760px){
+  #tab-momentum2 .mmhwrap .mmhist th,#tab-momentum2 .mmhwrap .mmhist td{min-width:0;padding-left:4px;padding-right:4px;white-space:normal;overflow-wrap:normal}
+  #tab-momentum2 .mmhwrap .mmhist td:first-child{white-space:nowrap}
+  #tab-momentum2 .mmhwrap .mmhist .mmev{white-space:normal}
+  #tab-momentum2 .mmhwrap .mmhist th:nth-child(2),#tab-momentum2 .mmhwrap .mmhist td:nth-child(2),
+  #tab-momentum2 .mmhwrap .mmhist th:nth-child(5),#tab-momentum2 .mmhwrap .mmhist td:nth-child(5){display:none}
+}
 /* Momentum membership markers. DELIBERATELY UNPREFIXED: `histRows` lives in the shared M2D lib and
    renders into the Momentum tab (#tab-momentum2), the Momentum tab's sibling (#tab-momentum) and the
    standalone Company page, which is a separate html file with its own stylesheet. A `#tab-momentum2`
@@ -669,6 +682,27 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 @media(max-width:700px){
   .screen-filters select,.screen-filters input{min-height:40px;padding:8px 10px}
   .screen-top .screen-tag{font-size:var(--fs-xs,11px)}
+}
+/* PHONE: THE LAST COLUMN STAYS ON SCREEN (owner 2026-12-26: "on phone screens, the Signal column of the
+   Momentum screen is cut off"). company_store_prototype.css carries the COMPANY page's phone rule
+   `@media(max-width:760px){th,td{white-space:normal;min-width:82px}th:first-child,td:first-child{min-width:135px}}`,
+   unscoped, so it reached this table too: Symbol 179 + Date 87 + Close 82 + Dur 82 put Signal at x=443-554
+   in a 292-386px scroll box - fully hidden at 320-414. Same 760px breakpoint as that rule, so every width it
+   applies to is undone here. Year hidden on phones (`.screen-yr`): the table spans 30 days, DD-MM is the
+   house short form. Signal may wrap; the ADDED/REMOVED tag drops under the symbol (`display:table`: there is
+   no break opportunity between `</a><span>`), and a symbol is never split mid-word (CORDSCABL|E was: the
+   company css gives every first cell `overflow-wrap:anywhere`).
+   <=360px: the body text goes to --fs-xs, the same step big_picture.html takes for its tables at 360.
+   Measured 26-12 at 320/360/375/390/414: table = box width, Signal fully visible (longest symbol 10 chars). */
+@media(max-width:760px){
+  .screen-top th,.screen-top td{min-width:0;padding-left:4px;padding-right:4px}
+  .screen-top td:first-child,.screen-top td:last-child{white-space:normal}
+  .screen-top td:first-child{overflow-wrap:normal}
+  .screen-top .screen-tag{display:table;margin:3px 0 0}
+  .screen-top .screen-yr{display:none}
+}
+@media(max-width:360px){
+  .screen-top table{font-size:var(--fs-xs,11px)}
 }
 
 
@@ -1433,7 +1467,7 @@ function runRenderer(selected){
   // repaints #store-company. The file is cached after the first load, so a switch costs no network
   // beyond the company JSON itself.
   var script=document.createElement('script');
-  script.src='../../screens_renderer.js?v=afd922e9d8';
+  script.src='../../screens_renderer.js?v=63b4135f46';
   script.onload=function(){deepDive(selected);};
   document.body.appendChild(script);
 }
