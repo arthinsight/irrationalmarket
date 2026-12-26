@@ -31,6 +31,12 @@
     if (!m) { return label(iso); }
     return m[3] + ' ' + MON[Number(m[2]) - 1];
   }
+  /* Public date format (owner rule): DD-MM-YYYY. Accepts 'YYYY-MM-DD' with or without a time part; anything else
+     is NOT echoed (an unparsed string is how an ISO or a sample date reaches a reader), it returns ''. */
+  function ddmmyyyy(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    return m ? m[3] + '-' + m[2] + '-' + m[1] : '';
+  }
   /* Map a -3..+3 trend score onto the bar width the template uses for its samples (18%..100%),
      so a weak sector reads as a short bar instead of inheriting a hardcoded width. */
   function barWidth(v) {
@@ -242,7 +248,7 @@
     if (!s || !fno.index_pivots) { sec.hidden = true; return; }
     sec.hidden = false;
     function set(id, html) { var e = document.getElementById(id); if (e) { e.innerHTML = html; } }
-    set('fno-asof', 'as of ' + esc(shortDate(s.as_of)) + ' ' + esc(String(s.as_of || '').slice(0, 4)));
+    set('fno-asof', ddmmyyyy(s.as_of) ? 'as of ' + ddmmyyyy(s.as_of) : 'date not available');
     var bias = document.getElementById('fno-bias');
     if (bias) {
       var st = toneClass(s.nifty_cum_ce, true), sk = toneClass(s.stocks_cum_opt, false);
@@ -496,7 +502,7 @@
     function set(id, html) { var e = document.getElementById(id); if (e) { e.innerHTML = html; } }
     var c = f.cash || { days_available: 0, sums: {}, missed: [] }, win = f.window || { label: '', n: 0, min: 0 };
     var minDays = c.chart_min || 5;
-    set('fl-asof', 'as of ' + esc(flDate(f.as_of)));
+    set('fl-asof', ddmmyyyy(f.as_of) ? 'as of ' + ddmmyyyy(f.as_of) : 'date not available');
 
     var badges = [];
     var t = f.nifty_traded;
@@ -887,22 +893,45 @@
     // same change: a writer kept without its element is a `querySelector` that silently returns
     // null forever, which is indistinguishable from working. The date still ships in the FOOTER
     // below, so it is relocated, not lost.
+    /* AS-OF ON EVERY BLOCK (2026-12-26, DESIGN "Big Picture: no baked-in values"). The template carries no
+       figure; each core block has an empty `[data-bp-asof]` stamp, filled here with the payload's date in the
+       public DD-MM-YYYY format. A payload without a parseable `as_of` is NOT shown as current: the page says so. */
+    var asOf = ddmmyyyy(data.as_of);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bp-asof]'), function (el) {
+      el.textContent = asOf ? '· as of ' + asOf : '· date not available';
+    });
     var footerAsOf = document.getElementById('big-picture-asof');
-    if (footerAsOf) footerAsOf.textContent = 'Data as of ' + label(data.as_of);
-    var name = document.querySelector('.regime-name');
-    if (name) {
-      name.innerHTML = esc(label(regime.name)) +
-        ' <span class="status" style="background:var(--warn-bg);color:var(--warn)"><i></i>' +
-        esc(label(regime.code)) + ' · ' + esc(label(regime.hero)) + ' conditions</span>';
+    if (footerAsOf) footerAsOf.textContent = asOf ? 'Data as of ' + asOf : 'Data date not available';
+    function filled(el, html) { if (el) { el.innerHTML = html; el.removeAttribute('data-bp-ph'); } }
+    function momentumWord(v) {
+      if (!isNum(v)) { return null; }
+      return Number(v) > 0 ? 'Building' : Number(v) < 0 ? 'Fading' : 'Flat';
     }
-    var mini = document.querySelectorAll('.regime-meta .mini-stat');
+    var name = document.querySelector('.regime-name');
+    if (name && regime.name) {
+      filled(name, esc(regime.name) + (regime.code ?
+        ' <span class="status" style="background:var(--warn-bg);color:var(--warn)"><i></i>' +
+        esc(regime.code) + (regime.hero ? ' · ' + esc(regime.hero) + ' conditions' : '') + '</span>' : ''));
+    }
+    /* The regime paragraph was template prose ("a mixed, basing regime ... near-term trend is up") that no code
+       ever rewrote, so it contradicted the hydrated name beside it. Built from the same fields as the name. */
+    var desc = document.getElementById('bp-regime-desc');
+    if (desc && regime.name) {
+      var mt = momentumWord(regime.sepa_momentum);
+      desc.innerHTML = esc(regime.subtitle ? String(regime.subtitle) + ' ' : '') +
+        (regime.major_trend ? 'The broad trend is ' + esc(String(regime.major_trend).toLowerCase()) : '') +
+        (regime.major_trend && regime.minor_trend ? ' and the near-term trend is ' +
+          esc(String(regime.minor_trend).toLowerCase().replace(/^uptrend$/, 'up').replace(/^downtrend$/, 'down')) : '') +
+        (regime.major_trend ? (mt ? '; trend momentum is ' + mt.toLowerCase() : '') + '. ' : '') +
+        'This is a context read—not a prediction or a trading call. <span class="bp-asof">' +
+        (asOf ? '· as of ' + asOf : '· date not available') + '</span>';
+    }
+    var mini = document.querySelectorAll('.regime-meta .mini-stat b');
     if (mini.length >= 4) {
-      mini[0].innerHTML = '<b>' + esc(label(regime.aggr)) + ' / 5</b><span>Market participation</span>';
-      mini[1].innerHTML = '<b>' + esc(label(regime.major_trend)) + '</b><span>Broad trend</span>';
-      mini[2].innerHTML = '<b>' + esc(label(regime.minor_trend)) + '</b><span>Near-term trend</span>';
-      mini[3].innerHTML = '<b>' + (Number(regime.sepa_momentum) > 0 ? 'Building' :
-        Number(regime.sepa_momentum) < 0 ? 'Fading' : 'Flat') +
-        '</b><span>Trend momentum</span>';
+      if (isNum(regime.aggr)) { filled(mini[0], esc(regime.aggr) + ' / 5'); }
+      if (regime.major_trend) { filled(mini[1], esc(regime.major_trend)); }
+      if (regime.minor_trend) { filled(mini[2], esc(regime.minor_trend)); }
+      if (momentumWord(regime.sepa_momentum)) { filled(mini[3], momentumWord(regime.sepa_momentum)); }
     }
 
     var grid = data.sector_grid || [];
@@ -922,7 +951,7 @@
     function setKpi(i, value, noteHtml) {
       if (!kpis[i]) { return; }
       var v = kpis[i].querySelector('.kpi-value'), note = kpis[i].querySelector('.kpi-note');
-      if (v) { v.textContent = value; }
+      if (v) { v.textContent = value; if (value !== '—') { v.removeAttribute('data-bp-ph'); } }
       if (note && noteHtml != null) { note.innerHTML = noteHtml; }
     }
     var cBull = countOf(breadth.bull_pct);
@@ -977,8 +1006,8 @@
           'background:none;border:1px solid var(--line,#e5e7eb);border-radius:var(--r-pill,999px);padding:6px 14px;' +
           'cursor:pointer;font:inherit;font-size:var(--fs-sm,13px);color:inherit;justify-self:start">' +
           (expanded ? 'Show fewer' : 'Show all ' + byScore.length + ' sectors (+' + rest.length + ')') + '</button>' : '') +
-          (asof ? '<p class="sector-note" style="margin:var(--sp-2,8px) 0 0;color:var(--mut,#64748b);font-size:var(--fs-xs,12px)">' +
-          'Rating updated weekly (week of ' + shortDate(asof) + ').</p>' : '');
+          (ddmmyyyy(asof) ? '<p class="sector-note" style="margin:var(--sp-2,8px) 0 0;color:var(--mut,#64748b);font-size:var(--fs-xs,12px)">' +
+          'Rating updated weekly (week of ' + ddmmyyyy(asof) + ').</p>' : '');
         var more = list.querySelector('.sector-more');
         if (more) { more.addEventListener('click', function () { expanded = !expanded; draw();
           var m2 = list.querySelector('.sector-more'); if (m2) { m2.focus(); } }); }
@@ -999,25 +1028,25 @@
     /* RISK MONITOR (tbody 1). `fired` arrives as a real bool for most rows but as the STRING
        "True" for at least one, and every non-empty string is truthy - so a future "False" would
        have rendered as Triggered. Compare against the values explicitly. */
-    var riskRows = bodies[1] && bodies[1].querySelectorAll('tr');
-    if (riskRows && data.risk_off) {
-      data.risk_off.forEach(function (row, i) {
-        if (!riskRows[i]) { return; }
+    /* Rows are BUILT from the payload (2026-12-26). They used to be written into the template's five sample rows
+       by position, so a short or missing `risk_off` left sample states ("Triggered") on the page undated. */
+    if (bodies[1] && (data.risk_off || []).length) {
+      bodies[1].innerHTML = data.risk_off.filter(function (row) { return row && row.name; }).map(function (row) {
         var fired = row.fired === true || row.fired === 'True' || row.fired === 'true' || row.fired === 1;
-        riskRows[i].children[0].textContent = row.name;
-        riskRows[i].children[1].innerHTML = '<span class="badge ' + (fired ? 'warn' : 'good') + '">' +
-          (fired ? 'Triggered' : 'Clear') + '</span>';
-      });
+        return '<tr><td>' + esc(row.name) + '</td><td><span class="badge ' + (fired ? 'warn' : 'good') + '">' +
+          (fired ? 'Triggered' : 'Clear') + '</span></td></tr>';
+      }).join('');
     }
     /* RECENT REGIME CHANGES (tbody 2), newest first. The samples were three weeks stale and one
        was misdated, because nothing ever rewrote them. */
-    if (bodies[2] && (data.change_log || []).length) {
+    if (bodies[2] && Array.isArray(data.change_log)) {
       var chg = data.change_log.slice().sort(function (a, b) {
         return String(b.date || '').localeCompare(String(a.date || ''));
       }).slice(0, 4);
-      bodies[2].innerHTML = chg.map(function (r) {
+      bodies[2].innerHTML = !chg.length ? '<tr class="bp-ph-row"><td colspan="3">No regime changes in this snapshot.</td></tr>' :
+        chg.map(function (r) {
         var worse = r.to === 'Bear' || (r.from === 'Bull' && r.to !== 'Bull');
-        return '<tr><td>' + esc(r.index) + '</td><td>' + shortDate(r.date) +
+        return '<tr><td>' + esc(r.index) + '</td><td>' + (ddmmyyyy(r.date) || '—') +
           '</td><td><span class="badge ' + (worse ? 'warn' : 'good') + '">' +
           esc(r.from) + ' → ' + esc(r.to) + '</span></td></tr>';
       }).join('');
@@ -1032,7 +1061,8 @@
     for (var ri = 0; ri < insightTitles.length; ri++) {
       if (insightTitles[ri].textContent.indexOf('Current market read') === 0) { readTitle = insightTitles[ri]; break; }
     }
-    if (readTitle && readTitle.parentNode) {
+    if (readTitle && readTitle.parentNode && regime.code && breadth.bull_pct != null && regime.major_trend &&
+        grid.length && momentumWord(regime.sepa_momentum)) {
       readTitle.parentNode.innerHTML = '<b>Current market read</b>Market is ' +
         esc(String(regime.hero || '').toUpperCase()) + ' (' + esc(label(regime.code)) +
         '). Breadth is ' + pct(breadth.bull_pct) + ' and ' + stage2 +
@@ -1042,6 +1072,29 @@
         '. The page surfaces this alignment and divergence so visitors can form their own view.';
     }
   }
+  /* LOAD STATE (2026-12-26). The template holds placeholders only (`[data-bp-ph]`): "—" for a value, "Loading…"
+     for a row or list. `settle(true)` runs after a successful `update()`: a placeholder still standing means the
+     payload lacked that field, and it says so. `settle(false)` is the failure state: no payload, an unreadable one,
+     or an `update()` that threw; every remaining placeholder reads "Data unavailable" and #bp-status explains.
+     The old catch was an empty function, which is what let the template's August sample stand as if current. */
+  var settled = false, started = false;
+  function settle(ok) {
+    var status = document.getElementById('bp-status');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bp-ph="row"]'), function (el) {
+      el.textContent = ok ? 'Not available in this snapshot.' : 'Data unavailable.';
+    });
+    if (status) {
+      status.hidden = !!ok;
+      status.className = ok ? 'bp-status' : 'bp-status warn';
+      status.textContent = ok ? '' : started ?
+        'Part of the latest market snapshot could not be shown. Figures shown carry their as-of date; the rest are unavailable.' :
+        'The latest market snapshot could not be loaded, so no figures are shown. Please try again later.';
+    }
+    var foot = document.getElementById('big-picture-asof');
+    if (foot && !ok && !started) { foot.textContent = 'Market data unavailable'; }
+    if (ok) { settled = true; }
+  }
+  var slowTimer = setTimeout(function () { if (!settled) { settle(false); } }, 30000);
   (function(){
     /* Prefer the published payload; fall back to scraping the old screens page.
        The scrape is why `screens/index.html` (a 546 KB copy of the dashboard) could not be retired:
@@ -1058,6 +1111,12 @@
     return r.text();
   }).then(function (html) {
     var match = html.match(/<script id="intel-data" type="application\/json">([\s\S]*?)<\/script>/);
-    if (match) update(JSON.parse(match[1]));
-  }).catch(function () { /* Static snapshot remains available for file:// review. */ });
+    if (!match) { throw new Error('No market snapshot in the response'); }
+    var data = JSON.parse(match[1]);
+    if (!data || typeof data !== 'object' || !ddmmyyyy(data.as_of)) { throw new Error('Snapshot has no as-of date'); }
+    started = true;
+    update(data);
+    clearTimeout(slowTimer);
+    settle(true);
+  }).catch(function () { clearTimeout(slowTimer); settle(false); });
 }());
