@@ -74,6 +74,7 @@
   "COCHMAL",
   "COFFEEDAY",
   "COMPEAU",
+  "CONCEPTIATECHNOLOGIES",
   "CONNPLEX",
   "CONTI",
   "CORALFINAC",
@@ -212,6 +213,7 @@
   "MEDISTEP",
   "MEGATHERM",
   "MERCANTILE",
+  "METATECH",
   "MFML",
   "MHHL",
   "MILTON",
@@ -247,6 +249,7 @@
   "ORICONENT",
   "ORTEL",
   "ORTINGLOBE",
+  "OSWALCABLES",
   "PACIFICI",
   "PANCHMAHQ",
   "PANORAMA",
@@ -262,6 +265,7 @@
   "PRISMOYO",
   "PRISMX",
   "PUSHPA",
+  "QUESTGLOBAL",
   "RADAAN",
   "RADHIKAJWE",
   "RAJRATAN",
@@ -357,7 +361,8 @@
   "WISCON",
   "XCHANGING",
   "YASHOPTICS",
-  "ZENITHSTL"
+  "ZENITHSTL",
+  "ZESTLIFESTYLE"
  ],
- "n_retained": 355
+ "n_retained": 360
 }
