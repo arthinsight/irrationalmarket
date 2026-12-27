@@ -232,6 +232,19 @@ body{margin:0;background:var(--bg);color:var(--txt);
 #tab-momentum2 .mmhist th:first-child,#tab-momentum2 .mmhist td:first-child{text-align:left}
 #tab-momentum2 .mmhist td{text-align:right;padding:3px 9px;border-top:1px solid rgba(255,255,255,.06)}
 #tab-momentum2 .mmhwrap{max-height:340px;overflow:auto}
+/* PHONE: Stage history keeps Signal on screen (owner 2026-12-26). The company page's unscoped phone rule
+   (company_store_prototype.css, max-width:760px: th,td min-width 82px, first 135px) made this 7-column table
+   711px wide in a 258-352px box, Signal at x=505-587, hidden at every phone width. Undo it at the same
+   breakpoint, let text wrap at word breaks, and drop the two lowest-value columns: Close (the price chart sits
+   directly above) and Transition (blank on most rows). Scoped to `.mmhwrap` so the Volume analysis table,
+   which is also `.mmhist` (Date / Volume / MCap / % MCap), keeps all its columns. */
+@media(max-width:760px){
+  #tab-momentum2 .mmhwrap .mmhist th,#tab-momentum2 .mmhwrap .mmhist td{min-width:0;padding-left:4px;padding-right:4px;white-space:normal;overflow-wrap:normal}
+  #tab-momentum2 .mmhwrap .mmhist td:first-child{white-space:nowrap}
+  #tab-momentum2 .mmhwrap .mmhist .mmev{white-space:normal}
+  #tab-momentum2 .mmhwrap .mmhist th:nth-child(2),#tab-momentum2 .mmhwrap .mmhist td:nth-child(2),
+  #tab-momentum2 .mmhwrap .mmhist th:nth-child(5),#tab-momentum2 .mmhwrap .mmhist td:nth-child(5){display:none}
+}
 /* Momentum membership markers. DELIBERATELY UNPREFIXED: `histRows` lives in the shared M2D lib and
    renders into the Momentum tab (#tab-momentum2), the Momentum tab's sibling (#tab-momentum) and the
    standalone Company page, which is a separate html file with its own stylesheet. A `#tab-momentum2`
@@ -625,7 +638,9 @@ if(!window.M2D){window.M2D=(function(){
   const esc=s=>(s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   // strength colour cue for the (already-relabelled) signal labels — visual ranking, no buy/sell words
   const SIGCLS={'Stage-1 Breakout':'sig-strong','New High':'sig-pos','VCP Pivot':'sig-pos','MA Pullback':'sig-pos','Breakdown':'sig-neg','Distribution':'sig-neg','Topping':'sig-warn','Advancing (S2)':'sig-mut','Entered Stage 2':'sig-strong','Repeat':'sig-mut'};
-  const sigSpan=s=>s?`<span class="${SIGCLS[s]||''}">${esc(s)}</span>`:'<span class="dis">—</span>';
+  // Display names only (owner 2026-12-23): the data, filters and SIGCLS keep the internal signal names.
+  const SIGNAME={'VCP Pivot':'Tight-range breakout','Stage-1 Breakout':'Base breakout','MA Pullback':'Pullback'};
+  const sigSpan=s=>s?`<span class="${SIGCLS[s]||''}">${esc(SIGNAME[s]||s)}</span>`:'<span class="dis">—</span>';
   // Stage-2 entry day: duration==1 while "Advancing (S2)" means it JUST entered Stage 2 -> show "Entered Stage 2".
   const sigCell=(sig,dur)=>sigSpan((sig==='Advancing (S2)'&&Number(dur)===1)?'Entered Stage 2':sig);
   // readable category labels (display only — raw value kept for the default filter / _is_default)
@@ -678,7 +693,7 @@ if(!window.M2D){window.M2D=(function(){
       ['MCap latest (cr)',f(r.m,0)],['Close',f(r.cl,2)]];
     // Institution Accumulation group
     const IA=[['First Accumulation month',esc(r.fam)||'—'],['Category',esc(catLabel(r.c))],
-      ['Accumulation threshold date',esc(r.atd)||'—'],['Price doubled date',esc(r.pdd)||'—'],
+      ['Accumulation began',esc(r.atd)||'—'],['Price doubled date',esc(r.pdd)||'—'],
       ['Latest Accumulating %',f(r.a,1)+'%'],['Latest Accumulating month',esc(r.lm)||'—']];
     const rows=arr=>arr.map(([k,v])=>`<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
     return `<div class="m2kv">${rows(P)}</div>`+
@@ -694,9 +709,9 @@ if(!window.M2D){window.M2D=(function(){
   // vpe_df_60d_sum is stored ALREADY ×100 (rounded 1dp) in universe_stage_analysis.csv — display as-is at 1dp.
   // groups -> [header, [[colKey, label, formatter],...], asOfCaption?]; renders stacked (no wide table)
   const XG=[
-    ['Volume / VPE',[['vpe_df_60d_sum','vol_vpe_60d Σ',v=>xnum(v,1)],['vpe_zone_cumul_df','zone_vol_vpe Σ',v=>xnum(v,2)]]],
+    ['Volume pressure',[['vpe_df_60d_sum','Last 60 days',v=>xnum(v,1)],['vpe_zone_cumul_df','This stage',v=>xnum(v,2)]]],
     ['Prior Base',[['duration_from_prev_signal','Days since',xint],['pct_change_from_prev_signal','Return %',xpct],['drawdown_from_prev_signal','Drawdown %',xpct],['stage_changed_since_prev_signal','Stage changed?',xbool]],'from the latest stage-change / pivot session'],
-    ['New Pivot',[['base_count','Base count',xint],['pivot_close','Pivot close',v=>xnum(v,2)],['pivot_low','Pivot low',v=>xnum(v,2)]],'from the latest stage-change / pivot session'],
+    ['Latest breakout',[['base_count','Bases so far',xint],['pivot_close','Breakout close',v=>xnum(v,2)],['pivot_low','Breakout-day low',v=>xnum(v,2)]],'from the latest stage-change / pivot session'],
   ];
   // Stacked like Key data (same .m2kv label:value grid), just grouped under sub-headers — no wide table.
   function kvExt(r){
@@ -704,9 +719,9 @@ if(!window.M2D){window.M2D=(function(){
     return XG.map(([g,cols,cap])=>{
       let rows=cols.map(([k,lbl,fmt])=>`<div class="kv"><span class="k">${esc(lbl)}</span><span class="v">${fmt(sx[k])}</span></div>`).join('');
       // Previous-stage fields (from the row payload, not sx) live under the Volume / VPE group. Shown only when non-null.
-      if(g==='Volume / VPE'){
-        if(r.prev_stage!=null) rows+=`<div class="kv"><span class="k">Prev stage</span><span class="v">${xint(r.prev_stage)}</span></div>`;
-        if(r.prev_zone_vpe!=null) rows+=`<div class="kv"><span class="k">Prev zone-VPE</span><span class="v">${xnum(r.prev_zone_vpe,2)}</span></div>`;
+      if(g==='Volume pressure'){
+        if(r.prev_stage!=null) rows+=`<div class="kv"><span class="k">Previous stage</span><span class="v">${xint(r.prev_stage)}</span></div>`;
+        if(r.prev_zone_vpe!=null) rows+=`<div class="kv"><span class="k">Previous stage pressure</span><span class="v">${xnum(r.prev_zone_vpe,2)}</span></div>`;
       }
       const c=cap?`<div class="m2gcap">${esc(cap)}</div>`:'';
       return `<div class="m2gsec"><div class="m2gh">${esc(g)}</div>${c}<div class="m2kv">${rows}</div></div>`;
@@ -1154,7 +1169,7 @@ var selected=sym();if(!selected){fail('Choose a company from Search or Company E
 Promise.all([get('../data/index.json'),get('../data/company_explorer.json'),
              get('../data/company_aliases.json',true)])
 .then(function(seed){var index=seed[0],list=index.companies||[];var aliases=seed[2]||{};if(!list.some(function(x){return x.s===selected;})){var target=aliases[selected]||aliases[String(selected).toUpperCase()];if(target&&list.some(function(x){return x.s===target;})){selected=target;try{history.replaceState(null,'','?sym='+encodeURIComponent(target)+location.hash);}catch(e){}}}var row=list.filter(function(x){return x.s===selected;})[0];if(!row)row=list.filter(function(x){return (x.aka||[]).some(function(a){return String(a).toUpperCase()===selected;});})[0];if(!row)throw new Error('Symbol not found');if(row.s!==selected&&window.history&&history.replaceState){try{history.replaceState(null,'',location.pathname+'?sym='+encodeURIComponent(row.s)+location.hash);}catch(e){}}var file=row.file||row.s+'.json',vol=String(file).replace(/\.json$/,'.v.json');/*company-split:results -- base, daily (.v.json) and results/<file>; the last two optional (DESIGN.md Company files)*/return Promise.all([get('../data/company/'+encodeURIComponent(file)),get('../data/company/'+encodeURIComponent(vol),true),get('../data/company/results/'+encodeURIComponent(file),true)]).then(function(parts){var company=hydrate(merge(merge(parts[0]||{},parts[1]||{}),parts[2]||{}));return[company,seed[1]||{},company,row];});})
-.then(function(parts){var company=parts[0],explorer=parts[1],extra=parts[2],row=parts[3],dd=company.deepdive||{},dr=company.drhp||{},mo=company.momentum||{},research=dd.s?dd:dr,peer=research.peer_panel||{},marketPrice=mo.price||extra.marketFallback||[],peers=(peer.peers||[]).filter(function(x){return x.s;}).map(function(x){return{symbol:x.s,name:x.name||x.s,meta:x.group||peer.industry||'Peer'};});var P={identity:extra.identity||{symbol:row.s,name:row.co||row.s,sector:row.sector||''},credit:dd.credit||dr.credit||null,summary:extra.summary||{},products:extra.products||[],endMarkets:extra.endMarkets||[],report:dr.rpt||{},drhpResearch:dr,currentResearch:research,currentContext:extra.currentContext||{},topics:extra.topics||{},scorecard:extra.scorecard||{},projection:{},developments:(((extra.developments||{}).rows)||[]).concat(mo.marquee||[]),segments:extra.segments||[],themes:extra.themes||[],ipo:extra.ipo||{},wtt:dd.wtt||{},commitments:(dd.track&&dd.track.open)||dr.promises||[],peers:peer,market:{stock:mo.stock||null,price:marketPrice,history:mo.hist||[],mev:mo.mev||null,classificationPending:!mo.stock},coverage:extra.coverage||{deepDive:!!dd.s,drhp:!!dr.s,stage:!!mo.stock},stageCoverage:extra.stageCoverage||null,businessStory:extra.businessStory||company.businessStory||null,pageModel:extra.pageModel||{schemaVersion:'company-page/1.0',layout:'vertical',coverage:{stage:!!mo.stock,priceHistory:!!marketPrice.length},sections:mo.stock?[{id:'stage',label:'Stage Analysis',renderer:'stage',available:true,completeness:'full',sourceType:'momentum'}]:[]},layout:'vertical',explorer:{momentum:explorer.momentum||[],investing:explorer.investing||[],investing_complete:explorer.investing_complete||[],investing_building:explorer.investing_building||[],new:explorer.new||[],peers:peers}};document.getElementById('store-payload').textContent=JSON.stringify(P).replace(/<\//g,'<\\/');var script=document.createElement('script');script.src='../company_renderer.js?v=3de21540a6';document.body.appendChild(script);})
+.then(function(parts){var company=parts[0],explorer=parts[1],extra=parts[2],row=parts[3],dd=company.deepdive||{},dr=company.drhp||{},mo=company.momentum||{},research=dd.s?dd:dr,peer=research.peer_panel||{},marketPrice=mo.price||extra.marketFallback||[],peers=(peer.peers||[]).filter(function(x){return x.s;}).map(function(x){return{symbol:x.s,name:x.name||x.s,meta:x.group||peer.industry||'Peer'};});var P={identity:extra.identity||{symbol:row.s,name:row.co||row.s,sector:row.sector||''},credit:dd.credit||dr.credit||null,summary:extra.summary||{},products:extra.products||[],endMarkets:extra.endMarkets||[],report:dr.rpt||{},drhpResearch:dr,currentResearch:research,currentContext:extra.currentContext||{},topics:extra.topics||{},scorecard:extra.scorecard||{},projection:{},developments:(((extra.developments||{}).rows)||[]).concat(mo.marquee||[]),segments:extra.segments||[],themes:extra.themes||[],ipo:extra.ipo||{},wtt:dd.wtt||{},commitments:(dd.track&&dd.track.open)||dr.promises||[],peers:peer,market:{stock:mo.stock||null,price:marketPrice,history:mo.hist||[],mev:mo.mev||null,classificationPending:!mo.stock},coverage:extra.coverage||{deepDive:!!dd.s,drhp:!!dr.s,stage:!!mo.stock},stageCoverage:extra.stageCoverage||null,businessStory:extra.businessStory||company.businessStory||null,pageModel:extra.pageModel||{schemaVersion:'company-page/1.0',layout:'vertical',coverage:{stage:!!mo.stock,priceHistory:!!marketPrice.length},sections:mo.stock?[{id:'stage',label:'Stage Analysis',renderer:'stage',available:true,completeness:'full',sourceType:'momentum'}]:[]},layout:'vertical',explorer:{momentum:explorer.momentum||[],investing:explorer.investing||[],investing_complete:explorer.investing_complete||[],investing_building:explorer.investing_building||[],new:explorer.new||[],peers:peers}};document.getElementById('store-payload').textContent=JSON.stringify(P).replace(/<\//g,'<\\/');var script=document.createElement('script');script.src='../company_renderer.js?v=63b4135f46';document.body.appendChild(script);})
 .catch(function(e){fail(e&&e.message==='Symbol not found'?'That symbol is not available in the public company store.':'Company data could not load. Please try again.');});
 })();
 </script><script id="nav-sticky-js">

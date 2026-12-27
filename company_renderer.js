@@ -1583,7 +1583,7 @@ function cuExecution(){let w=D.wtt||{},track=D.track||{},open=A(track.open),pick
 function cuOwnership(){let board=A(C.board).filter(x=>!/(resigned|ceased)/i.test(x.designation||'')),related=A(jsonish(C.related)).filter(x=>!/Former wholly-owned subsidiary/i.test(x.note||'')),dividend=A(D.track?.open).find(x=>/aggregating.*66 per (equity )?share/i.test(x.item||''));return'<div class="stack">'+card('Control and promoter position','<div class="analysis-strip"><div><span>Ultimate parent</span><b>Cummins Inc., USA</b></div><div><span>Promoter holding</span><b>'+N(P.scorecard?.promoter_pct,1)+'%</b></div><div><span>Share-count change · 3Y CAGR</span><b>'+N(P.scorecard?.share_cagr_3y,2)+'%</b></div></div>')+card('Current board and executive leadership',table(['Director','Role'],board.map(x=>[E(x.name),E(x.designation)])))+card('Operating and related-party structure',table(['Entity','Relationship','Decision relevance'],related.map(x=>[E(x.name),E(x.relation),E(x.note)])))+card('Capital distribution record','<p>'+E(dividend?.item||'A Board-adopted dividend policy governs distribution versus retention of profit.')+'</p>','positive')+card('Governance watch','<p>Parent technology access is a strategic advantage, while related-party sourcing, technology transfer and inter-company sales make arm’s-length discipline and localization economics continuing diligence items.</p>','caution')+'</div>'}
 function cuRisks(){let ar=A(C.risks),find=q=>ar.find(x=>q.test(x.risk||''))||{},cr=String(ddBlock('bull_bear','risks').body||'').split(/\n+/).map(x=>x.replace(/^[-•]\s*/,'')),line=q=>cr.find(x=>q.test(x))||'',non=String(ddBlock('bull_bear','non-obvious').body||'').split(/\n+/).map(x=>x.replace(/^[-•]\s*/,''));let rows=[{risk:'Input-cost and pass-through lag',note:line(/Commodity inflation/)},{risk:'Export and geopolitical exposure',note:find(/Export demand/).note},{risk:'Imported high-displacement engine economics',note:line(/imported 78L\/95L/)},{risk:'Supplier resilience',note:find(/Supply chain fragility/).note},{risk:'Industrial-cycle sensitivity',note:find(/private capex recovery/).note},{risk:'Rail procurement concentration',note:find(/Segment concentration in Rail/).note},{risk:'Aftermarket competition',note:pipe(C.mdna).find(x=>/^Distribution\/Aftermarket:/i.test(x))},{risk:'Energy-transition execution gap',note:non.find(x=>/BESS is import-dependent/i)}].filter(x=>x.note);return'<div class="risk-grid">'+rows.map((x,i)=>'<article class="risk"><span>'+(i+1)+'</span><div><h3>'+E(x.risk)+'</h3><p>'+E(x.note)+'</p></div></article>').join('')+'</div>'}
 function cuPeers(){let pp=D.peer_panel||{},all=[pp.target,...A(pp.peers)].filter(Boolean),cols=x=>[E(x.name)+'<small class="row-note">'+E(x.s)+'</small>',E(x.fy),N(x.rev,0),N(x.rev_growth,1)+'%',N(x.ebitda_margin,1)+'%',N(x.pat,0),N(x.pat_growth,1)+'%',N(x.pe,1)+'x',N(x.mcap,0)];return'<div class="stack">'+card('Operating peer set',table(['Company','FY','Revenue ₹cr','Growth','EBITDA margin','PAT ₹cr','PAT growth','P/E','Market cap ₹cr'],all.map(cols)))+'<div class="layout-2">'+card('Closest operating reference','<p>Kirloskar Oil Engines is the cleaner domestic engines and generation reference. It is smaller and less profitable, so its multiple is context rather than a direct valuation answer.</p>')+card('Partial reference only','<p>Greaves Cotton shares engine heritage but differs materially in scale, mix and margin. It should not be treated as an equivalent franchise.</p>','caution')+'</div><p class="method-note">Operating resemblance and valuation context are kept separate; unrelated capital-goods names are excluded.</p></div>'}
-function cuVerdict(){let sc=P.scorecard||{},scores=[['Profitability',sc.bq_a,'25'],['Growth',sc.bq_b,'20'],['Balance sheet',sc.bq_c,'15'],['Cash quality',sc.bq_d,'15'],['Capital allocation',sc.bq_e,'10'],['Promoter and governance',sc.bq_f,'10'],['Management evidence',sc.bq_g,'15']];let questions=['What is the data-centre revenue and order-book split between colocation and hyperscaler customers, and what margin does each earn?','What localization and sourcing plan protects economics if demand shifts from QSK60 to imported 78L or 95L engines?','How quickly can the three-year CFO/PAT ratio move toward 1x, and which working-capital line is the binding constraint?','What are the measurable commercial milestones for BESS before it becomes an investible earnings driver?','How much export recovery is embedded in the order book, by geography, and how much depends on related-party demand?'];let synthesis=['The core franchise clears the quality gate: high returns, a debt-free balance sheet and strong three-year earnings growth.','Data centres accelerate the thesis, but the installed-base aftermarket is the more repeatable second engine.','Industrial breadth reduces single-market dependence; rail procurement and the global export cycle still create lumpiness.','The stored execution record is the counterweight to franchise quality: guidance precision and cash conversion need stronger evidence.','The investment case is valuation-dependent. Sustained premium economics matter more than any one quarter’s growth spike.'];let gaps=['No valid Stage classification is stored; price and volume evidence are shown separately.','Management has not disclosed a clean data-centre sub-segment revenue, margin or order-book bridge.','Model projections are analytical estimates, not management guidance.','A historical valuation distribution or percentile store is not available, so none is fabricated.'];return'<div class="stack"><div class="decision-card"><div><p class="eyebrow">Current stance</p><h3>'+E(sc.verdict||'OBSERVE')+' · quality established, entry price matters</h3><p>The evidence supports a high-quality operating franchise, while execution scoring, cash conversion and valuation keep the conclusion conditional.</p></div><div class="decision-score"><strong>'+E(sc.bq_total||'—')+'</strong><span>/100 Business Quality</span></div></div>'+card('Analytical scores',table(['Dimension','Stored score','Maximum'],scores.map(x=>[E(x[0]),N(x[1],0),E(x[2])])))+card('Due diligence',list(questions,10),'caution')+card('Intelligence synthesis',list(synthesis,10),'inference-card')+card('Coverage limits',list(gaps,8))+'</div>'}
+function cuVerdict(){let sc=P.scorecard||{},scores=[['Profitability',sc.bq_a],['Growth',sc.bq_b],['Balance sheet',sc.bq_c],['Cash quality',sc.bq_d],['Capital allocation',sc.bq_e],['Promoter and governance',sc.bq_f],['Management evidence',sc.bq_g]];let questions=['What is the data-centre revenue and order-book split between colocation and hyperscaler customers, and what margin does each earn?','What localization and sourcing plan protects economics if demand shifts from QSK60 to imported 78L or 95L engines?','How quickly can the three-year CFO/PAT ratio move toward 1x, and which working-capital line is the binding constraint?','What are the measurable commercial milestones for BESS before it becomes an investible earnings driver?','How much export recovery is embedded in the order book, by geography, and how much depends on related-party demand?'];let synthesis=['The core franchise scores well on quality: high returns, a debt-free balance sheet and strong three-year earnings growth.','Data centres accelerate the thesis, but the installed-base aftermarket is the more repeatable second engine.','Industrial breadth reduces single-market dependence; rail procurement and the global export cycle still create lumpiness.','The stored execution record is the counterweight to franchise quality: guidance precision and cash conversion need stronger evidence.','The investment case is valuation-dependent. Sustained premium economics matter more than any one quarter’s growth spike.'];let gaps=['No valid Stage classification is stored; price and volume evidence are shown separately.','Management has not disclosed a clean data-centre sub-segment revenue, margin or order-book bridge.','Model projections are analytical estimates, not management guidance.','A historical valuation distribution or percentile store is not available, so none is fabricated.'];return'<div class="stack"><div class="decision-card"><div><p class="eyebrow">Current stance</p><h3>'+E(sc.verdict||'OBSERVE')+' · quality established, entry price matters</h3><p>The evidence supports a high-quality operating franchise, while execution scoring, cash conversion and valuation keep the conclusion conditional.</p></div><div class="decision-score"><strong>'+E(sc.bq_total||'—')+'</strong><span>/100 Business Quality</span></div></div>'+card('Analytical scores',table(['Dimension','Score'],scores.map(x=>[E(x[0]),N(x[1],0)])))+card('Due diligence',list(questions,10),'caution')+card('Intelligence synthesis',list(synthesis,10),'inference-card')+card('Coverage limits',list(gaps,8))+'</div>'}
 function themeIntelligence(){let rows=A(P.themes);return'<div class="theme-stack">'+rows.map((x,i)=>{let id='theme_detail_'+i;let relevanceHtml=x.relevance?'<p class="theme-relevance">'+E(x.relevance)+'</p>':'';let intelHtml='<div class="theme-intel"><div><span>Need of the hour</span><p>'+E(x.need)+'</p></div><div><span>Current driver</span><p>'+E(x.driver)+'</p></div></div>';return'<article class="theme-card"><div class="theme-card-head"><div><p class="theme-parent">'+E(x.parent)+'</p><h3>'+E(x.title)+'</h3></div><div class="theme-pills"><span class="theme-pill tier">T'+E(x.tier)+'</span><span class="theme-pill">'+E(x.tag)+'</span><span class="theme-pill '+(/Sharpest/i.test(x.status)?'sharp':'long')+'">'+E(x.status)+'</span></div></div><div id="'+id+'" style="display: none;">'+relevanceHtml+intelHtml+'</div><a href="#" onclick="let p=document.getElementById(\''+id+'\'); let collapsed=p.style.display===\'none\'; p.style.display=collapsed?\'block\':\'none\'; this.textContent=collapsed?\'Show less\':\'Show details\'; return false;" style="font-size: 11px; color: var(--g700); font-weight: 500; text-decoration: underline; cursor: pointer; display: inline-block; margin-top: 8px; margin-bottom: 4px;">Show details</a></article>'}).join('')+'</div>'}
 function explorer(){let sets=P.explorer||{},labels={momentum:'Momentum',investing:'Investing',investing_complete:'Investing · Setup complete',investing_building:'Investing · Setup building',new:'New listings',peers:'Peers'},
   /* SCREENS_PAGES_DESIGN.md 3b: Investing is "`investing`, split into TWO lists". `_explorer_base`
@@ -2158,15 +2158,72 @@ function opRisks(){
     // single-owner audit report a false collision on `bull_bear/non-obvious`, which Investment Case
     // legitimately owns. Only `ar` is actually used.
     let ar=A(C.risks);
-    let rows=[],seen=new Set();
+    let rows=[];
     let preamble=/consider to be the most significant|may not be exhaustive|if any or (?:a|some) combination of the following risks|in order to obtain (?:a )?(?:more )?complete understanding|to obtain (?:a )?(?:more )?complete understanding|investor should read this section together|prospective investors should (?:read|pay particular attention)|certain conventions|is an independent agency and is not a related party|additional risks and uncertainties|unless specified or quantified|any of the following risks,? as well as|^for details,? see\b|^for example,/i;
-    let add=(head,note)=>{if(!head||preamble.test(String(head).trim()))return;let k=dedupeKey(head);if(!k||seen.has(k))return;seen.add(k);rows.push({risk:head,note:note||''})};
+    let fmtDate=s=>{let m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||'').trim());return m?m[3]+'-'+m[2]+'-'+m[1]:String(s||'').trim()};
+    let fmtTag=(src,asof)=>{let a=String(src||'').replace(/_/g,' ').trim(),b=fmtDate(asof);if(a==='concall')a='Concall';else if(a==='annual report')a='AR';else if(a==='drhp')a='DRHP';if(!a&&b)a='AR';return[a,b].filter(Boolean).join(' · ')};
+    let splitEm=s=>{let m=/^(.+?)\s+[—–]\s+(.+)$/.exec(String(s||'').trim());return m?{base:m[1].trim(),tail:m[2].trim()}:{base:String(s||'').trim(),tail:''}};
+    let normWhole=s=>dedupeKey(String(s||'').replace(/[—–:]+/g,' '));
+    let richScore=r=>{let hasNote=String(r.note||'').trim()?1:0;let tg=String(r.tag||'');let hasDate=/\d{2}-\d{2}-\d{4}/.test(tg)?2:(/Q\dFY\d{2}|FY\d{2}/i.test(tg)?1:0);let len=String(r.risk||'').length+String(r.note||'').length;return[hasNote,hasDate,len]};
+    let isRicher=(a,b)=>{let sa=richScore(a),sb=richScore(b);return sa[0]!==sb[0]?sa[0]>sb[0]:sa[1]!==sb[1]?sa[1]>sb[1]:sa[2]>sb[2]};
+    let isPair=(a,b)=>{
+        let asp=splitEm(a.risk),bsp=splitEm(b.risk);
+        let af=dedupeKey(a.risk),bf=dedupeKey(b.risk);
+        if(af&&af===bf)return true;
+        let aw=normWhole(a.risk+' '+a.note),bw=normWhole(b.risk+' '+b.note);
+        if(aw&&bw){
+            if(aw===bw)return true;
+            if(aw.length>=60&&bw.startsWith(aw))return true;
+            if(bw.length>=60&&aw.startsWith(bw))return true;
+            if(aw.length>=40&&bw.endsWith(aw))return true;
+            if(bw.length>=40&&aw.endsWith(bw))return true;
+        }
+        let ab=dedupeKey(asp.base),bb=dedupeKey(bsp.base);
+        let ad=dedupeKey(asp.tail||a.note),bd=dedupeKey(bsp.tail||b.note);
+        if(ab&&ab===bb&&(!ad||!bd||ad===bd))return true;
+        return false;
+    };
+    let add=(head,note,tag)=>{
+        head=String(head||'').trim();note=String(note||'').trim();tag=String(tag||'').trim();
+        if(!head||preamble.test(head))return;
+        let cand={risk:head,note:note,tag:tag};
+        if(!dedupeKey(head))return;
+        for(let i=0;i<rows.length;i++){
+            if(isPair(cand,rows[i])){
+                if(isRicher(cand,rows[i]))rows[i]=cand;
+                return;
+            }
+        }
+        rows.push(cand);
+    };
+    // v6: keep one concall/deepdive line as one row (no semicolon splitting)
     [topicBlock('risks'),ddBlock('bull_bear','bear'),ddBlock('risks','risk')]
         .filter(b=>String(b.body||'').trim())
-        .forEach(b=>bullets(b.body).forEach(s=>{let h=headNote(s);add(h.head,h.note)}));
+        .forEach(b=>{let tg=fmtTag(b.src,b.as_of);bullets(b.body).forEach(s=>{let h=headNote(s);add(h.head,h.note,tg)})});
+    // v6: DRHP badge dated ONLY from explicit offer-document filing date (never AR rpt_date)
+    let drhpDate=(R&&String(R.src||'').toLowerCase()==='drhp'&&R.rpt_date)||'';
+    let drhpTag=fmtTag('DRHP',drhpDate);
     A(sec('risks').internal_operational).concat(A(sec('risks').financial_valuation),A(sec('risks').strategy_growth),A(sec('verdict').concerns_observed))
-        .forEach(x=>add(x&&(x.title||x.risk)||value(x),x&&(x.detail||x.evidence)||''));
-    ar.forEach(x=>add(x.risk||value(x),x.detail||x.impact||''));
+        .forEach(x=>add(x&&(x.title||x.risk)||value(x),x&&(x.detail||x.note||x.evidence)||'',drhpTag));
+    ar.forEach(x=>add(x.risk||value(x),x.detail||x.note||x.impact||'',fmtTag(x.src||'AR',x.as_of||C.as_of)));
+    // v6: second dedupe sweep after replacements to guarantee 0 residual pairs (e.g. ROSSTECH)
+    let deduped=[];
+    for(let r of rows){
+        let merged=false;
+        for(let i=0;i<deduped.length;i++){
+            if(isPair(r,deduped[i])){
+                if(isRicher(r,deduped[i]))deduped[i]=r;
+                merged=true;
+                break;
+            }
+        }
+        if(!merged)deduped.push(r);
+    }
+    rows=deduped;
+    // v6: judge "generic" from the risk TITLE ONLY — never read the note, never rescue generic title with note words.
+    let reGenTitle=/^(?:foreign\s+exchange|forex|fx|currency|exchange\s+rate|interest\s+rate|macro(?:economic)?|economic|competition|competitive|intense\s+(?:market\s+)?competition|market|market\s+competition|regulatory|regulatory\s+and\s+compliance|government\s+policy|policy|technology|technological|cyber\s*security|data\s+security|human\s+(?:capital|resource)|manpower|talent|attrition|key\s+personnel|raw\s+material|input\s+cost|commodity|inflation|supply\s+chain|geopolitical|global\s+macro|climate|natural\s+disasters?\s+and\s+climate|environmental|esg|legal\s+and\s+compliance|compliance|operational|execution|order\s+execution|project\s+execution|working\s+capital|liquidity|credit|financial|leverage|interest\s+coverage|industry|cyclical(?:ity)?|demand|reputation(?:al)?|insurance|intellectual\s+property|geopolitical\s+instability|trade[- ]?policy\s+and\s+tariff)\s*(?:risk|risks|volatility|uncertainty|fluctuations?|headwinds?)?$/i;
+    let isGeneric=r=>reGenTitle.test(String(r.risk||'').trim())?1:0;
+    rows=rows.map((r,i)=>({r,i,g:isGeneric(r)})).sort((a,b)=>a.g!==b.g?a.g-b.g:a.i-b.i).map(x=>x.r);
     // the offer document's litigation / contingent-liability / pending-approval figures as a strip above the risks
     // (INDOMIM: ₹421.25 cr litigation, ₹227.45 cr contingent liabilities; company_page_quality_20261217)
     let rk=sec('risks'),lit=rk.litigation_summary||{},cont=rk.contingent_liabilities||{},stripItems=[];
@@ -2175,7 +2232,11 @@ function opRisks(){
     if(A(rk.approvals_pending).length)stripItems.push('<div><span>Pending approvals</span><b>'+E(A(rk.approvals_pending).length)+'</b></div>');
     let strip=stripItems.length?'<div class="analysis-strip">'+stripItems.join('')+'</div>':'';
     if(!rows.length&&!strip)return'<div class="empty">No risk disclosures are stored for this company. This is an evidence gap, not an absence of risk.</div>';
-    return strip+'<div class="risk-stack">'+rows.slice(0,12).map((x,i)=>'<article class="risk-row"><div class="risk-row-num"><span>'+(i+1)+'</span></div><div class="risk-row-body"><h3>'+E(x.risk)+'</h3>'+(x.note?'<p>'+E(x.note)+'</p>':'')+'</div></article>').join('')+'</div>'
+    let drawRow=(x,i)=>'<article class="risk-row"><div class="risk-row-num"><span>'+(i+1)+'</span></div><div class="risk-row-body"><h3>'+E(x.risk)+(x.tag?' '+badge(x.tag,'fact'):'')+'</h3>'+(x.note?'<p>'+E(x.note)+'</p>':'')+'</div></article>';
+    let mainHtml='<div class="risk-stack">'+rows.slice(0,12).map(drawRow).join('')+'</div>';
+    let more=rows.slice(12);
+    let moreHtml=more.length?'<details style="margin-top:10px;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;background:#fff"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:#334155">Show '+more.length+' more risk'+(more.length>1?'s':'')+'</summary><div class="risk-stack" style="margin-top:10px">'+more.map((x,i)=>drawRow(x,i+12)).join('')+'</div></details>':'';
+    return strip+mainHtml+moreHtml
 }
 function opPeers(){
     let pp=P.peers||{},all=[pp.target,...A(pp.peers)].filter(Boolean),groups={};
@@ -2402,6 +2463,14 @@ function devCss(){
     + '.sp-body td:nth-child(1){grid-column:1;grid-row:1}.sp-body td:nth-child(3){grid-column:2;grid-row:1}'
     + '.sp-body td:nth-child(2){grid-column:1;grid-row:2;color:#374151}'
     + '.sp-body td:nth-child(4){grid-column:2;grid-row:2;text-align:right}.sp-bar{display:none}}'
+    /* VERIFIED INTERVIEW popup body (2026-12-24): rides the .sp-modal/.sp-box shell above; only the point list is new */
+    + '.iv-meta{margin:6px 0 0;font-size:13px;color:#374151}.iv-meta strong{color:#111827}'
+    + '.iv-pts{margin:0;padding:0;list-style:none;display:grid;gap:12px}'
+    + '.iv-pts li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;font-size:13.5px;line-height:1.5;color:#1f2937}'
+    + '.iv-ts{font-variant-numeric:tabular-nums;font-weight:700;font-size:12px;color:#1d4ed8;text-decoration:none;'
+    + 'border:1px solid #bfdbfe;background:#eff6ff;border-radius:6px;padding:1px 0;text-align:center;align-self:start}'
+    + '.iv-ts:hover{background:#dbeafe}.iv-topic{font-weight:700;color:#111827}'
+    + '.iv-foot a{color:#1d4ed8;font-weight:600}'
     + '@media(max-width:760px){.dev-row{grid-template-columns:1fr;gap:3px}}';
   document.head.appendChild(st);
 }
@@ -2501,8 +2570,45 @@ function spPopup(r){
     + '<div class="sp-foot">Latest event date: <strong>'+devDate(r.date)+'</strong> &middot; All figures shown as <strong>% of company</strong>'
     + (shares ? ' (computed from '+shares+' total shares)' : '')+' and <strong>₹ Cr</strong>.</div></div>';
 }
+/* VERIFIED INTERVIEW (kind:'interview', 2026-12-24). A management / strategic-investor YouTube interview from
+   `recent_developments.interview_rows` in the same `developments.rows` list, so it sorts with the filings by date.
+   The row reads like a filing row plus an "Interview summary" button; the popup reuses the supply shell
+   (.sp-modal/.sp-box/.sp-head/.sp-x) and SPROWS, so the one delegated click handler opens both. */
+function ivClock(sec){
+  var n = Number(sec); if (sec==null || sec==='' || !isFinite(n) || n < 0) return '';
+  n = Math.floor(n); var h = Math.floor(n/3600), m = Math.floor((n%3600)/60), s = n%60;
+  return (h ? h+':'+(m<10?'0':'') : '') + m + ':' + (s<10?'0':'') + s;
+}
+function ivRow(r,hidden){
+  var i = SPROWS.length; SPROWS.push(r);
+  return '<li class="dev-row dev-interview'+(hidden?' dev-hidden':'')+'"'+(hidden?' style="display:none"':'')+'>'
+    + '<span class="dev-date">'+devDate(r.date)+'</span><span class="dev-text"><span class="sp-wrap"><span class="sp-main">'
+    + '<span class="dev-kind">'+E(r.tag||'INTERVIEW')+'</span> '+devText(r.text)
+    + (r.quant?' <span class="dev-quant">'+E(r.quant)+'</span>':'')
+    + (r.url?' <a class="dev-src" href="'+E(r.url)+'" target="_blank" rel="noopener">'+E(r.url_label||'video')+'</a>':'')
+    + '</span><button class="sp-open" type="button" data-sp="'+i+'">Interview summary</button></span></span></li>';
+}
+function ivPopup(r){
+  var p = r.popup || {}, len = ivClock(p.duration_sec);
+  var who = p.speaker ? '<strong>'+E(p.speaker)+'</strong>'+(p.role?', '+E(p.role):'') : E(p.role||'');
+  var pts = A(p.points).map(function(x){
+    var c = ivClock(x.sec);
+    return '<li>'+(c && x.url ? '<a class="iv-ts" href="'+E(x.url)+'" target="_blank" rel="noopener" title="Play from '+c+'">'+c+'</a>' : '<span></span>')
+      + '<span>'+(x.topic?'<span class="iv-topic">'+E(x.topic)+'.</span> ':'')+devText(x.text)+'</span></li>';
+  }).join('');
+  return '<div class="sp-box" role="dialog" aria-modal="true" aria-label="Interview summary">'
+    + '<div class="sp-head"><div><h3><span class="dev-kind">'+E(r.tag||'INTERVIEW')+'</span></h3>'
+    + '<p>'+devText(r.text)+'</p>'
+    + (who?'<p class="iv-meta">'+who+'</p>':'')
+    + '<p class="iv-meta">'+(p.channel?E(p.channel)+' &middot; ':'')+devDate(r.date)+(len?' &middot; '+len:'')+'</p></div>'
+    + '<button class="sp-x" type="button" aria-label="Close">&times;</button></div>'
+    + (pts ? '<div class="sp-body"><p class="sp-lab">What was said (time links open the video there)</p><ul class="iv-pts">'+pts+'</ul></div>' : '')
+    + '<div class="sp-foot iv-foot">'+(p.video_url?'<a href="'+E(p.video_url)+'" target="_blank" rel="noopener">Watch the full interview on YouTube</a> &middot; ':'')
+    + 'Summary of the speaker\'s own remarks; not a filing.</div></div>';
+}
 function devRow(r,hidden){
   if (r && r.kind === 'supply') return spRow(r,hidden);
+  if (r && r.kind === 'interview') return ivRow(r,hidden);
   return '<li class="dev-row'+(hidden?' dev-hidden':'')+'"'+(hidden?' style="display:none"':'')+'>'
     + '<span class="dev-date">'+devDate(r.date)+'</span><span class="dev-text">'
     /* The space after </span> is LOAD-BEARING, not formatting. Without it the badge and the
@@ -2512,7 +2618,7 @@ function devRow(r,hidden){
     + (r.tag?'<span class="dev-kind">'+E(r.tag)+'</span> ':'')
     + devText(r.text)
     + (r.quant?' <span class="dev-quant">'+E(r.quant)+'</span>':'')
-    + (r.url?' <a class="dev-src" href="'+E(r.url)+'" target="_blank" rel="noopener">filing</a>':'')
+    + (r.url?' <a class="dev-src" href="'+E(r.url)+'" target="_blank" rel="noopener">'+E(r.url_label||'filing')+'</a>':'')
     + '</span></li>';
 }
 // Returns the LIST ONLY - the caller supplies its own heading/card chrome, because the two
@@ -2535,6 +2641,7 @@ function devList(rows){
 function devSection(){
   var h = devList(A(P.developments));
   if (!h) return '';
+  var iv = A(P.developments).some(function(r){ return r && r.kind === 'interview'; });
   /* `.dev-section`, NOT `.vertical-section` (owner 2026-09-07: the block sits "between company
      header and sub nav"). `.vertical-section` is styled for sections INSIDE `.research-shell` --
      `border-bottom:1px solid #dbe4ef` and `scroll-margin-top:calc(var(--nav1-h) + 54px)` -- so out
@@ -2551,7 +2658,7 @@ function devSection(){
      half; a heading that says "filings" over a row reading "Abakkus bought 2,80,000 shares" labels
      a market transaction as a company disclosure, which is a wrong fact in the furniture. */
   return '<section class="dev-section" id="recent-developments"><div class="section-head">'
-    + '<p class="eyebrow">Filings and deals</p><h2>Recent developments</h2></div>'
+    + '<p class="eyebrow">'+(iv?'Filings, deals and interviews':'Filings and deals')+'</p><h2>Recent developments</h2></div>'
     + '<div class="stack"><article class="card">'+h+'</article></div></section>';
 }
 /* DELEGATED, not inline. One document-level listener covers whichever layout rendered the button
@@ -2578,7 +2685,7 @@ function devBind(){
     var b = t.closest('.sp-open'); if (!b) return;
     var r = SPROWS[+b.getAttribute('data-sp')]; if (!r) return;
     var old = document.querySelector('.sp-modal'); if (old) old.remove();
-    var d = document.createElement('div'); d.className = 'sp-modal'; d.innerHTML = spPopup(r);
+    var d = document.createElement('div'); d.className = 'sp-modal'; d.innerHTML = r.kind === 'interview' ? ivPopup(r) : spPopup(r);
     document.body.appendChild(d);
     var x = d.querySelector('.sp-x'); if (x) x.focus();
   });
