@@ -561,24 +561,135 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 }
 
 
-.fno-page .company-hero{margin:0 0 18px}
-.fno-page .thesis{margin:10px 0 0;max-width:760px;color:#475569}
-.fno-regimes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 22px;align-items:start}
-.fno-regimes .card{min-width:0}
-.fno-regimes .card h3 span{color:#64748b;font:500 12.5px Inter,sans-serif;margin-left:6px}
-.fno-rc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
-.fno-rc{display:block;width:100%;text-align:left;font:inherit;font-size:var(--fs-sm,12.5px);line-height:1.45;
-  padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:inherit;cursor:pointer}
-.fno-rc:hover,.fno-rc:focus-visible{border-color:#1d4ed8}
-.fno-rc .fno-rc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.fno-rc .fno-rc-top b{font:600 15px Outfit,sans-serif}
-.fno-rc .fno-rc-k{color:#64748b}
+/* ═══ v2 tab bar ═══ */
+.fno-page{padding-top:8px}
+.fno-tabs{display:flex;gap:4px;padding:4px;border-radius:var(--r-md,8px);background:var(--g100,#f1f5f9);border:1px solid var(--g200,#e2e8f0);margin:0 0 20px}
+.fno-tabs .tab-btn{flex:1;border:0;background:transparent;padding:9px 14px;border-radius:var(--r-sm,6px);font:600 14px Inter,sans-serif;
+  color:var(--g600,#475569);cursor:pointer;text-align:center;white-space:nowrap}
+.fno-tabs .tab-btn:hover{color:var(--g900,#0f172a)}
+.fno-tabs .tab-btn.active{background:#fff;color:var(--g900,#0f172a);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.fno-pane{display:none}.fno-pane.active{display:block}
+
+/* ═══ v2 pulse strip (.pulse5 / .pcard) ═══ */
+.pulse5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.pcard{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#fbfdff;cursor:pointer;
+  text-align:left;width:100%;font:inherit;transition:border-color .15s}
+.pcard:hover{border-color:#93c5fd;box-shadow:0 4px 12px rgba(15,23,42,.06)}
+.pcard.fo{border-left:3px solid #7c3aed}
+.pcard.up{border-left:3px solid #16a34a}
+.pcard.dn{border-left:3px solid #dc2626}
+.pcard.fresh{border-left:3px solid #2563eb}
+.pcard.early{border-left:3px solid #d97706}
+.pcard-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+.pcard-val{font-size:24px;font-weight:800;margin:2px 0;font-variant-numeric:tabular-nums}
+.pcard-note{font-size:11px;color:#64748b}
+
+/* ═══ v2 glossary ═══ */
+.glossary{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin:0 0 16px}
+.glossary b{color:#0f172a}
+
+/* ═══ v2 section cards ═══ */
+.sec{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px 18px;box-shadow:0 2px 10px rgba(15,23,42,.04);margin-bottom:16px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sec-head h2{margin:0;font-size:15px;font-weight:800;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fno-page .sub{font-size:12px;color:#64748b;margin:0}
+
+/* ═══ v2 pills ═══ */
+.fno-page .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.fno-page .pill.bull{background:#dcfce7;color:#166534}
+.fno-page .pill.bear{background:#fee2e2;color:#991b1b}
+.fno-page .pill.warn{background:#fef3c7;color:#92400e}
+.fno-page .pill.info{background:#dbeafe;color:#1e40af}
+.fno-page .pill.flat{background:#f1f5f9;color:#475569}
+.fno-page .pill.sync{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
+.fno-page .pill.anc{background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc}
+.fno-page .pill.fo{background:#ede9fe;color:#5b21b6}
+.fno-page .pill.flag{background:#f1f5f9;color:#334155;font-size:10px;padding:1px 6px}
+.fno-page .pill.near{background:#ffedd5;color:#9a3412;border:1px solid #fb923c;font-size:9.5px;padding:1px 5px;margin-left:4px}
+.fno-page .pill.lb{background:#dcfce7;color:#166534}
+.fno-page .pill.sb{background:#fee2e2;color:#991b1b}
+.fno-page .pill.sc{background:#dbeafe;color:#1e40af}
+.fno-page .pill.lu{background:#fef3c7;color:#92400e}
+
+/* ═══ v2 tables ═══ */
+.tbl-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:10px}
+.sec table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.sec th,.sec td{padding:7px 9px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap}
+.sec th{background:#f8fafc;color:#475569;font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em}
+.sec th.l,.sec td.l{text-align:left}
+.sec th.c,.sec td.c{text-align:center}
+.sec tbody tr:hover td{background:#f8fafc}
+.sec th.sort{cursor:pointer;user-select:none}
+.sec th.sort:hover{color:#1d4ed8}
+.sym-link{background:none;border:0;padding:0;font:inherit;font-weight:800;color:#1d4ed8;cursor:pointer;font-size:12.5px}
+.sym-link:hover{text-decoration:underline}
+.mono-sub{font-size:10.5px;color:#64748b;display:block;margin-top:1px}
+.fno-page .pos{color:#15803d;font-weight:600}
+.fno-page .neg{color:#b91c1c;font-weight:600}
+
+/* ═══ v2 box bar (inline in table cells) ═══ */
+.box-bar{position:relative;width:112px;height:8px;background:#e2e8f0;border-radius:99px;margin:3px auto 0}
+.box-bar .range{position:absolute;top:0;bottom:0;left:22%;right:22%;background:rgba(59,130,246,.25);border-left:1px solid #3b82f6;border-right:1px solid #3b82f6}
+.box-bar .dot{position:absolute;top:50%;width:9px;height:9px;border-radius:99px;transform:translate(-50%,-50%);border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(15,23,42,.25)}
+
+/* ═══ v2 filter pills ═══ */
+.fpill{border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
+.fpill.active{background:#0f172a;border-color:#0f172a;color:#fff}
+.fpill:hover:not(.active){background:#f8fafc;border-color:#94a3b8}
+.fno-page .filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fno-page .search{border:1px solid #cbd5e1;border-radius:8px;padding:5px 10px;font-size:12px;width:165px}
+
+/* ═══ v2 empty state ═══ */
+.empty-box{border:1px dashed #cbd5e1;border-radius:12px;padding:14px 16px;background:#f8fafc;color:#475569;font-size:12.5px}
 .fno-empty{color:#64748b;font-size:var(--fs-sm,12.5px);margin:0}
+
+/* ═══ v2 show-more ═══ */
+.more-bar{display:flex;justify-content:center;padding:10px 12px;border-top:1px solid #f1f5f9;background:#f8fafc;border-radius:0 0 10px 10px}
+.more-btn{border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:12px;font-weight:600;padding:5px 14px;border-radius:999px;cursor:pointer}
+.more-btn:hover{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+
+/* ═══ v2 button ═══ */
+.fno-page .btn{background:#f8fafc;border:1px solid #cbd5e1;color:#334155;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.fno-page .btn:hover{background:#f1f5f9;color:#0f172a}
+.fno-page .btn.sm{padding:4px 9px;font-size:11px;border-radius:7px}
+
+/* ═══ v2 index watch ═══ */
+.idx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.idx-card{border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;background:#fbfdff}
+.idx-card:hover{border-color:#93c5fd}
+.idx-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.idx-name{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ladder{position:relative;height:32px;margin:8px 0 3px}
+.ladder .axis{position:absolute;left:0;right:0;top:16px;height:2px;background:#cbd5e1}
+.ladder .band{position:absolute;top:9px;height:16px;border-radius:4px;background:rgba(59,130,246,.16);border:1px solid rgba(59,130,246,.55)}
+.ladder .mk{position:absolute;top:16px;transform:translate(-50%,-50%);width:11px;height:11px;border-radius:99px;background:#1d4ed8;border:2px solid #fff;box-shadow:0 0 0 1px #1d4ed8}
+.ladder-lbls{display:flex;justify-content:space-between;font-size:10.5px;color:#64748b;font-variant-numeric:tabular-nums}
+.idx-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.idx-slbl{font-size:9.5px;font-weight:700;text-transform:uppercase;color:#64748b}
+.idx-sval{font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
+
+/* ═══ existing .fno-pill (used in Tab 2 deep-dive and old Tab 3 tags) ═══ */
+.fno-pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:var(--fs-xs,11px);font-weight:700;
+  letter-spacing:.02em;white-space:nowrap}
+.fno-pill.bull{background:rgba(21,128,61,.10);color:#15803d}
+.fno-pill.bear{background:rgba(185,28,28,.09);color:#b91c1c}
+.fno-pill.sync{background:rgba(37,99,235,.10);color:#1d4ed8}
+.fno-pill.info{background:rgba(37,99,235,.08);color:#1d4ed8}
+.fno-pill.warn{background:rgba(217,119,6,.10);color:#b45309}
+.fno-pill.flat{background:#eef2f8;color:#334155;font-weight:600}
+.fno-pill.fo{background:rgba(124,58,237,.10);color:#7c3aed}
+
+/* ═══ existing .fno-tag (tab 2/3 regime and flags) ═══ */
 .fno-tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:var(--fs-xs,11px);font-weight:700;
   letter-spacing:.02em;white-space:nowrap}
 .fno-tag.up{background:rgba(21,128,61,.10);color:#15803d}
 .fno-tag.down{background:rgba(185,28,28,.09);color:#b91c1c}
 .fno-tag.flag{background:#eef2f8;color:#334155;font-weight:600;margin:0 4px 2px 0}
+.fno-tag.live{background:rgba(37,99,235,.10);color:#1d4ed8}
+.fno-tag.lb,.fno-tag.sc{background:rgba(21,128,61,.10);color:#15803d}
+.fno-tag.sb,.fno-tag.lu{background:rgba(185,28,28,.09);color:#b91c1c}
+
+/* ═══ existing Tab 3 scanner table support ═══ */
 .screen-top h2.fno-h{margin-top:22px}
 .screen-top th.num,.screen-top td.num{text-align:right;font-variant-numeric:tabular-nums}
 .screen-top th[data-k]{cursor:pointer;user-select:none}
@@ -588,12 +699,14 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .screen-top tr[data-sym]:hover td{background:rgba(37,99,235,.05)}
 .screen-top td .fno-day{color:#64748b}
 .screen-top .screen-scroll.fno-tall{max-height:520px}
+
+/* ═══ disclaimer ═══ */
 .fno-disclaimer{margin:18px 0 0;font-size:var(--fs-xs,11px);color:#64748b}
-/* step 4: deep-dive. Series colours come from the page's own tokens at runtime (screens_fno.js). */
-.fno-dd{margin-top:34px;padding-top:26px;border-top:1px solid #e2e8f0;scroll-margin-top:72px}
+
+/* ═══ deep-dive (tab 2) ═══ */
+.fno-dd{scroll-margin-top:72px}
 .fno-dd .fno-dd-title{font:600 30px/1.1 Outfit,sans-serif;margin:0}
 .fno-dd .fno-dd-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 0}
-/* stock search (owner 2026-12-08: "search for stock narrow in dropdown and make it dark and little bigger") */
 .fno-pick{position:relative;flex:0 1 340px;min-width:0}
 .fno-pick-in{box-sizing:border-box;width:100%;height:46px;padding:0 14px 0 42px;border:1px solid #0f172a;border-radius:8px;
   background:#0f172a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") no-repeat 14px 50%;
@@ -611,10 +724,8 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .fno-dd .fno-back{height:46px;padding:0 16px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#1d4ed8;
   font:600 14px Inter,sans-serif;cursor:pointer}
 .fno-dd .fno-back:hover,.fno-dd .fno-back:focus-visible{border-color:#1d4ed8}
-@media(max-width:560px){.fno-pick{flex-basis:100%}}
 .fno-dd .fno-dd-strip{grid-template-columns:repeat(5,minmax(0,1fr))}
 .fno-dd .fno-dd-strip b{text-transform:none;letter-spacing:0}
-/* the shared `.decision-strip span` rule (label style) would turn the regime value into a block label */
 .fno-dd .fno-dd-strip b span{display:inline;color:inherit;font:inherit;text-transform:none;letter-spacing:0}
 .fno-dd .fno-dd-strip b .fno-tag{display:inline-block;font-size:var(--fs-xs,11px);font-weight:700;letter-spacing:.02em}
 .fno-dd .fno-dd-strip b .fno-tag.up{color:#15803d}.fno-dd .fno-dd-strip b .fno-tag.down{color:#b91c1c}
@@ -622,9 +733,6 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .fno-dd-note:empty{display:none}
 .fno-chart-card{margin:0 0 14px;min-width:0}
 .fno-chart{height:240px;margin-top:8px}
-/* Lightweight Charts v4 lays its panes out as a <table>; the screens' shared `th,td` padding/border and
-   `td:first-child{min-width:18ch}` would otherwise land on the chart's cells (an empty band left of
-   the plot, ~90 px plot width at 375 px). */
 .fno-chart table{width:auto;border-collapse:separate;font-size:inherit}
 .fno-chart td,.fno-chart th{padding:0;border:0;min-width:0;white-space:normal;text-align:initial;overflow-wrap:normal}
 .fno-chart.tall{height:440px}
@@ -635,19 +743,70 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .fno-credit a{text-decoration:underline}
 .screen-top tr[data-exp]{cursor:pointer}
 .screen-top tr.fno-sel td{background:rgba(37,99,235,.08)}
-.fno-tag.live{background:rgba(37,99,235,.10);color:#1d4ed8}
-.fno-tag.lb,.fno-tag.sc{background:rgba(21,128,61,.10);color:#15803d}
-.fno-tag.sb,.fno-tag.lu{background:rgba(185,28,28,.09);color:#b91c1c}
+
+/* ═══ float button ═══ */
 .fno-float{position:fixed;right:18px;bottom:18px;z-index:120;padding:8px 14px;border:1px solid #cbd5e1;border-radius:999px;
   background:#fff;color:#1d4ed8;font:600 12.5px Inter,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.14)}
 .fno-float:hover,.fno-float:focus-visible{border-color:#1d4ed8}
 .fno-float[hidden]{display:none}
-/* phones: above public_nav.js's fixed bottom bar (62px + safe area, shown at <=700px) */
-@media(max-width:700px){.fno-float{bottom:calc(76px + env(safe-area-inset-bottom))}}
-@media(max-width:900px){.fno-regimes{grid-template-columns:1fr}
+
+/* ═══ responsive ═══ */
+@media(max-width:960px){.pulse5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.fno-tabs{flex-wrap:wrap}.fno-tabs .tab-btn{flex:1 1 auto;min-width:0;font-size:13px;padding:7px 10px}
   .fno-dd .fno-dd-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fno-dd .fno-dd-strip>div:last-child{grid-column:span 2}
   .fno-chart.tall{height:380px}}
+@media(max-width:780px){.idx-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.fno-float{bottom:calc(76px + env(safe-area-inset-bottom))}}
+@media(max-width:600px){.idx-stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.pulse5{grid-template-columns:repeat(2,minmax(0,1fr))}.fno-pick{flex-basis:100%}}
+.fno-page .sec-divider{display:flex;align-items:center;gap:10px;margin:24px 0 16px;font-size:13px;color:var(--mut,#64748b);letter-spacing:.04em;text-transform:uppercase}
+.fno-page .sec-divider span{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--g100,#f1f5f9);color:var(--g700,#334155);font-weight:700;font-size:12px}
+.fno-page .fut-strip{display:flex;flex-wrap:wrap;gap:8px 16px;padding:8px 12px;background:var(--g50,#f8fafc);border-radius:8px;margin-bottom:12px}
+.fno-page .fut-kv{display:inline-flex;gap:4px;font-size:13px}
+.fno-page .fut-kv .k{color:var(--mut,#64748b)}
+.fno-page .fut-kv .v{font-weight:600}
+.fno-page .kpis3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.fno-page .kpi{padding:12px;background:var(--g50,#f8fafc);border-radius:8px;border:1px solid var(--line,rgba(15,23,42,.08))}
+.fno-page .kpi-head{font-size:12px;color:var(--mut,#64748b);margin-bottom:4px}
+.fno-page .kpi-val{font-size:20px;font-weight:700;margin-bottom:4px}
+.fno-page .kpi-band{font-size:11px;color:var(--mut,#64748b)}
+.fno-page .strip{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}
+.fno-page .strip.bull{background:rgba(5,150,105,.08);color:var(--good,#059669)}
+.fno-page .strip.bear{background:rgba(220,38,38,.08);color:var(--bad,#dc2626)}
+.fno-page .strip.warn{background:rgba(217,119,6,.08);color:var(--warn,#d97706)}
+.fno-page .strip.info{background:var(--g50,#f8fafc);color:var(--mut,#64748b)}
+.fno-page .strip-label{font-weight:700;white-space:nowrap}
+.fno-page .bp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.fno-page .bp-card{background:var(--g50,#f8fafc);border-radius:8px;padding:12px;border:1px solid var(--line,rgba(15,23,42,.08))}
+.fno-page .bp-card h4{font-size:13px;color:var(--mut,#64748b);margin:0 0 8px}
+.fno-page .bp-card.full{grid-column:1/-1}
+.fno-page .bp-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--mut,#64748b);margin-top:4px}
+.fno-page .bp-ladder-box{margin:16px 0;padding:16px}
+.fno-page .bp-ladder-track{position:relative;height:48px;margin-bottom:4px}
+.fno-page .bp-axis{position:absolute;top:50%;left:0;right:0;height:2px;background:var(--line,rgba(15,23,42,.12));transform:translateY(-50%)}
+.fno-page .bp-band{position:absolute;top:25%;height:50%;background:rgba(37,99,235,.1);border-radius:4px}
+.fno-page .bp-marker{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%)}
+.fno-page .bp-marker-pe{background:var(--good,#059669)}
+.fno-page .bp-marker-ce{background:var(--bad,#dc2626)}
+.fno-page .bp-marker-fut{background:var(--info,#2563eb)}
+.fno-page .bp-tag{position:absolute;white-space:nowrap;font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--bg,#fff)}
+.fno-page .bp-tag.above{bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:4px}
+.fno-page .bp-tag.below{top:100%;left:50%;transform:translateX(-50%);margin-top:4px}
+.fno-page .bp-ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mut,#64748b)}
+.fno-page .bp-toggle-row{display:flex;align-items:center;gap:8px;margin:12px 0 8px}
+.fno-page .bp-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.fno-page .bp-tbl th{padding:6px 8px;text-align:center;background:var(--g100,#f1f5f9);border-bottom:2px solid var(--line,rgba(15,23,42,.12));font-weight:600;font-size:12px;white-space:nowrap}
+.fno-page .bp-tbl td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line,rgba(15,23,42,.06))}
+.fno-page .bp-tbl td.strike{font-weight:700;text-align:center}
+.fno-page .bp-tbl tr.atm{background:rgba(37,99,235,.06)}
+.fno-page .bp-tbl tr.day-bull{background:rgba(5,150,105,.04)}
+.fno-page .bp-tbl tr.day-bear{background:rgba(220,38,38,.04)}
+.fno-page .bp-tbl tr.day-watch{background:rgba(217,119,6,.04)}
+.fno-page .bp-tbl tr.day-first td:first-child{border-left:3px solid var(--warn,#d97706)}
+.fno-page .bp-daily-meta{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;color:var(--mut,#64748b)}
+.fno-page .collapse-wrap{max-height:600px;overflow-y:auto}
+@media(max-width:768px){.fno-page .kpis3{grid-template-columns:1fr}.fno-page .bp-grid{grid-template-columns:1fr}}
 
 
 .site-header{background:rgba(248,250,252,.94);border-bottom-color:rgba(15,23,42,.08)}
@@ -682,93 +841,207 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 
 <div class="fno-page">
 <section class="screen-top" id="screen-top">
-  <div class="company-hero">
-    <p class="eyebrow">Derivatives screen</p>
-    <div class="title-row"><h1>F&amp;O OI &amp; flow scanner</h1><span id="fno-asof"></span></div>
-    <p class="thesis">Futures open interest, option flow and delivery across NSE F&amp;O stocks: which way OI is
-      building, and where this expiry&rsquo;s activity is unusual. Pick any stock for its daily and expiry history.</p>
-    <div class="decision-strip">
-      <div><span>OI uptrend regimes</span><b id="fno-n-up">&mdash;</b></div>
-      <div><span>OI downtrend regimes</span><b id="fno-n-down">&mdash;</b></div>
-      <div><span>Extraordinary monthly activity</span><b id="fno-n-extra">&mdash;</b></div>
-      <div><span>F&amp;O stocks tracked</span><b id="fno-n-all">&mdash;</b></div>
+  <!-- ═══ 3 TAB BAR ═══ -->
+  <div class="fno-tabs" id="fno-tabs">
+    <button type="button" class="tab-btn active" id="fno-tab-desk" data-tab="desk">F&amp;O Desk</button>
+    <button type="button" class="tab-btn" id="fno-tab-levels" data-tab="levels">Symbol Levels</button>
+    <button type="button" class="tab-btn" id="fno-tab-all" data-tab="all">All F&amp;O Stocks</button>
+  </div>
+  <!-- ═══ TAB 1: F&O DESK ═══ -->
+  <div class="fno-pane active" id="fno-pane-desk">
+    <!-- Pulse strip (JS-rendered) -->
+    <div class="pulse5" id="fno-pulse"></div>
+    <!-- Glossary -->
+    <div class="glossary">
+      <span><b>COIL</b> = Tight-range OI breakout</span>
+      <span><b>ANCHORED</b> = Post-OI-Trend coil</span>
+      <span><b>&#9733; IN SYNC</b> = Breakout + OI Trend agree</span>
+      <span><b>D5/45</b> = Day 5 of 45d hold</span>
+      <span><b>OI Profile</b> = Up/Down days with &Delta;OI &gt; 3%</span>
+      <span><b>CliMWPL &ge;3%</b> = Large clients holding &ge;3% OI</span>
     </div>
+    <!-- Index Watch (hidden unless data exists) -->
+    <section class="sec" id="fno-idx-sec" hidden>
+      <div class="sec-head">
+        <h2>Index Watch <span class="pill flat">NIFTY &amp; BANKNIFTY</span></h2>
+        <span class="sub">Current expiry opening straddle box, futures position &amp; active walls</span>
+      </div>
+      <div class="idx-grid" id="fno-idx-grid"></div>
+    </section>
+    <!-- Fresh Signals -->
+    <section class="sec" id="fno-fresh-sec">
+      <div class="sec-head">
+        <h2>Fresh Signals Today <span class="pill flat" id="fno-fresh-pill">0</span></h2>
+        <span class="sub" id="fno-desk-asof"></span>
+      </div>
+      <div id="fno-fresh-area"></div>
+    </section>
+    <!-- Active Signals -->
+    <section class="sec" id="fno-active-sec">
+      <div class="sec-head">
+        <h2>Active Signals <span class="pill info" id="fno-active-pill">&mdash;</span></h2>
+        <div class="filters" id="fno-active-tabs"></div>
+      </div>
+      <div class="filters" id="fno-active-fut-filters" style="margin-bottom:10px"></div>
+      <div class="filters" id="fno-active-opt-filters" style="margin-bottom:10px"></div>
+      <div id="fno-active-area"></div>
+    </section>
+    <!-- Early Radar -->
+    <section class="sec" id="fno-radar-sec">
+      <div class="sec-head">
+        <h2>Early Radar &mdash; Coiling Before Entry <span class="pill info" id="fno-radar-pill">0</span></h2>
+        <div class="filters" id="fno-radar-filters"></div>
+      </div>
+      <div id="fno-radar-area"></div>
+    </section>
   </div>
-  <div class="fno-regimes">
-    <article class="card"><h3>Positional OI uptrend regime<span id="fno-up-n"></span></h3><div class="fno-rc-list" id="fno-up"></div></article>
-    <article class="card"><h3>Positional OI downtrend regime<span id="fno-down-n"></span></h3><div class="fno-rc-list" id="fno-down"></div></article>
-  </div>
-  <h2>OI &amp; flow scanner</h2>
-  <p class="screen-subnote">Every F&amp;O stock with its price trend, futures OI and this month&rsquo;s option and delivery
-    flow. Click a column to sort; click a row for that stock&rsquo;s history.</p>
-  <div class="screen-filters">
-    <label>Show<span class="seg" id="fno-f">
-      <button class="segbtn on" data-f="all">All stocks</button>
-      <button class="segbtn" data-f="up">OI uptrend regime</button>
-      <button class="segbtn" data-f="down">OI downtrend regime</button>
-      <button class="segbtn" data-f="extra">Extraordinary monthly activity</button></span></label>
-    <label>Search<input id="fno-q" type="search" placeholder="Symbol"></label>
-    <span class="screen-count" id="fno-count"></span>
-  </div>
-  <div class="screen-scroll fno-tall"><table id="fno-scan"><thead><tr id="fno-scan-h"></tr></thead>
-    <tbody id="fno-scan-b"><tr><td>Loading&hellip;</td></tr></tbody></table></div>
-  <h2 class="fno-h">Current expiry CE/PE &amp; delivery activity</h2>
-  <p class="screen-subnote">This expiry&rsquo;s call and put flow, the net of the two, and delivery value. Activity
-    flags mark an all-time high (ATH) or an unusual jump (Spike) against the stock&rsquo;s own history.</p>
-  <div class="screen-filters">
-    <label>Min |net option flow| (&#8377; Cr)<select id="fno-min">
-      <option value="0">Any</option><option value="2">2</option><option value="5" selected>5</option>
-      <option value="10">10</option><option value="25">25</option></select></label>
-    <span class="screen-count" id="fno-anom-count"></span>
-  </div>
-  <div class="screen-scroll"><table id="fno-anom"><thead><tr id="fno-anom-h"></tr></thead>
-    <tbody id="fno-anom-b"><tr><td>Loading&hellip;</td></tr></tbody></table></div>
-  <section class="fno-dd" id="fno-dd" hidden>
-    <div class="company-hero">
-      <div class="title-row"><h2 class="fno-dd-title" id="fno-dd-sym">&mdash;</h2><span id="fno-dd-asof"></span></div>
-      <div class="fno-dd-ctl">
-        <div class="fno-pick">
-          <input id="fno-dd-q" class="fno-pick-in" type="search" role="combobox" aria-expanded="false"
-            aria-controls="fno-dd-list" aria-autocomplete="list" aria-label="Search F&amp;O stock"
-            autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Search F&amp;O stock">
-          <ul class="fno-pick-list" id="fno-dd-list" role="listbox" aria-label="F&amp;O stocks" hidden></ul>
+  <!-- ═══ TAB 2: SYMBOL LEVELS (deep-dive) ═══ -->
+  <div class="fno-pane" id="fno-pane-levels">
+    <section class="fno-dd" id="fno-dd" hidden>
+      <div class="company-hero">
+        <div class="title-row"><h2 class="fno-dd-title" id="fno-dd-sym">&mdash;</h2><span id="fno-dd-asof"></span></div>
+        <div class="fno-dd-ctl">
+          <div class="fno-pick">
+            <input id="fno-dd-q" class="fno-pick-in" type="search" role="combobox" aria-expanded="false"
+              aria-controls="fno-dd-list" aria-autocomplete="list" aria-label="Search F&amp;O stock"
+              autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Search F&amp;O stock">
+            <ul class="fno-pick-list" id="fno-dd-list" role="listbox" aria-label="F&amp;O stocks" hidden></ul>
+          </div>
+          <button type="button" class="segbtn fno-back" id="fno-back">&uarr; Back to F&amp;O Desk</button>
         </div>
-        <button type="button" class="segbtn fno-back" id="fno-back">&uarr; Back to OI scanner</button>
+        <div class="decision-strip fno-dd-strip">
+          <div><span>Spot</span><b id="fno-dd-spot">&mdash;</b></div>
+          <div><span>OI regime</span><b id="fno-dd-reg">&mdash;</b></div>
+          <div><span>Client MWPL (rank)</span><b id="fno-dd-cli">&mdash;</b></div>
+          <div><span>FUT OI rank</span><b id="fno-dd-foi">&mdash;</b></div>
+          <div><span>Put-call ratio (OI)</span><b id="fno-dd-pcr">&mdash;</b></div>
+        </div>
+        <p class="fno-dd-note" id="fno-dd-note"></p>
       </div>
-      <div class="decision-strip fno-dd-strip">
-        <div><span>Spot</span><b id="fno-dd-spot">&mdash;</b></div>
-        <div><span>OI regime</span><b id="fno-dd-reg">&mdash;</b></div>
-        <div><span>Client MWPL (rank)</span><b id="fno-dd-cli">&mdash;</b></div>
-        <div><span>FUT OI rank</span><b id="fno-dd-foi">&mdash;</b></div>
-        <div><span>Put-call ratio (OI)</span><b id="fno-dd-pcr">&mdash;</b></div>
+      <!-- Section 01: Option Flow & Context -->
+      <section class="sec" id="fno-opt-flow-sec" style="display:none">
+        <div class="sec-divider"><span>01</span> Option Flow &amp; Context</div>
+        <div class="fut-strip" id="dFutStrip" style="display:none"></div>
+        <div class="kpis3" id="dFlowKpis"></div>
+        <div id="dFlowStrip"></div>
+        <div class="bp-grid">
+          <div class="bp-card" id="dChartCe"><h4>Calls Flow by DTE</h4></div>
+          <div class="bp-card" id="dChartPe"><h4>Puts Flow by DTE</h4></div>
+          <div class="bp-card full" id="dChartNet"><h4>Net Option Flow (Puts &minus; Calls) by DTE</h4></div>
+        </div>
+      </section>
+      <!-- Section 02: Active Levels & Key Strikes -->
+      <section class="sec" id="fno-opt-levels-sec" style="display:none">
+        <div class="sec-divider"><span>02</span> Active Levels &amp; Key Strikes</div>
+        <div class="sec-head">
+          <h3 id="dWallTitle"></h3>
+          <span id="dWallSig"></span>
+          <p class="sub" id="dWallSub"></p>
+        </div>
+        <div class="kpis3">
+          <div class="kpi"><div class="kpi-head">Opening Cycle Range</div><div class="kpi-val" id="dBoxVal">&mdash;</div><div class="kpi-band" id="dBoxSub"></div></div>
+          <div class="kpi"><div class="kpi-head">PE Floor (Put Wall)</div><div class="kpi-val" id="dPeVal">&mdash;</div><div class="kpi-band" id="dPeSub"></div></div>
+          <div class="kpi"><div class="kpi-head">CE Ceiling (Call Wall)</div><div class="kpi-val" id="dCeVal">&mdash;</div><div class="kpi-band" id="dCeSub"></div></div>
+        </div>
+        <div id="dBreaks"></div>
+        <div class="bp-ladder-box">
+          <div class="bp-ladder-track" id="dLadder"></div>
+          <div class="bp-ticks" id="dTicks"></div>
+        </div>
+        <div class="bp-toggle-row">
+          <button type="button" class="segbtn active" id="dChainBtn">Active Strikes</button>
+          <button type="button" class="segbtn" id="dDailyBtn">Daily Flow Log</button>
+          <button type="button" class="segbtn" id="dCopyCsvBtn" style="margin-left:auto">Copy CSV</button>
+          <span id="dStrikeMeta" class="sub"></span>
+        </div>
+        <div class="collapse-wrap tbl-wrap" id="dChainWrap">
+          <div class="bp-daily-meta"><span id="dChainHeadMeta"></span>
+            <span id="dChainMode"><button class="fpill active" data-cm="8">Top 8</button><button class="fpill" data-cm="15">Top 15</button><button class="fpill" data-cm="all">All</button></span>
+          </div>
+          <table class="bp-tbl"><thead><tr>
+            <th>CE Status</th><th>CE P&amp;L</th><th>CE Out</th><th>CE In</th>
+            <th class="strike">Strike (\u20B9 Value)</th>
+            <th>PE In</th><th>PE Out</th><th>PE P&amp;L</th><th>PE Status</th>
+          </tr></thead><tbody id="dChainBody"></tbody></table>
+        </div>
+        <div class="collapse-wrap tbl-wrap" id="dDailyWrap" style="display:none">
+          <div class="bp-daily-meta" id="dDailyMeta"></div>
+          <table class="bp-tbl"><thead><tr>
+            <th>Date</th><th>DTE</th><th>Futures</th><th>vs Box</th><th>PE Wall</th><th>CE Wall</th>
+            <th>PE OTM (Cr)</th><th>CE OTM (Cr)</th><th>Skew</th><th>Signal</th>
+            <th>Cum Call</th><th>Cum Put</th><th>Cum Net</th>
+          </tr></thead><tbody id="dDailyBody"></tbody></table>
+        </div>
+      </section>
+      <!-- Section 03: Futures OI, Delivery & History -->
+      <div class="sec-divider" id="dFutDiv" style="display:none"><span>03</span> Futures OI, Delivery &amp; History</div>
+      <article class="card fno-chart-card">
+        <h3>Price, futures OI and client MWPL</h3>
+        <div class="fno-legend" id="fno-lg-px"></div>
+        <div class="fno-chart tall" id="fno-ch-px"></div>
+        <p class="fno-key" id="fno-key-px"></p>
+      </article>
+      <article class="card fno-chart-card">
+        <h3>Delivery and net option flow, cumulative within each expiry</h3>
+        <div class="fno-legend" id="fno-lg-flow"></div>
+        <div class="fno-chart" id="fno-ch-flow"></div>
+        <p class="fno-credit">Charts by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView</a></p>
+      </article>
+      <h2 class="fno-h">Expiry history</h2>
+      <p class="screen-subnote">One row per monthly expiry. The live expiry shows the latest OI and MWPL; past expiries show
+        their peak. Click an expiry to see its days below.</p>
+      <div class="screen-scroll"><table id="fno-mon"><thead><tr id="fno-mon-h"></tr></thead><tbody id="fno-mon-b"></tbody></table></div>
+      <h2 class="fno-h">Daily data</h2>
+      <div class="screen-filters">
+        <label>Expiry<select id="fno-exp"></select></label>
+        <span class="screen-count" id="fno-day-count"></span>
       </div>
-      <p class="fno-dd-note" id="fno-dd-note"></p>
-    </div>
-    <article class="card fno-chart-card">
-      <h3>Price, futures OI and client MWPL</h3>
-      <div class="fno-legend" id="fno-lg-px"></div>
-      <div class="fno-chart tall" id="fno-ch-px"></div>
-      <p class="fno-key" id="fno-key-px"></p>
-    </article>
-    <article class="card fno-chart-card">
-      <h3>Delivery and net option flow, cumulative within each expiry</h3>
-      <div class="fno-legend" id="fno-lg-flow"></div>
-      <div class="fno-chart" id="fno-ch-flow"></div>
-      <p class="fno-credit">Charts by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView</a></p>
-    </article>
-    <h2 class="fno-h">Expiry history</h2>
-    <p class="screen-subnote">One row per monthly expiry. The live expiry shows the latest OI and MWPL; past expiries show
-      their peak. Click an expiry to see its days below.</p>
-    <div class="screen-scroll"><table id="fno-mon"><thead><tr id="fno-mon-h"></tr></thead><tbody id="fno-mon-b"></tbody></table></div>
-    <h2 class="fno-h">Daily data</h2>
-    <div class="screen-filters">
-      <label>Expiry<select id="fno-exp"></select></label>
-      <span class="screen-count" id="fno-day-count"></span>
-    </div>
-    <div class="screen-scroll fno-tall"><table id="fno-day"><thead><tr id="fno-day-h"></tr></thead><tbody id="fno-day-b"></tbody></table></div>
-    <p class="screen-subnote">OI build-up tags (long build-up, short build-up, short covering, long unwinding) describe how
-      price and futures OI moved together that day; quiet days are left blank.</p>
-  </section>
+      <div class="screen-scroll fno-tall"><table id="fno-day"><thead><tr id="fno-day-h"></tr></thead><tbody id="fno-day-b"></tbody></table></div>
+      <p class="screen-subnote">OI build-up tags (long build-up, short build-up, short covering, long unwinding) describe how
+        price and futures OI moved together that day; quiet days are left blank.</p>
+    </section>
+    <p class="fno-empty" id="fno-dd-hint">Select a stock from the F&amp;O Desk or search above to see its detailed levels.</p>
+  </div>
+  <!-- ═══ TAB 3: ALL F&O STOCKS ═══ -->
+  <div class="fno-pane" id="fno-pane-all">
+    <section class="sec">
+      <div class="decision-strip" style="margin-bottom:16px">
+        <div><span>OI uptrend regimes</span><b id="fno-n-up">&mdash;</b></div>
+        <div><span>OI downtrend regimes</span><b id="fno-n-down">&mdash;</b></div>
+        <div><span>F&amp;O stocks tracked</span><b id="fno-n-all">&mdash;</b></div>
+      </div>
+      <p class="sub" id="fno-all-asof"></p>
+      <div class="filters" style="margin-bottom:12px">
+        <span id="fno-f" style="display:inline-flex;flex-wrap:wrap;gap:4px">
+          <button class="fpill active" data-f="all">All stocks</button>
+          <button class="fpill" data-f="up">OI uptrend</button>
+          <button class="fpill" data-f="down">OI downtrend</button>
+          <button class="fpill" data-f="extra">Extraordinary</button>
+        </span>
+        <input id="fno-q" type="search" class="search" placeholder="Search symbol..." style="margin-left:auto">
+        <span class="sub" id="fno-count"></span>
+      </div>
+      <div class="tbl-wrap"><table id="fno-scan"><thead><tr id="fno-scan-h"></tr></thead>
+        <tbody id="fno-scan-b"><tr><td>Loading&hellip;</td></tr></tbody></table></div>
+    </section>
+    <!-- Anomalies: CE/PE & delivery activity -->
+    <section class="sec" id="fno-anom-sec">
+      <div class="sec-head">
+        <h2>Current expiry CE/PE &amp; delivery activity <span class="pill flat" id="fno-anom-pill">&mdash;</span></h2>
+        <div class="filters">
+          <label class="sub" style="font-weight:700">Min |Net opt|</label>
+          <select id="fno-anom-min" style="font:inherit;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-size:12px;font-weight:700;color:#0f172a">
+            <option value="0">All</option>
+            <option value="25">&ge; &#8377;25 Cr</option>
+            <option value="50" selected>&ge; &#8377;50 Cr</option>
+            <option value="100">&ge; &#8377;100 Cr</option>
+            <option value="250">&ge; &#8377;250 Cr</option>
+          </select>
+        </div>
+      </div>
+      <div id="fno-anom-area"></div>
+    </section>
+  </div>
   <button type="button" class="segbtn fno-float" id="fno-float" hidden>&uarr; Back to scanner</button>
   <p class="fno-disclaimer">For information and education only. This page describes futures &amp; options market
     data &mdash; open interest, option flow and delivery. It is not investment advice or a recommendation to buy,
