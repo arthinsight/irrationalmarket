@@ -561,19 +561,56 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 }
 
 
+/* ═══ v2 tab bar ═══ */
 .fno-page .company-hero{margin:0 0 18px}
 .fno-page .thesis{margin:10px 0 0;max-width:760px;color:#475569}
-.fno-regimes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 22px;align-items:start}
-.fno-regimes .card{min-width:0}
-.fno-regimes .card h3 span{color:#64748b;font:500 12.5px Inter,sans-serif;margin-left:6px}
-.fno-rc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
-.fno-rc{display:block;width:100%;text-align:left;font:inherit;font-size:var(--fs-sm,12.5px);line-height:1.45;
-  padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:inherit;cursor:pointer}
-.fno-rc:hover,.fno-rc:focus-visible{border-color:#1d4ed8}
-.fno-rc .fno-rc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.fno-rc .fno-rc-top b{font:600 15px Outfit,sans-serif}
-.fno-rc .fno-rc-k{color:#64748b}
+.fno-tabs{display:flex;gap:4px;padding:4px;border-radius:var(--r-md,8px);background:var(--g100,#f1f5f9);border:1px solid var(--g200,#e2e8f0);margin:0 0 20px}
+.fno-tabs .tab-btn{flex:1;border:0;background:transparent;padding:9px 14px;border-radius:var(--r-sm,6px);font:600 14px Inter,sans-serif;
+  color:var(--g600,#475569);cursor:pointer;text-align:center;white-space:nowrap}
+.fno-tabs .tab-btn:hover{color:var(--g900,#0f172a)}
+.fno-tabs .tab-btn.active{background:#fff;color:var(--g900,#0f172a);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.fno-pane{display:none}.fno-pane.active{display:block}
+/* ═══ v2 signal cards ═══ */
+.fsc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:0 0 6px}
+.fsc{display:block;width:100%;text-align:left;font:inherit;font-size:var(--fs-sm,12.5px);line-height:1.45;
+  padding:10px 12px;border:1px solid #e2e8f0;border-left:4px solid #e2e8f0;border-radius:8px;background:#fff;color:inherit;cursor:pointer}
+.fsc.up{border-left-color:#15803d}.fsc.dn{border-left-color:#dc2626}
+.fsc.fresh{border-left-color:#2563eb;background:rgba(37,99,235,.03)}
+.fsc.fo{border-left-color:#7c3aed}
+.fsc:hover,.fsc:focus-visible{border-color:#1d4ed8;box-shadow:0 2px 8px rgba(37,99,235,.08)}
+.fsc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.fsc-top b{font:600 15px Outfit,sans-serif}
+.fsc-pills{display:flex;flex-wrap:wrap;gap:3px}
+.fsc-row{display:flex;gap:6px;line-height:1.5}
+.fsc-k{color:#64748b;min-width:5.5em}
+.fsc-ctx{margin-top:4px;display:flex;flex-wrap:wrap;gap:3px}
+/* ═══ v2 pills ═══ */
+.fno-pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:var(--fs-xs,11px);font-weight:700;
+  letter-spacing:.02em;white-space:nowrap}
+.fno-pill.bull{background:rgba(21,128,61,.10);color:#15803d}
+.fno-pill.bear{background:rgba(185,28,28,.09);color:#b91c1c}
+.fno-pill.sync{background:rgba(37,99,235,.10);color:#1d4ed8}
+.fno-pill.info{background:rgba(37,99,235,.08);color:#1d4ed8}
+.fno-pill.warn{background:rgba(217,119,6,.10);color:#b45309}
+.fno-pill.flat{background:#eef2f8;color:#334155;font-weight:600}
+.fno-pill.fo{background:rgba(124,58,237,.10);color:#7c3aed}
+/* ═══ v2 pulse strip ═══ */
+.fno-pulse{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.fno-pulse>div{padding:12px 14px;border-radius:8px;background:var(--g50,#f8fafc);border:1px solid var(--g200,#e2e8f0);text-align:center}
+.fno-pulse span{display:block;font-size:var(--fs-xs,11px);color:var(--g500,#64748b);margin-bottom:2px}
+.fno-pulse b{font:600 24px Outfit,sans-serif;color:var(--g900,#0f172a)}
+/* ═══ v2 option box bar ═══ */
+.fsc-box{margin-top:6px}
+.fsc-bar{position:relative;height:8px;border-radius:4px;background:var(--g100,#f1f5f9);overflow:visible}
+.fsc-band{position:absolute;top:0;bottom:0;border-radius:4px;background:rgba(37,99,235,.12)}
+.fsc-dot{position:absolute;top:50%;width:8px;height:8px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff}
+.fsc-blbl{display:flex;justify-content:space-between;font-size:10px;color:#64748b;margin-top:2px}
+/* ═══ v2 section heads ═══ */
+.fno-sh{font:600 15px Outfit,sans-serif;color:var(--g900,#0f172a);margin:18px 0 8px}
+.fno-sh:first-child{margin-top:0}
+.fno-sh-sub{font-size:var(--fs-sm,12.5px);color:#64748b;font-weight:400;margin-left:6px}
 .fno-empty{color:#64748b;font-size:var(--fs-sm,12.5px);margin:0}
+/* ═══ existing tags (tab 3 scanner table) ═══ */
 .fno-tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:var(--fs-xs,11px);font-weight:700;
   letter-spacing:.02em;white-space:nowrap}
 .fno-tag.up{background:rgba(21,128,61,.10);color:#15803d}
@@ -589,11 +626,10 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .screen-top td .fno-day{color:#64748b}
 .screen-top .screen-scroll.fno-tall{max-height:520px}
 .fno-disclaimer{margin:18px 0 0;font-size:var(--fs-xs,11px);color:#64748b}
-/* step 4: deep-dive. Series colours come from the page's own tokens at runtime (screens_fno.js). */
-.fno-dd{margin-top:34px;padding-top:26px;border-top:1px solid #e2e8f0;scroll-margin-top:72px}
+/* ═══ deep-dive (tab 2) ═══ */
+.fno-dd{scroll-margin-top:72px}
 .fno-dd .fno-dd-title{font:600 30px/1.1 Outfit,sans-serif;margin:0}
 .fno-dd .fno-dd-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 0}
-/* stock search (owner 2026-12-08: "search for stock narrow in dropdown and make it dark and little bigger") */
 .fno-pick{position:relative;flex:0 1 340px;min-width:0}
 .fno-pick-in{box-sizing:border-box;width:100%;height:46px;padding:0 14px 0 42px;border:1px solid #0f172a;border-radius:8px;
   background:#0f172a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") no-repeat 14px 50%;
@@ -614,7 +650,6 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 @media(max-width:560px){.fno-pick{flex-basis:100%}}
 .fno-dd .fno-dd-strip{grid-template-columns:repeat(5,minmax(0,1fr))}
 .fno-dd .fno-dd-strip b{text-transform:none;letter-spacing:0}
-/* the shared `.decision-strip span` rule (label style) would turn the regime value into a block label */
 .fno-dd .fno-dd-strip b span{display:inline;color:inherit;font:inherit;text-transform:none;letter-spacing:0}
 .fno-dd .fno-dd-strip b .fno-tag{display:inline-block;font-size:var(--fs-xs,11px);font-weight:700;letter-spacing:.02em}
 .fno-dd .fno-dd-strip b .fno-tag.up{color:#15803d}.fno-dd .fno-dd-strip b .fno-tag.down{color:#b91c1c}
@@ -622,9 +657,6 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .fno-dd-note:empty{display:none}
 .fno-chart-card{margin:0 0 14px;min-width:0}
 .fno-chart{height:240px;margin-top:8px}
-/* Lightweight Charts v4 lays its panes out as a <table>; the screens' shared `th,td` padding/border and
-   `td:first-child{min-width:18ch}` would otherwise land on the chart's cells (an empty band left of
-   the plot, ~90 px plot width at 375 px). */
 .fno-chart table{width:auto;border-collapse:separate;font-size:inherit}
 .fno-chart td,.fno-chart th{padding:0;border:0;min-width:0;white-space:normal;text-align:initial;overflow-wrap:normal}
 .fno-chart.tall{height:440px}
@@ -642,12 +674,13 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
   background:#fff;color:#1d4ed8;font:600 12.5px Inter,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.14)}
 .fno-float:hover,.fno-float:focus-visible{border-color:#1d4ed8}
 .fno-float[hidden]{display:none}
-/* phones: above public_nav.js's fixed bottom bar (62px + safe area, shown at <=700px) */
 @media(max-width:700px){.fno-float{bottom:calc(76px + env(safe-area-inset-bottom))}}
-@media(max-width:900px){.fno-regimes{grid-template-columns:1fr}
+@media(max-width:900px){.fno-tabs{flex-wrap:wrap}.fno-tabs .tab-btn{flex:1 1 auto;min-width:0;font-size:13px;padding:7px 10px}
+  .fno-pulse{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fno-dd .fno-dd-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fno-dd .fno-dd-strip>div:last-child{grid-column:span 2}
   .fno-chart.tall{height:380px}}
+@media(max-width:560px){.fno-pulse{grid-template-columns:repeat(2,minmax(0,1fr))}.fsc-grid{grid-template-columns:1fr}}
 
 
 .site-header{background:rgba(248,250,252,.94);border-bottom-color:rgba(15,23,42,.08)}
@@ -684,98 +717,114 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 <section class="screen-top" id="screen-top">
   <div class="company-hero">
     <p class="eyebrow">Derivatives screen</p>
-    <div class="title-row"><h1>F&amp;O OI &amp; flow scanner</h1><span id="fno-asof"></span></div>
-    <p class="thesis">Futures open interest, option flow and delivery across NSE F&amp;O stocks: which way OI is
-      building, and where this expiry&rsquo;s activity is unusual. Pick any stock for its daily and expiry history.</p>
-    <div class="decision-strip">
+    <div class="title-row"><h1>F&amp;O scanner</h1><span id="fno-asof"></span></div>
+    <p class="thesis">Futures range breakout, option early breakout and OI flow across NSE F&amp;O stocks.
+      Pick any stock for its expiry and daily history.</p>
+  </div>
+  <!-- ═══ 3 TAB BAR ═══ -->
+  <div class="fno-tabs" id="fno-tabs">
+    <button type="button" class="tab-btn active" id="fno-tab-desk" data-tab="desk">F&amp;O Desk</button>
+    <button type="button" class="tab-btn" id="fno-tab-levels" data-tab="levels">Symbol Levels</button>
+    <button type="button" class="tab-btn" id="fno-tab-all" data-tab="all">All F&amp;O Stocks</button>
+  </div>
+  <!-- ═══ TAB 1: F&O DESK ═══ -->
+  <div class="fno-pane active" id="fno-pane-desk">
+    <div class="fno-pulse">
+      <div><span>Fresh today</span><b id="fno-p-fresh">&mdash;</b></div>
+      <div><span>Active signals</span><b id="fno-p-active">&mdash;</b></div>
+      <div><span>Watchlist</span><b id="fno-p-watch">&mdash;</b></div>
+      <div><span>OI anchored</span><b id="fno-p-anchor">&mdash;</b></div>
+      <div><span>Option signals</span><b id="fno-p-opt">&mdash;</b></div>
+    </div>
+    <p class="screen-subnote" id="fno-desk-asof"></p>
+    <h3 class="fno-sh">Fresh breakout signals</h3>
+    <div class="fsc-grid" id="fno-fresh-cards"></div>
+    <h3 class="fno-sh">Active signals</h3>
+    <div class="fsc-grid" id="fno-active-cards"></div>
+    <h3 class="fno-sh">Watchlist &mdash; coiling near trigger</h3>
+    <div class="fsc-grid" id="fno-watch-cards"></div>
+    <h3 class="fno-sh">OI-anchored radar &amp; active</h3>
+    <div class="fsc-grid" id="fno-anchor-cards"></div>
+    <h3 class="fno-sh">Option early breakout<span class="fno-sh-sub" id="fno-opt-info"></span></h3>
+    <div class="fsc-grid" id="fno-opt-cards"></div>
+  </div>
+  <!-- ═══ TAB 2: SYMBOL LEVELS (deep-dive) ═══ -->
+  <div class="fno-pane" id="fno-pane-levels">
+    <section class="fno-dd" id="fno-dd" hidden>
+      <div class="company-hero">
+        <div class="title-row"><h2 class="fno-dd-title" id="fno-dd-sym">&mdash;</h2><span id="fno-dd-asof"></span></div>
+        <div class="fno-dd-ctl">
+          <div class="fno-pick">
+            <input id="fno-dd-q" class="fno-pick-in" type="search" role="combobox" aria-expanded="false"
+              aria-controls="fno-dd-list" aria-autocomplete="list" aria-label="Search F&amp;O stock"
+              autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Search F&amp;O stock">
+            <ul class="fno-pick-list" id="fno-dd-list" role="listbox" aria-label="F&amp;O stocks" hidden></ul>
+          </div>
+          <button type="button" class="segbtn fno-back" id="fno-back">&uarr; Back to F&amp;O Desk</button>
+        </div>
+        <div class="decision-strip fno-dd-strip">
+          <div><span>Spot</span><b id="fno-dd-spot">&mdash;</b></div>
+          <div><span>OI regime</span><b id="fno-dd-reg">&mdash;</b></div>
+          <div><span>Client MWPL (rank)</span><b id="fno-dd-cli">&mdash;</b></div>
+          <div><span>FUT OI rank</span><b id="fno-dd-foi">&mdash;</b></div>
+          <div><span>Put-call ratio (OI)</span><b id="fno-dd-pcr">&mdash;</b></div>
+        </div>
+        <p class="fno-dd-note" id="fno-dd-note"></p>
+      </div>
+      <article class="card fno-chart-card">
+        <h3>Price, futures OI and client MWPL</h3>
+        <div class="fno-legend" id="fno-lg-px"></div>
+        <div class="fno-chart tall" id="fno-ch-px"></div>
+        <p class="fno-key" id="fno-key-px"></p>
+      </article>
+      <article class="card fno-chart-card">
+        <h3>Delivery and net option flow, cumulative within each expiry</h3>
+        <div class="fno-legend" id="fno-lg-flow"></div>
+        <div class="fno-chart" id="fno-ch-flow"></div>
+        <p class="fno-credit">Charts by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView</a></p>
+      </article>
+      <h2 class="fno-h">Expiry history</h2>
+      <p class="screen-subnote">One row per monthly expiry. The live expiry shows the latest OI and MWPL; past expiries show
+        their peak. Click an expiry to see its days below.</p>
+      <div class="screen-scroll"><table id="fno-mon"><thead><tr id="fno-mon-h"></tr></thead><tbody id="fno-mon-b"></tbody></table></div>
+      <h2 class="fno-h">Daily data</h2>
+      <div class="screen-filters">
+        <label>Expiry<select id="fno-exp"></select></label>
+        <span class="screen-count" id="fno-day-count"></span>
+      </div>
+      <div class="screen-scroll fno-tall"><table id="fno-day"><thead><tr id="fno-day-h"></tr></thead><tbody id="fno-day-b"></tbody></table></div>
+      <p class="screen-subnote">OI build-up tags (long build-up, short build-up, short covering, long unwinding) describe how
+        price and futures OI moved together that day; quiet days are left blank.</p>
+    </section>
+    <p class="fno-empty" id="fno-dd-hint">Select a stock from the F&amp;O Desk or search above to see its detailed levels.</p>
+  </div>
+  <!-- ═══ TAB 3: ALL F&O STOCKS ═══ -->
+  <div class="fno-pane" id="fno-pane-all">
+    <div class="decision-strip" style="margin-bottom:16px">
       <div><span>OI uptrend regimes</span><b id="fno-n-up">&mdash;</b></div>
       <div><span>OI downtrend regimes</span><b id="fno-n-down">&mdash;</b></div>
-      <div><span>Extraordinary monthly activity</span><b id="fno-n-extra">&mdash;</b></div>
       <div><span>F&amp;O stocks tracked</span><b id="fno-n-all">&mdash;</b></div>
     </div>
-  </div>
-  <div class="fno-regimes">
-    <article class="card"><h3>Positional OI uptrend regime<span id="fno-up-n"></span></h3><div class="fno-rc-list" id="fno-up"></div></article>
-    <article class="card"><h3>Positional OI downtrend regime<span id="fno-down-n"></span></h3><div class="fno-rc-list" id="fno-down"></div></article>
-  </div>
-  <h2>OI &amp; flow scanner</h2>
-  <p class="screen-subnote">Every F&amp;O stock with its price trend, futures OI and this month&rsquo;s option and delivery
-    flow. Click a column to sort; click a row for that stock&rsquo;s history.</p>
-  <div class="screen-filters">
-    <label>Show<span class="seg" id="fno-f">
-      <button class="segbtn on" data-f="all">All stocks</button>
-      <button class="segbtn" data-f="up">OI uptrend regime</button>
-      <button class="segbtn" data-f="down">OI downtrend regime</button>
-      <button class="segbtn" data-f="extra">Extraordinary monthly activity</button></span></label>
-    <label>Search<input id="fno-q" type="search" placeholder="Symbol"></label>
-    <span class="screen-count" id="fno-count"></span>
-  </div>
-  <div class="screen-scroll fno-tall"><table id="fno-scan"><thead><tr id="fno-scan-h"></tr></thead>
-    <tbody id="fno-scan-b"><tr><td>Loading&hellip;</td></tr></tbody></table></div>
-  <h2 class="fno-h">Current expiry CE/PE &amp; delivery activity</h2>
-  <p class="screen-subnote">This expiry&rsquo;s call and put flow, the net of the two, and delivery value. Activity
-    flags mark an all-time high (ATH) or an unusual jump (Spike) against the stock&rsquo;s own history.</p>
-  <div class="screen-filters">
-    <label>Min |net option flow| (&#8377; Cr)<select id="fno-min">
-      <option value="0">Any</option><option value="2">2</option><option value="5" selected>5</option>
-      <option value="10">10</option><option value="25">25</option></select></label>
-    <span class="screen-count" id="fno-anom-count"></span>
-  </div>
-  <div class="screen-scroll"><table id="fno-anom"><thead><tr id="fno-anom-h"></tr></thead>
-    <tbody id="fno-anom-b"><tr><td>Loading&hellip;</td></tr></tbody></table></div>
-  <section class="fno-dd" id="fno-dd" hidden>
-    <div class="company-hero">
-      <div class="title-row"><h2 class="fno-dd-title" id="fno-dd-sym">&mdash;</h2><span id="fno-dd-asof"></span></div>
-      <div class="fno-dd-ctl">
-        <div class="fno-pick">
-          <input id="fno-dd-q" class="fno-pick-in" type="search" role="combobox" aria-expanded="false"
-            aria-controls="fno-dd-list" aria-autocomplete="list" aria-label="Search F&amp;O stock"
-            autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Search F&amp;O stock">
-          <ul class="fno-pick-list" id="fno-dd-list" role="listbox" aria-label="F&amp;O stocks" hidden></ul>
-        </div>
-        <button type="button" class="segbtn fno-back" id="fno-back">&uarr; Back to OI scanner</button>
-      </div>
-      <div class="decision-strip fno-dd-strip">
-        <div><span>Spot</span><b id="fno-dd-spot">&mdash;</b></div>
-        <div><span>OI regime</span><b id="fno-dd-reg">&mdash;</b></div>
-        <div><span>Client MWPL (rank)</span><b id="fno-dd-cli">&mdash;</b></div>
-        <div><span>FUT OI rank</span><b id="fno-dd-foi">&mdash;</b></div>
-        <div><span>Put-call ratio (OI)</span><b id="fno-dd-pcr">&mdash;</b></div>
-      </div>
-      <p class="fno-dd-note" id="fno-dd-note"></p>
-    </div>
-    <article class="card fno-chart-card">
-      <h3>Price, futures OI and client MWPL</h3>
-      <div class="fno-legend" id="fno-lg-px"></div>
-      <div class="fno-chart tall" id="fno-ch-px"></div>
-      <p class="fno-key" id="fno-key-px"></p>
-    </article>
-    <article class="card fno-chart-card">
-      <h3>Delivery and net option flow, cumulative within each expiry</h3>
-      <div class="fno-legend" id="fno-lg-flow"></div>
-      <div class="fno-chart" id="fno-ch-flow"></div>
-      <p class="fno-credit">Charts by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView</a></p>
-    </article>
-    <h2 class="fno-h">Expiry history</h2>
-    <p class="screen-subnote">One row per monthly expiry. The live expiry shows the latest OI and MWPL; past expiries show
-      their peak. Click an expiry to see its days below.</p>
-    <div class="screen-scroll"><table id="fno-mon"><thead><tr id="fno-mon-h"></tr></thead><tbody id="fno-mon-b"></tbody></table></div>
-    <h2 class="fno-h">Daily data</h2>
+    <p class="screen-subnote" id="fno-all-asof"></p>
     <div class="screen-filters">
-      <label>Expiry<select id="fno-exp"></select></label>
-      <span class="screen-count" id="fno-day-count"></span>
+      <label>Show<span class="seg" id="fno-f">
+        <button class="segbtn on" data-f="all">All stocks</button>
+        <button class="segbtn" data-f="up">OI uptrend regime</button>
+        <button class="segbtn" data-f="down">OI downtrend regime</button>
+        <button class="segbtn" data-f="extra">Extraordinary monthly activity</button></span></label>
+      <label>Search<input id="fno-q" type="search" placeholder="Symbol"></label>
+      <span class="screen-count" id="fno-count"></span>
     </div>
-    <div class="screen-scroll fno-tall"><table id="fno-day"><thead><tr id="fno-day-h"></tr></thead><tbody id="fno-day-b"></tbody></table></div>
-    <p class="screen-subnote">OI build-up tags (long build-up, short build-up, short covering, long unwinding) describe how
-      price and futures OI moved together that day; quiet days are left blank.</p>
-  </section>
+    <div class="screen-scroll fno-tall"><table id="fno-scan"><thead><tr id="fno-scan-h"></tr></thead>
+      <tbody id="fno-scan-b"><tr><td>Loading&hellip;</td></tr></tbody></table></div>
+  </div>
   <button type="button" class="segbtn fno-float" id="fno-float" hidden>&uarr; Back to scanner</button>
   <p class="fno-disclaimer">For information and education only. This page describes futures &amp; options market
     data &mdash; open interest, option flow and delivery. It is not investment advice or a recommendation to buy,
     sell or hold any security.</p>
 </section>
 </div>
-<script>window.__FNO__={up:"../../"};</script><script src="../../vendor/lightweight-charts-4.2.1.js"></script><script src="../../screens_fno.js?v=6070c55770"></script><script id="nav-sticky-js">
+<script>window.__FNO__={up:"../../"};</script><script src="../../vendor/lightweight-charts-4.2.1.js"></script><script src="../../screens_fno.js?v=ea01e46ad0"></script><script id="nav-sticky-js">
 (function(){
   /* Publish row 1's REAL height as --nav1-h so row 2 pins exactly under it. Measured, not assumed:
      the bucket row wraps at narrow widths and the standalone nav carries a logo the dashboard does
@@ -805,5 +854,5 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 </script>
 <footer><a href="https://arthinsight.com/">arthinsight.com</a></footer>
 </div>
-<script src="/public_nav.js?v=cda495b254"></script></body>
+</body>
 </html>
