@@ -1113,9 +1113,295 @@
         (exp.length ? '. OI expansion: ' + esc(exp.join(', ')) + '.' : '.')
       : '';
   }
+  /* ═══ TAB 2 Sections 01+02: Option Flow & Active Levels (V2) ═══ */
+  var chainMode = '8', lastCsv = '';
+
+  function fmtCr(v) {
+    if (!isNum(v)) return '\u2014';
+    var n = Number(v);
+    return (n >= 0 ? '+' : '\u2212') + '\u20B9' + Math.abs(n).toFixed(2);
+  }
+  function ddmm(s) {
+    if (!s) return '\u2014';
+    var p = String(s).split('-');
+    return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : s;
+  }
+  function bandStatusClass(t, p) {
+    if (p == null) return '';
+    if (t === 'ce' || t === 'net') return p >= 80 ? 'bear' : p <= 20 ? 'bull' : 'info';
+    return p >= 80 ? 'bull' : p <= 20 ? 'bear' : 'info';
+  }
+  function bandStatusText(t, p) {
+    if (p == null) return '';
+    var hi = p >= 80, lo = p <= 20;
+    if (t === 'ce') return hi ? 'Very High (top 20%)' : lo ? 'Very Low (bottom 20%)' : 'Normal range';
+    if (t === 'pe') return hi ? 'Very High (top 20%)' : lo ? 'Very Low (bottom 20%)' : 'Normal range';
+    return hi ? 'Extreme high' : lo ? 'Extreme low' : 'Normal range';
+  }
+  function wallBadge(st) {
+    if (!st) return '';
+    var c = st === 'BROKEN' ? 'bear' : st === 'TESTED' || st === 'CUTTING' ? 'warn' : 'bull';
+    return '<span class="pill ' + c + '">' + esc(st) + '</span>';
+  }
+  function futBadge(reg, dayReg) {
+    if (!reg && !dayReg) return '\u2014';
+    var txt = reg || dayReg || '';
+    var c = /long|uptrend|covering/i.test(txt) ? 'bull' : /short|downtrend|unwinding/i.test(txt) ? 'bear' : 'info';
+    return '<span class="pill ' + c + '">' + esc(txt) + '</span>';
+  }
+
+  function renderFutStrip(fut) {
+    var el = $('dFutStrip');
+    if (!el || !fut) { if (el) el.style.display = 'none'; return; }
+    el.style.display = '';
+    var items = [
+      ['OI Regime', futBadge(fut.oi_regime, fut.day_regime)],
+      ['Spot', '\u20B9' + fmt(fut.spot, 1)],
+      ['20D Ret', signed(fut.ret_20d, 1, '%')],
+      ['vs 50D', signed(fut.vs_50dma, 1, '%')],
+      ['vs 200D', signed(fut.vs_200dma, 1, '%')],
+      ['FUT OI Rank', isNum(fut.fut_oi_rank) ? fmt(fut.fut_oi_rank, 0) : '\u2014'],
+      ['Cli MWPL', isNum(fut.cli_mwpl) ? fmt(fut.cli_mwpl, 1) + '%' : '\u2014'],
+      ['PCR (OI)', fmt(fut.pcr_oi, 2)],
+      ['Deliv 20D', isNum(fut.deliv_20d) ? fmt(fut.deliv_20d, 1) + '%' : '\u2014']
+    ];
+    el.innerHTML = items.map(function (kv) {
+      return '<span class="fut-kv"><span class="k">' + esc(kv[0]) + '</span><span class="v">' + kv[1] + '</span></span>';
+    }).join('') + ((fut.flags || []).length ? ' ' + (fut.flags || []).map(function (f) {
+      return '<span class="pill warn">' + esc(f) + '</span>';
+    }).join(' ') : '');
+  }
+
+  function renderFlowKpis(flow) {
+    var el = $('dFlowKpis');
+    if (!el || !flow || !(flow.rows || []).length) { if (el) el.innerHTML = ''; return; }
+    var lat = flow.rows[flow.rows.length - 1];
+    function kpi(label, field, bField) {
+      var v = lat[field], b = lat[bField] || {};
+      var cls = bandStatusClass(field, b.pct);
+      var txt = bandStatusText(field, b.pct);
+      return '<div class="kpi"><div class="kpi-head">' + esc(label) + '</div>' +
+        '<div class="kpi-val">' + fmtCr(v) + '</div>' +
+        (b.pct != null ? '<span class="pill ' + cls + '">' + esc(txt) + '</span>' : '') +
+        (b.p25 != null ? '<div class="kpi-band">p25\u2013p75: ' + fmtCr(b.p25) + ' to ' + fmtCr(b.p75) + '</div>' : '') +
+        '</div>';
+    }
+    el.innerHTML = kpi('Call Flow (CE)', 'ce', 'ce_b') + kpi('Put Flow (PE)', 'pe', 'pe_b') + kpi('Net Flow (PE\u2212CE)', 'net', 'net_b');
+  }
+
+  function renderCycleStatus(flow) {
+    var el = $('dFlowStrip');
+    if (!el || !flow) { if (el) el.innerHTML = ''; return; }
+    var sig = flow.break_signal;
+    var cls = !sig || sig === 'sellers_range' ? 'info' : /bullish/i.test(sig) ? 'bull' : /bearish/i.test(sig) ? 'bear' : 'warn';
+    var txt = !sig || sig === 'sellers_range'
+      ? 'Inside opening cycle range \u2014 no breakout yet'
+      : (flow.break_signal || '').replace(/_/g, ' ') + ' on ' + ddmm(flow.break_date) + ' (' + (flow.break_dte || '?') + ' DTE)';
+    el.innerHTML = '<div class="strip ' + cls + '"><span class="strip-label">Cycle Status</span><span class="strip-val">' + esc(txt) + '</span></div>';
+  }
+
+  function renderBandChart(elId, rows, field, bField, opts) {
+    var el = $(elId);
+    if (!el || !rows || !rows.length) { if (el) el.innerHTML = ''; return; }
+    opts = opts || {};
+    var W = opts.width || 540, H = opts.height || 215;
+    var pad = { top: 20, right: 20, bottom: 32, left: 50 };
+    var cw = W - pad.left - pad.right, ch = H - pad.top - pad.bottom;
+    var color = opts.color || '#2563eb';
+    var allY = [], i;
+    for (i = 0; i < rows.length; i++) {
+      if (isNum(rows[i][field])) allY.push(Number(rows[i][field]));
+      var b = rows[i][bField] || {};
+      if (isNum(b.p10)) allY.push(b.p10);
+      if (isNum(b.p90)) allY.push(b.p90);
+    }
+    if (opts.includeZero) allY.push(0);
+    if (!allY.length) { el.innerHTML = ''; return; }
+    var yMin = Math.min.apply(null, allY), yMax = Math.max.apply(null, allY);
+    var yPad = (yMax - yMin) * 0.1 || 1; yMin -= yPad; yMax += yPad;
+    function sx(j) { return pad.left + (j / Math.max(rows.length - 1, 1)) * cw; }
+    function sy(v) { return pad.top + (1 - (v - yMin) / (yMax - yMin)) * ch; }
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:' + W + 'px">';
+    var poly90 = [], poly90r = [], poly75 = [], poly75r = [], med = [], pts = [];
+    for (i = 0; i < rows.length; i++) {
+      b = rows[i][bField] || {};
+      if (isNum(b.p10) && isNum(b.p90)) { poly90.push(sx(i) + ',' + sy(b.p90)); poly90r.unshift(sx(i) + ',' + sy(b.p10)); }
+      if (isNum(b.p25) && isNum(b.p75)) { poly75.push(sx(i) + ',' + sy(b.p75)); poly75r.unshift(sx(i) + ',' + sy(b.p25)); }
+      if (isNum(b.p50)) med.push(sx(i) + ',' + sy(b.p50));
+      if (isNum(rows[i][field])) pts.push(sx(i) + ',' + sy(rows[i][field]));
+    }
+    if (poly90.length) svg += '<polygon points="' + poly90.concat(poly90r).join(' ') + '" fill="' + color + '" opacity="0.06"/>';
+    if (poly75.length) svg += '<polygon points="' + poly75.concat(poly75r).join(' ') + '" fill="' + color + '" opacity="0.12"/>';
+    if (med.length > 1) svg += '<polyline points="' + med.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="1" stroke-dasharray="4,3" opacity="0.5"/>';
+    if (opts.includeZero && yMin < 0 && yMax > 0) svg += '<line x1="' + pad.left + '" x2="' + (pad.left + cw) + '" y1="' + sy(0) + '" y2="' + sy(0) + '" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"/>';
+    if (opts.breakDate) { for (i = 0; i < rows.length; i++) { if (rows[i].date === opts.breakDate) { svg += '<line x1="' + sx(i) + '" x2="' + sx(i) + '" y1="' + pad.top + '" y2="' + (pad.top + ch) + '" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4,2"/>'; break; } } }
+    if (pts.length > 1) svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2"/>';
+    for (i = 0; i < rows.length; i++) { if (isNum(rows[i][field])) svg += '<circle cx="' + sx(i) + '" cy="' + sy(rows[i][field]) + '" r="3" fill="' + color + '" opacity="0.7"/>'; }
+    var step = Math.max(1, Math.round(rows.length / 6));
+    for (i = 0; i < rows.length; i += step) svg += '<text x="' + sx(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="#94a3b8">' + rows[i].dte + 'd</text>';
+    if (rows.length > 1) { var last = rows.length - 1; svg += '<text x="' + sx(last) + '" y="' + (H - 6) + '" text-anchor="end" font-size="10" fill="#94a3b8">' + rows[last].dte + 'd</text>'; }
+    for (i = 0; i <= 4; i++) { var yv = yMin + (yMax - yMin) * (1 - i / 4); svg += '<text x="' + (pad.left - 4) + '" y="' + (pad.top + ch * i / 4 + 3) + '" text-anchor="end" font-size="10" fill="#94a3b8">' + Math.round(yv) + '</text>'; }
+    svg += '</svg>';
+    el.innerHTML = svg + '<div class="bp-legend"><span style="color:' + color + '">\u25CF Current</span> <span style="opacity:.5">\u2500\u2500 p50</span> <span style="opacity:.3">\u2588 p25\u2013p75</span> <span style="opacity:.15">\u2588 p10\u2013p90</span>' + (opts.breakDate ? ' <span style="color:#d97706">\u2502 Shift</span>' : '') + '</div>';
+  }
+
+  function renderWallsKpis(walls) {
+    if (!walls) return;
+    var anc = walls.anchor || {}, d = (walls.days || []).length ? walls.days[walls.days.length - 1] : {};
+    var sig = walls.break_signal;
+    var sigCls = isNum(d.fut) && isNum(anc.box_hi) && d.fut > anc.box_hi ? 'bull' : isNum(d.fut) && isNum(anc.box_lo) && d.fut < anc.box_lo ? 'bear' : 'info';
+    var sigTxt = sig && sig !== 'sellers_range' ? sig.replace(/_/g, ' ') : 'Inside opening range';
+    var el;
+    el = $('dWallTitle'); if (el) el.textContent = 'Active Levels \u2014 ' + (walls.expiry || '');
+    el = $('dWallSig'); if (el) el.innerHTML = '<span class="pill ' + sigCls + '">' + esc(sigTxt) + '</span>';
+    el = $('dWallSub'); if (el) el.textContent = (walls.active_count || 0) + ' of ' + (walls.listed_count || 0) + ' listed strikes active, lot ' + (walls.lot || '?');
+    el = $('dBoxVal'); if (el) el.innerHTML = isNum(anc.box_lo) ? '\u20B9' + fmt(anc.box_lo, 0) + ' \u2013 \u20B9' + fmt(anc.box_hi, 0) : '\u2014';
+    el = $('dBoxSub'); if (el) el.textContent = 'Opening cycle range (day-1 straddle)';
+    el = $('dPeVal'); if (el) el.innerHTML = isNum(d.cur_pe_wall) ? '\u20B9' + fmt(d.cur_pe_wall, 0) : '\u2014';
+    el = $('dPeSub'); if (el) el.textContent = 'Active PE floor' + (isNum(anc.init_pe_wall) ? ' (started \u20B9' + fmt(anc.init_pe_wall, 0) + ')' : '');
+    el = $('dCeVal'); if (el) el.innerHTML = isNum(d.cur_ce_wall) ? '\u20B9' + fmt(d.cur_ce_wall, 0) : '\u2014';
+    el = $('dCeSub'); if (el) el.textContent = 'Active CE ceiling' + (isNum(anc.init_ce_wall) ? ' (started \u20B9' + fmt(anc.init_ce_wall, 0) + ')' : '');
+  }
+
+  function renderBrokenWalls(walls) {
+    var el = $('dBreaks');
+    if (!el || !walls) { if (el) el.innerHTML = ''; return; }
+    var ev = walls.events || [];
+    if (!ev.length) { el.innerHTML = '<div class="strip bull"><span class="strip-label">Walls</span><span class="strip-val">No broken walls this cycle</span></div>'; return; }
+    el.innerHTML = '<div class="strip bear"><span class="strip-label">Broken (' + ev.length + ')</span><span class="strip-val">' +
+      ev.map(function (e) { return esc(e.side) + ' \u20B9' + fmt(e.strike, 0) + ' on ' + ddmm(e.date) + ' (' + fmtCr(e.cf_cr) + ')'; }).join(' \u00B7 ') + '</span></div>';
+  }
+
+  function renderLadder(walls) {
+    var track = $('dLadder'), ticks = $('dTicks');
+    if (!track || !ticks || !walls) { if (track) track.innerHTML = ''; if (ticks) ticks.innerHTML = ''; return; }
+    var anc = walls.anchor || {}, d = (walls.days || []).length ? walls.days[walls.days.length - 1] : {};
+    var pe = d.cur_pe_wall, ce = d.cur_ce_wall, fu = d.fut;
+    if (!isNum(pe) || !isNum(ce) || !isNum(fu)) { track.innerHTML = ''; ticks.innerHTML = ''; return; }
+    var stp = walls.step || 50, all = [pe, ce, fu];
+    if (isNum(anc.box_lo)) all.push(anc.box_lo);
+    if (isNum(anc.box_hi)) all.push(anc.box_hi);
+    var lo = Math.min.apply(null, all) - stp * 2, hi = Math.max.apply(null, all) + stp * 2, rng = hi - lo || 1;
+    function pct(v) { return ((v - lo) / rng * 100).toFixed(1) + '%'; }
+    track.innerHTML = '<div class="bp-axis"></div>' +
+      (isNum(anc.box_lo) && isNum(anc.box_hi) ? '<div class="bp-band" style="left:' + pct(anc.box_lo) + ';right:' + (100 - parseFloat(pct(anc.box_hi))).toFixed(1) + '%"></div>' : '') +
+      '<div class="bp-marker bp-marker-pe" style="left:' + pct(pe) + '"><div class="bp-tag below">\u20B9' + fmt(pe, 0) + '</div></div>' +
+      '<div class="bp-marker bp-marker-ce" style="left:' + pct(ce) + '"><div class="bp-tag above">\u20B9' + fmt(ce, 0) + '</div></div>' +
+      '<div class="bp-marker bp-marker-fut" style="left:' + pct(fu) + '"><div class="bp-tag above">Fut \u20B9' + fmt(fu, 0) + '</div></div>';
+    ticks.innerHTML = '<span>' + fmt(lo, 0) + '</span><span>' + fmt((lo + hi) / 2, 0) + '</span><span>' + fmt(hi, 0) + '</span>';
+  }
+
+  function renderChainTable(walls) {
+    var body = $('dChainBody'), meta = $('dStrikeMeta');
+    if (!body || !walls || !(walls.chain || []).length) { if (body) body.innerHTML = ''; return; }
+    var chain = walls.chain;
+    chain.forEach(function (s) { s._totVal = Math.abs(s.ce.in_cr || 0) + Math.abs(s.ce.out_cr || 0) + Math.abs(s.pe.in_cr || 0) + Math.abs(s.pe.out_cr || 0); });
+    var sorted = chain.slice().sort(function (a, b) { return b._totVal - a._totVal; });
+    var keep;
+    if (chainMode === 'all') { keep = sorted; }
+    else {
+      var n = chainMode === '15' ? 15 : 8, must = {}, added = {};
+      chain.forEach(function (s) { if (s.is_atm || s.is_pe_wall || s.is_ce_wall) must[s.strike] = 1; });
+      keep = [];
+      sorted.forEach(function (s) { if ((keep.length < n || must[s.strike]) && !added[s.strike]) { keep.push(s); added[s.strike] = 1; } });
+      keep.sort(function (a, b) { return a.strike - b.strike; });
+    }
+    body.innerHTML = keep.map(function (s) {
+      var tags = [];
+      if (s.is_atm) tags.push('ATM');
+      if (s.is_pe_wall) tags.push('PE Wall');
+      if (s.is_ce_wall) tags.push('CE Wall');
+      return '<tr' + (s.is_atm ? ' class="atm"' : '') + '>' +
+        '<td>' + wallBadge(s.ce.st) + '</td><td>' + fmtCr(s.ce.cf_cr) + '</td><td>' + fmtCr(s.ce.out_cr) + '</td><td>' + fmtCr(s.ce.in_cr) + '</td>' +
+        '<td class="strike"><b>\u20B9' + fmt(s.strike, 0) + '</b>' + (s._totVal > 0 ? ' <small>(\u20B9' + fmt(s._totVal, 1) + ' Cr)</small>' : '') + (tags.length ? '<br><small>' + tags.join(' \u00B7 ') + '</small>' : '') + '</td>' +
+        '<td>' + fmtCr(s.pe.in_cr) + '</td><td>' + fmtCr(s.pe.out_cr) + '</td><td>' + fmtCr(s.pe.cf_cr) + '</td><td>' + wallBadge(s.pe.st) + '</td></tr>';
+    }).join('');
+    if (meta) meta.textContent = keep.length + ' of ' + chain.length + ' strikes shown';
+  }
+
+  function renderDailyLog(walls, flow) {
+    var body = $('dDailyBody'), logMeta = $('dDailyMeta');
+    if (!body || !walls || !(walls.days || []).length) { if (body) body.innerHTML = ''; return; }
+    var days = walls.days, anc = walls.anchor || {}, flowMap = {};
+    if (flow && flow.rows) flow.rows.forEach(function (r) { flowMap[r.date] = r; });
+    var csvLines = ['Date,DTE,Futures,vs Box,PE Wall,CE Wall,PE OTM,CE OTM,Skew,Signal,Cum Call,Cum Put,Cum Net'];
+    var firstStrict = null;
+    for (var i = 0; i < days.length; i++) { if (days[i].sig && days[i].sig !== 'sellers_range' && !firstStrict) firstStrict = days[i].date; }
+    body.innerHTML = days.map(function (dy) {
+      var fr = flowMap[dy.date] || {};
+      var vsBox = '';
+      if (isNum(dy.fut) && isNum(anc.box_hi) && isNum(anc.box_lo)) {
+        if (dy.fut > anc.box_hi) vsBox = '+' + ((dy.fut - anc.box_hi) / anc.box_hi * 100).toFixed(1) + '% above';
+        else if (dy.fut < anc.box_lo) vsBox = ((dy.fut - anc.box_lo) / anc.box_lo * 100).toFixed(1) + '% below';
+        else vsBox = 'Inside';
+      }
+      var sigCls = !dy.sig || dy.sig === 'sellers_range' ? '' : /bullish/i.test(dy.sig) ? ' day-bull' : /bearish/i.test(dy.sig) ? ' day-bear' : ' day-watch';
+      if (dy.date === firstStrict) sigCls += ' day-first';
+      var skew = '';
+      if (isNum(dy.ce_otm) && isNum(dy.pe_otm)) {
+        if (dy.fut > (anc.box_hi || Infinity)) skew = dy.ce_otm < 0 ? 'CE writers losing' : (dy.pe_otm > 0 && dy.ce_otm > 0 ? 'P/C ' + (dy.pe_otm / dy.ce_otm).toFixed(1) : '');
+        else if (dy.fut < (anc.box_lo || -Infinity)) skew = dy.pe_otm < 0 ? 'PE writers losing' : (dy.pe_otm > 0 && dy.ce_otm > 0 ? 'C/P ' + (dy.ce_otm / dy.pe_otm).toFixed(1) : '');
+      }
+      csvLines.push([dy.date, dy.dte, dy.fut, vsBox, dy.cur_pe_wall, dy.cur_ce_wall, dy.pe_otm, dy.ce_otm, skew, dy.sig || '', fr.ce || '', fr.pe || '', fr.net || ''].join(','));
+      return '<tr class="' + sigCls.trim() + '"><td>' + ddmm(dy.date) + '</td><td>' + (dy.dte != null ? dy.dte : '') + '</td><td>\u20B9' + fmt(dy.fut, 1) + '</td><td>' + esc(vsBox) + '</td>' +
+        '<td>\u20B9' + fmt(dy.cur_pe_wall, 0) + '</td><td>\u20B9' + fmt(dy.cur_ce_wall, 0) + '</td><td>' + fmtCr(dy.pe_otm) + '</td><td>' + fmtCr(dy.ce_otm) + '</td>' +
+        '<td>' + esc(skew) + '</td><td>' + (dy.sig ? '<span class="pill ' + (dy.sig === 'sellers_range' ? 'info' : /bullish/i.test(dy.sig) ? 'bull' : 'bear') + '">' + esc((dy.sig || '').replace(/_/g, ' ')) + '</span>' : '') + '</td>' +
+        '<td>' + fmtCr(fr.ce) + '</td><td>' + fmtCr(fr.pe) + '</td><td>' + fmtCr(fr.net) + '</td></tr>';
+    }).join('');
+    lastCsv = csvLines.join('\n');
+    if (logMeta) logMeta.textContent = days.length + ' sessions, ' + (walls.expiry || '') + ' expiry';
+  }
+
+  function renderOptionSections(d) {
+    var sec01 = $('fno-opt-flow-sec'), sec02 = $('fno-opt-levels-sec'), futDiv = $('dFutDiv');
+    if (d.flow && (d.flow.rows || []).length) {
+      if (sec01) sec01.style.display = '';
+      renderFutStrip(d.fut);
+      renderFlowKpis(d.flow);
+      renderCycleStatus(d.flow);
+      renderBandChart('dChartCe', d.flow.rows, 'ce', 'ce_b', { color: '#dc2626', width: 540, height: 215, breakDate: d.flow.break_date });
+      renderBandChart('dChartPe', d.flow.rows, 'pe', 'pe_b', { color: '#16a34a', width: 540, height: 215, breakDate: d.flow.break_date });
+      renderBandChart('dChartNet', d.flow.rows, 'net', 'net_b', { color: '#2563eb', width: 1100, height: 230, signed: true, includeZero: true, showP10: true, breakDate: d.flow.break_date });
+    } else { if (sec01) sec01.style.display = 'none'; }
+    if (d.walls && (d.walls.days || []).length) {
+      if (sec02) sec02.style.display = '';
+      renderWallsKpis(d.walls);
+      renderBrokenWalls(d.walls);
+      renderLadder(d.walls);
+      renderChainTable(d.walls);
+      renderDailyLog(d.walls, d.flow);
+    } else { if (sec02) sec02.style.display = 'none'; }
+    if (futDiv) futDiv.style.display = (d.flow || d.walls) ? '' : 'none';
+  }
+
+  function wireOptionSections() {
+    var chainBtn = $('dChainBtn'), dailyBtn = $('dDailyBtn'), csvBtn = $('dCopyCsvBtn'), modeEl = $('dChainMode');
+    if (chainBtn) chainBtn.addEventListener('click', function () {
+      chainBtn.classList.add('active'); if (dailyBtn) dailyBtn.classList.remove('active');
+      var cw = $('dChainWrap'), dw = $('dDailyWrap');
+      if (cw) cw.style.display = ''; if (dw) dw.style.display = 'none';
+    });
+    if (dailyBtn) dailyBtn.addEventListener('click', function () {
+      dailyBtn.classList.add('active'); if (chainBtn) chainBtn.classList.remove('active');
+      var cw = $('dChainWrap'), dw = $('dDailyWrap');
+      if (cw) cw.style.display = 'none'; if (dw) dw.style.display = '';
+    });
+    if (csvBtn) csvBtn.addEventListener('click', function () {
+      if (lastCsv && navigator.clipboard) navigator.clipboard.writeText(lastCsv);
+    });
+    if (modeEl) modeEl.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-cm]');
+      if (!btn) return;
+      chainMode = btn.getAttribute('data-cm');
+      [].forEach.call(modeEl.querySelectorAll('.fpill'), function (b) { b.classList.toggle('active', b === btn); });
+      if (DD.data && DD.data.walls) renderChainTable(DD.data.walls);
+    });
+  }
+
   function renderStock(d) {
     DD.data = d;
     renderHero(d);
+    try { renderOptionSections(d); } catch (e) { /* sections 01+02 fail-soft */ }
     try { renderCharts(d.chart); } catch (e) { dropCharts(); $('fno-lg-px').textContent = 'Charts could not load.'; }
     var latest = renderMonthly(d.monthly);
     if (latest) { renderDaily(latest); } else { ddHead('fno-day-h', DCOLS); $('fno-day-b').innerHTML = ''; }
@@ -1226,6 +1512,7 @@
       if (tr) { renderDaily(tr.getAttribute('data-exp')); }
     });
     $('fno-exp').addEventListener('change', function () { renderDaily(this.value); });
+    wireOptionSections();
     window.__FNO_SELECT__ = function (sym) { showStock(sym, true); };
     var want = (/[?&]sym=([^&#]+)/.exec(location.search) || [])[1];
     want = want ? decodeURIComponent(want).toUpperCase() : null;
