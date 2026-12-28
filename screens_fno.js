@@ -1200,49 +1200,126 @@
     el.innerHTML = '<div class="strip ' + cls + '"><span class="strip-label">Cycle Status</span><span class="strip-val">' + esc(txt) + '</span></div>';
   }
 
+  var _bandTip;
+  function _ensureTip() {
+    if (_bandTip) return;
+    _bandTip = document.createElement('div');
+    _bandTip.className = 'bp-tip';
+    _bandTip.style.cssText = 'display:none;position:fixed;z-index:9999;background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.12);pointer-events:none;max-width:260px';
+    document.body.appendChild(_bandTip);
+  }
+  function _showTip(ev, html) {
+    _ensureTip();
+    _bandTip.innerHTML = html;
+    _bandTip.style.display = 'block';
+    var x = ev.clientX + 14, y = ev.clientY + 14;
+    var r = _bandTip.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 10) x = ev.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 10) y = ev.clientY - r.height - 14;
+    _bandTip.style.left = x + 'px';
+    _bandTip.style.top = y + 'px';
+  }
+  function _hideTip() { if (_bandTip) _bandTip.style.display = 'none'; }
+  function _fmtN(v, s) {
+    if (v == null || !isFinite(v)) return '\u2014';
+    var out = Math.round(v).toLocaleString('en-IN');
+    return (s && v > 0) ? '+' + out : out;
+  }
+
   function renderBandChart(elId, rows, field, bField, opts) {
     var el = $(elId);
     if (!el || !rows || !rows.length) { if (el) el.innerHTML = ''; return; }
     opts = opts || {};
     var W = opts.width || 540, H = opts.height || 215;
-    var pad = { top: 20, right: 20, bottom: 32, left: 50 };
-    var cw = W - pad.left - pad.right, ch = H - pad.top - pad.bottom;
+    var M = { top: 18, right: 16, bottom: 28, left: 48 };
+    var pw = W - M.left - M.right, ph = H - M.top - M.bottom;
     var color = opts.color || '#2563eb';
-    var allY = [], i;
-    for (i = 0; i < rows.length; i++) {
-      if (isNum(rows[i][field])) allY.push(Number(rows[i][field]));
-      var b = rows[i][bField] || {};
-      if (isNum(b.p10)) allY.push(b.p10);
-      if (isNum(b.p90)) allY.push(b.p90);
+    var n = rows.length, i, b;
+    var allY = [];
+    for (i = 0; i < n; i++) {
+      allY.push(Number(rows[i][field]));
+      b = rows[i][bField];
+      if (b) { allY.push(b.p25, b.p75, b.p90); if (opts.showP10) allY.push(b.p10); }
     }
     if (opts.includeZero) allY.push(0);
-    if (!allY.length) { el.innerHTML = ''; return; }
-    var yMin = Math.min.apply(null, allY), yMax = Math.max.apply(null, allY);
-    var yPad = (yMax - yMin) * 0.1 || 1; yMin -= yPad; yMax += yPad;
-    function sx(j) { return pad.left + (j / Math.max(rows.length - 1, 1)) * cw; }
-    function sy(v) { return pad.top + (1 - (v - yMin) / (yMax - yMin)) * ch; }
+    var filtered = [];
+    for (i = 0; i < allY.length; i++) { if (isNum(allY[i])) filtered.push(Number(allY[i])); }
+    if (!filtered.length) { el.innerHTML = ''; return; }
+    var yMin = Math.min.apply(null, filtered), yMax = Math.max.apply(null, filtered);
+    var span = (yMax - yMin) || 100;
+    yMin -= span * 0.08; yMax += span * 0.10;
+    function sx(j) { return M.left + (n <= 1 ? pw / 2 : (j / (n - 1)) * pw); }
+    function sy(v) { return M.top + ph - ((v - yMin) / (yMax - yMin)) * ph; }
+
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:' + W + 'px">';
-    var poly90 = [], poly90r = [], poly75 = [], poly75r = [], med = [], pts = [];
-    for (i = 0; i < rows.length; i++) {
-      b = rows[i][bField] || {};
-      if (isNum(b.p10) && isNum(b.p90)) { poly90.push(sx(i) + ',' + sy(b.p90)); poly90r.unshift(sx(i) + ',' + sy(b.p10)); }
-      if (isNum(b.p25) && isNum(b.p75)) { poly75.push(sx(i) + ',' + sy(b.p75)); poly75r.unshift(sx(i) + ',' + sy(b.p25)); }
-      if (isNum(b.p50)) med.push(sx(i) + ',' + sy(b.p50));
-      if (isNum(rows[i][field])) pts.push(sx(i) + ',' + sy(rows[i][field]));
+    for (i = 0; i <= 4; i++) {
+      var gv = yMin + ((yMax - yMin) * i) / 4, gy = sy(gv);
+      svg += '<line x1="' + M.left + '" y1="' + gy.toFixed(1) + '" x2="' + (W - M.right) + '" y2="' + gy.toFixed(1) + '" stroke="#f1f5f9"/>';
+      svg += '<text x="' + (M.left - 7) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#64748b">' + _fmtN(gv) + '</text>';
     }
-    if (poly90.length) svg += '<polygon points="' + poly90.concat(poly90r).join(' ') + '" fill="' + color + '" opacity="0.06"/>';
-    if (poly75.length) svg += '<polygon points="' + poly75.concat(poly75r).join(' ') + '" fill="' + color + '" opacity="0.12"/>';
-    if (med.length > 1) svg += '<polyline points="' + med.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="1" stroke-dasharray="4,3" opacity="0.5"/>';
-    if (opts.includeZero && yMin < 0 && yMax > 0) svg += '<line x1="' + pad.left + '" x2="' + (pad.left + cw) + '" y1="' + sy(0) + '" y2="' + sy(0) + '" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"/>';
-    if (opts.breakDate) { for (i = 0; i < rows.length; i++) { if (rows[i].date === opts.breakDate) { svg += '<line x1="' + sx(i) + '" x2="' + sx(i) + '" y1="' + pad.top + '" y2="' + (pad.top + ch) + '" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4,2"/>'; break; } } }
-    if (pts.length > 1) svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2"/>';
-    for (i = 0; i < rows.length; i++) { if (isNum(rows[i][field])) svg += '<circle cx="' + sx(i) + '" cy="' + sy(rows[i][field]) + '" r="3" fill="' + color + '" opacity="0.7"/>'; }
-    var step = Math.max(1, Math.round(rows.length / 6));
-    for (i = 0; i < rows.length; i += step) svg += '<text x="' + sx(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="#94a3b8">' + rows[i].dte + 'd</text>';
-    if (rows.length > 1) { var last = rows.length - 1; svg += '<text x="' + sx(last) + '" y="' + (H - 6) + '" text-anchor="end" font-size="10" fill="#94a3b8">' + rows[last].dte + 'd</text>'; }
-    for (i = 0; i <= 4; i++) { var yv = yMin + (yMax - yMin) * (1 - i / 4); svg += '<text x="' + (pad.left - 4) + '" y="' + (pad.top + ch * i / 4 + 3) + '" text-anchor="end" font-size="10" fill="#94a3b8">' + Math.round(yv) + '</text>'; }
+    if (opts.includeZero && yMin < 0 && yMax > 0) {
+      svg += '<line x1="' + M.left + '" y1="' + sy(0).toFixed(1) + '" x2="' + (W - M.right) + '" y2="' + sy(0).toFixed(1) + '" stroke="#cbd5e1" stroke-width="1.2"/>';
+    }
+    var topPts = [], botPts = [];
+    for (i = 0; i < n; i++) {
+      b = rows[i][bField];
+      if (b && isNum(b.p25) && isNum(b.p75)) {
+        topPts.push(sx(i).toFixed(1) + ',' + sy(b.p75).toFixed(1));
+        botPts.unshift(sx(i).toFixed(1) + ',' + sy(b.p25).toFixed(1));
+      }
+    }
+    if (topPts.length >= 2) svg += '<polygon points="' + topPts.concat(botPts).join(' ') + '" fill="rgba(148,163,184,0.22)"/>';
+    function polyLine(fn, stroke, w, dash) {
+      var pts = [];
+      for (var j = 0; j < n; j++) { var v = fn(rows[j]); if (v != null && isNum(v)) pts.push(sx(j).toFixed(1) + ',' + sy(v).toFixed(1)); }
+      if (pts.length < 2) return '';
+      return '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + stroke + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' stroke-linejoin="round" stroke-linecap="round"/>';
+    }
+    if (opts.showP10) svg += polyLine(function (r) { return r[bField] ? r[bField].p10 : null; }, '#94a3b8', 1.2, '4,4');
+    svg += polyLine(function (r) { return r[bField] ? r[bField].p90 : null; }, '#94a3b8', 1.2, '4,4');
+    svg += polyLine(function (r) { return r[bField] ? r[bField].p50 : null; }, '#64748b', 1.1, '2,3');
+    if (opts.breakDate) {
+      for (i = 0; i < n; i++) {
+        if (rows[i].date === opts.breakDate) {
+          var bx = sx(i), by = sy(rows[i][field]);
+          svg += '<line x1="' + bx.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y1="' + M.top + '" y2="' + (H - M.bottom).toFixed(1) + '" stroke="#d97706" stroke-width="1.4" stroke-dasharray="4,3"/>';
+          svg += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="4.5" fill="#d97706" stroke="#fff" stroke-width="1.5"/>';
+          var anchor = i > n * 0.7 ? 'end' : 'start';
+          var lx = i > n * 0.7 ? Math.max(M.left + 2, bx - 5) : Math.min(W - M.right - 2, bx + 5);
+          svg += '<text x="' + lx.toFixed(1) + '" y="' + (M.top + 10).toFixed(1) + '" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="' + anchor + '">Range shift (' + dayShort(rows[i].date) + ')</text>';
+          break;
+        }
+      }
+    }
+    svg += polyLine(function (r) { return r[field]; }, color, 2.5, '');
+    var last = rows[n - 1];
+    if (isNum(last[field])) svg += '<circle cx="' + sx(n - 1).toFixed(1) + '" cy="' + sy(last[field]).toFixed(1) + '" r="4" fill="' + color + '" stroke="#fff" stroke-width="1.5"/>';
+    var idxSet = {}, tc = Math.min(n, 7);
+    for (i = 0; i < tc; i++) idxSet[Math.round((i / Math.max(1, tc - 1)) * (n - 1))] = true;
+    for (i in idxSet) { if (idxSet.hasOwnProperty(i)) svg += '<text x="' + sx(Number(i)).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" fill="#64748b">D' + rows[Number(i)].dte + '</text>'; }
+    svg += '<line x1="' + M.left + '" y1="' + M.top + '" x2="' + M.left + '" y2="' + (H - M.bottom) + '" stroke="#e2e8f0"/>';
+    svg += '<line x1="' + M.left + '" y1="' + (H - M.bottom) + '" x2="' + (W - M.right) + '" y2="' + (H - M.bottom) + '" stroke="#e2e8f0"/>';
+    var colW = n > 1 ? pw / (n - 1) : pw;
+    for (i = 0; i < n; i++) svg += '<rect data-i="' + i + '" x="' + Math.max(M.left, sx(i) - colW / 2).toFixed(1) + '" y="' + M.top + '" width="' + colW.toFixed(1) + '" height="' + ph + '" fill="transparent" style="cursor:crosshair"/>';
     svg += '</svg>';
-    el.innerHTML = svg + '<div class="bp-legend"><span style="color:' + color + '">\u25CF Current</span> <span style="opacity:.5">\u2500\u2500 p50</span> <span style="opacity:.3">\u2588 p25\u2013p75</span> <span style="opacity:.15">\u2588 p10\u2013p90</span>' + (opts.breakDate ? ' <span style="color:#d97706">\u2502 Shift</span>' : '') + '</div>';
+    var legLabel = opts.label || 'Current expiry';
+    el.innerHTML = svg + '<div class="bp-legend"><span style="color:' + color + '">\u25CF ' + esc(legLabel) + '</span> <span style="color:#94a3b8">\u2588 Typical range</span> <span style="opacity:.5">\u2500\u2500 Mid / High</span>' + (opts.breakDate ? ' <span style="color:#d97706">\u25CF Range shift</span>' : '') + '</div>';
+    var rects = el.querySelectorAll('rect[data-i]');
+    for (i = 0; i < rects.length; i++) {
+      (function (rect) {
+        var ri = Number(rect.getAttribute('data-i')), r = rows[ri], rb = r[bField];
+        rect.addEventListener('mousemove', function (ev) {
+          var html = '<div style="font-weight:600;margin-bottom:3px"><span>' + ddmm(r.date) + ' (DTE ' + r.dte + ')</span></div>';
+          html += '<div>' + esc(legLabel) + ': <b>' + _fmtN(r[field], opts.signed) + '</b></div>';
+          if (rb) {
+            html += '<div>Mid: ' + _fmtN(rb.p50, opts.signed) + '</div>';
+            html += '<div>Typical range: ' + _fmtN(rb.p25, opts.signed) + ' to ' + _fmtN(rb.p75, opts.signed) + '</div>';
+          }
+          _showTip(ev, html);
+        });
+        rect.addEventListener('mouseleave', _hideTip);
+      })(rects[i]);
+    }
   }
 
   function renderWallsKpis(walls) {
@@ -1359,9 +1436,9 @@
       renderFutStrip(d.fut);
       renderFlowKpis(d.flow);
       renderCycleStatus(d.flow);
-      renderBandChart('dChartCe', d.flow.rows, 'ce', 'ce_b', { color: '#dc2626', width: 540, height: 215, breakDate: d.flow.break_date });
-      renderBandChart('dChartPe', d.flow.rows, 'pe', 'pe_b', { color: '#16a34a', width: 540, height: 215, breakDate: d.flow.break_date });
-      renderBandChart('dChartNet', d.flow.rows, 'net', 'net_b', { color: '#2563eb', width: 1100, height: 230, signed: true, includeZero: true, showP10: true, breakDate: d.flow.break_date });
+      renderBandChart('dChartCe', d.flow.rows, 'ce', 'ce_b', { color: '#dc2626', label: 'Call Flow', width: 540, height: 215, breakDate: d.flow.break_date });
+      renderBandChart('dChartPe', d.flow.rows, 'pe', 'pe_b', { color: '#16a34a', label: 'Put Flow', width: 540, height: 215, breakDate: d.flow.break_date });
+      renderBandChart('dChartNet', d.flow.rows, 'net', 'net_b', { color: '#2563eb', label: 'Net (Puts \u2212 Calls)', width: 1100, height: 230, signed: true, includeZero: true, showP10: true, breakDate: d.flow.break_date });
     } else { if (sec01) sec01.style.display = 'none'; }
     if (d.walls && (d.walls.days || []).length) {
       if (sec02) sec02.style.display = '';
