@@ -432,6 +432,35 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 #annc .trk-st.ACTIVE{background:var(--info-bg);color:var(--info)}
 #annc .trk-st.COMPLETED{background:var(--good-bg);color:var(--good)}
 #annc .trk-st.WITHDRAWN{background:var(--bad-bg);color:var(--bad)}
+#annc .trk-st.ON_HOLD{background:var(--warn-bg,#fff3cd);color:var(--warn,#856404)}
+#annc .trk-big{margin:var(--sp-2) 0}
+#annc .trk-m{margin:0 0 var(--sp-2)}
+#annc .trk-m-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--fs-sm);font-weight:600}
+#annc .trk-m-h strong{font-size:18px;letter-spacing:-.02em;white-space:nowrap}
+#annc .trk-pbar{height:8px;background:var(--line);border-radius:3px;margin:4px 0;overflow:hidden}
+#annc .trk-pbar i{display:block;height:100%;background:var(--hl);border-radius:3px}
+#annc .trk-m-sub{margin:0;font-size:var(--fs-xs);color:var(--mut)}
+#annc .trk-word{background:var(--bg-alt,#f8f9fb);border-radius:8px;padding:10px 12px;margin:0 0 var(--sp-2);font-size:var(--fs-sm);line-height:1.45}
+#annc .trk-short dl{margin:0;display:grid;grid-template-columns:9em minmax(0,1fr);font-size:var(--fs-sm)}
+#annc .trk-short dt,#annc .trk-short dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}
+#annc .trk-short dt{color:var(--mut);padding-right:8px}
+/* TRACKER ON TABLETS AND PHONES (owner 2026-12-26: "the date column is cut off"). The table's minimum width
+   was set by two unbreakable strings: one filing subject that is a single 82-char slash-joined word
+   ("Granting/withdrawal/surrender/...") and the nowrap "GROUP CONSOLIDATION" tag. At 768-820 the table
+   measured 916px in a 726-778px box, so Stage was 20% visible and Updated 0% (behind a sideways scroll);
+   at 320 the same word overran the list by 17px. Break the subject anywhere, let the tag wrap, keep the
+   date on one line, and on tablets give the cells the narrower --sp-2 side padding. Phones (stacked list):
+   rows get the side padding the filter bar has, and the date says what it is. */
+#annc #annc-trk-pane td:nth-child(3){overflow-wrap:anywhere}
+#annc #annc-trk-pane .circ-tag{white-space:normal}
+#annc #annc-trk-pane td:last-child:not(.circ-empty){white-space:nowrap}
+@media (min-width:761px) and (max-width:1100px){
+  #annc #annc-trk-pane th,#annc #annc-trk-pane td{padding-left:var(--sp-2);padding-right:var(--sp-2)}
+}
+@media (max-width:760px){
+  #annc .circ-stack tr{padding-left:var(--sp-4);padding-right:var(--sp-4)}
+  #annc #annc-trk-pane td:last-child:not(.circ-empty)::before{content:"Updated ";color:var(--mut)}
+}
 .trk-steps{display:flex;flex-wrap:wrap;gap:6px;margin:var(--sp-3) 0}
 .trk-step{font-size:var(--fs-xs);padding:4px 8px;border-radius:var(--r-sm);
   border:1px solid var(--line);color:var(--mut);background:var(--bg)}
@@ -444,6 +473,17 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .trk-tl{list-style:none;padding:0;margin:var(--sp-3) 0 0}
 .trk-tl li{padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--fs-sm)}
 .trk-tl li:last-child{border-bottom:0}
+.trk-lead{font-size:var(--fs-sm);line-height:1.5;margin:var(--sp-2) 0;color:var(--txt)}
+.trk-tags{display:flex;flex-wrap:wrap;gap:6px;margin:var(--sp-2) 0}
+.trk-tags .circ-tag{font-size:11px}
+.trk-holder{margin:var(--sp-3) 0;padding:var(--sp-2);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm)}
+.trk-holder table{width:100%;border-collapse:collapse;font-size:var(--fs-xs)}
+.trk-holder td{padding:4px 8px;border-bottom:1px solid var(--line)}
+.trk-holder td:first-child{font-weight:600;color:var(--mut);width:30%;white-space:nowrap}
+.trk-holder tr:last-child td{border-bottom:0}
+.trk-sec-h{font-size:var(--fs-xs);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:var(--sp-3) 0 var(--sp-1) 0}
+.trk-gaps{margin:var(--sp-3) 0;padding:8px 10px;background:var(--warn-bg,#fff8e1);border:1px solid var(--warn,#f9a825);border-radius:var(--r-sm);font-size:var(--fs-xs);color:var(--warn,#856404);line-height:1.5}
+.trk-gaps b{color:inherit}
 /*ANNC-LIBCSS-START*/
 .circ-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:var(--sp-3);
   margin:var(--sp-4) 0}
@@ -1861,6 +1901,297 @@ function anncMain(P, BASE){
     if(!hit && /^[A-Za-z0-9_.&-]+$/.test(w)) hit={file:w+".json",symbol:w.split("_")[0],company:""};
     if(hit) openTrackerModal(hit);
   }
+  /* ── Tracker popup helpers (Phase 6 universal template, 27-12-2026) ── */
+  function trkLead(d,dt){
+    var f=d.family,s=d.symbol||"",px=d.offer_price,bb=(d.family==="BUYBACK")?d._bb:null;
+    if(f==="BUYBACK"){
+      var meth=(d.bb_method==="open_market")?"buying back shares on the open market":"a tender offer buyback";
+      if(px) return C.esc(s)+" will buy back shares"+(d.bb_method==="open_market"?" on the open market at up to":" via tender at")+" Rs "+C.esc(px)+" per share.";
+      return C.esc(s)+" has announced "+meth+".";
+    }
+    if(f==="OPEN_OFFER"){
+      var acq=dt.acquirer||"An acquirer",pct=dt.offer_pct;
+      return C.esc(acq)+" offers"+(px?" Rs "+C.esc(px)+" a share":"")+(pct?" for up to "+C.esc(pct)+"%":"")+
+        " of "+C.esc(s)+".";
+    }
+    if(f==="RIGHTS"){
+      var r=dt.ratio,ip=dt.issue_price;
+      if(r&&ip) return "Holders can buy "+C.esc(r)+" new shares at Rs "+C.esc(ip)+" each.";
+      if(dt.issue_size_cr) return C.esc(s)+" plans a rights issue of Rs "+C.esc(dt.issue_size_cr)+" Cr.";
+      return C.esc(s)+" has announced a rights issue.";
+    }
+    if(f==="DELISTING"){
+      if(dt.floor_price) return "Promoter offers to buy out public holders at a floor of Rs "+C.esc(dt.floor_price)+" and delist.";
+      return "Promoter wants to buy out public holders and delist "+C.esc(s)+".";
+    }
+    if(f==="DEMERGER"){
+      var biz=dt.demerged_business;
+      if(biz) return C.esc(s)+" will move its "+C.esc(biz)+" into a new company.";
+      return C.esc(s)+" plans to demerge a business into a separate company.";
+    }
+    if(f==="MERGER"){
+      var rc=dt.resulting_co||dt.transferor_co;
+      if(rc) return C.esc(s)+" will merge"+(dt.transferor_co?" "+C.esc(dt.transferor_co)+" into itself":" into "+C.esc(rc))+".";
+      return C.esc(s)+" is part of a merger scheme.";
+    }
+    if(f==="GROUP_CONSOLIDATION"){
+      var tc=dt.transferor_co||dt.demerged_co;
+      if(tc) return C.esc(s)+" is folding "+C.esc(tc)+" into itself.";
+      return C.esc(s)+" is consolidating a group subsidiary.";
+    }
+    if(f==="ACQUISITION"){
+      var tgt=dt.target_entity||"",val=dt.deal_value_cr,pct2=dt.stake_pct;
+      if(d.filer_side==="target"&&dt.buyer_entity)
+        return C.esc(dt.buyer_entity)+" is acquiring"+(pct2?" "+C.esc(pct2)+"%":"")+" of "+C.esc(s)+(val?" for Rs "+C.esc(val)+" Cr":"")+".";
+      if(tgt) return C.esc(s)+" is acquiring"+(pct2?" "+C.esc(pct2)+"%":"")+" of "+C.esc(tgt)+(val?" for Rs "+C.esc(val)+" Cr":"")+".";
+      return C.esc(s)+" has announced an acquisition.";
+    }
+    if(f==="DIVESTMENT"){
+      var tgt2=dt.target_entity||"",val2=dt.deal_value_cr;
+      if(tgt2) return C.esc(s)+" is selling "+C.esc(tgt2)+(val2?" for Rs "+C.esc(val2)+" Cr":"")+".";
+      return C.esc(s)+" has announced a divestment.";
+    }
+    if(f==="CAPITAL_REDUCTION"){
+      if(dt.reduction_summary) return C.esc(dt.reduction_summary);
+      return C.esc(s)+" has proposed a capital reduction.";
+    }
+    return C.esc(fmtFam(f))+" event for "+C.esc(s)+".";
+  }
+  function trkTags(d,dt){
+    var tags=[fmtFam(d.family)];
+    if(d.family==="BUYBACK"){
+      if(d.bb_method==="open_market") tags.push("Open market");
+      else tags.push("Tender offer");
+    }
+    if(d.family==="OPEN_OFFER"&&dt.trigger) tags.push(dt.trigger);
+    if(d.family==="RIGHTS"&&dt.issue_size_cr) tags.push("Rs "+dt.issue_size_cr+" Cr");
+    if(d.family==="DELISTING"&&dt.discovered_price) tags.push("Exit Rs "+dt.discovered_price);
+    if(d.family==="DEMERGER") tags.push("Share split off");
+    if(d.family==="MERGER") tags.push("Share swap");
+    if(d.family==="GROUP_CONSOLIDATION") tags.push("100% subsidiary");
+    if(d.family==="ACQUISITION"){
+      if(d.filer_side==="target") tags.push("Being acquired");
+      if(dt.acq_kind) tags.push(C.esc(dt.acq_kind));
+    }
+    if(d.family==="CAPITAL_REDUCTION") tags.push("Accounting entry");
+    if(d.verdict) tags.push(d.verdict);
+    return tags.map(function(t){return '<span class="circ-tag">'+C.esc(t)+'</span>';}).join("");
+  }
+  function trkHolder(d,dt){
+    var f=d.family,rows=[];
+    function hr(a,b){rows.push("<tr><td>"+a+"</td><td>"+b+"</td></tr>");}
+    if(f==="BUYBACK"){
+      if(d.record_date) hr("Record date",C.esc(dmy(d.record_date)));
+      if(d.tender_open) hr("Tender opens",C.esc(dmy(d.tender_open)));
+      if(d.tender_close) hr("Tender closes",C.esc(dmy(d.tender_close)));
+      hr("You get","Cash for accepted shares"+(d.offer_price?" at Rs "+C.esc(d.offer_price):""));
+      hr("Do nothing","Keep your shares; company buys from others");
+    } else if(f==="OPEN_OFFER"){
+      if(d.tender_open||d.tender_close) hr("Tender window",C.esc(dmy(d.tender_open||""))+" &rarr; "+C.esc(dmy(d.tender_close||"")));
+      hr("To take part","Tender your shares"+(d.offer_price?" at Rs "+C.esc(d.offer_price):""));
+      hr("Do nothing","Keep your shares; offer may lapse");
+      if(d.offer_price&&d.cmp) hr("CMP vs offer","Rs "+C.esc(d.cmp)+(d.offer_vs_cmp_pct?" ("+C.esc(d.offer_vs_cmp_pct)+"%)":""));
+    } else if(f==="RIGHTS"){
+      if(dt.ratio) hr("Entitlement",C.esc(dt.ratio)+" new shares"+(dt.issue_price?" at Rs "+C.esc(dt.issue_price)+" each":""));
+      hr("Buy","Apply for your entitlement"+(dt.issue_open?" from "+C.esc(dmy(dt.issue_open)):""));
+      hr("Sell the right","Trade the RE"+(dt.re_open?" from "+C.esc(dmy(dt.re_open)):"")+" on the exchange");
+      hr("Do nothing","Your holding gets diluted");
+    } else if(f==="DELISTING"){
+      hr("If it succeeds","You get cash"+(dt.discovered_price?" at Rs "+C.esc(dt.discovered_price):"")+" per share");
+      hr("If it fails","Shares returned, trading resumes");
+      hr("After delisting","1-year exit window at the discovered price");
+    } else if(f==="DEMERGER"){
+      hr("Do nothing","Hold on the record date"+(d.record_date?" ("+C.esc(dmy(d.record_date))+")":""));
+      hr("You keep","Existing shares in "+C.esc(d.symbol));
+      hr("You get","New shares in the demerged company"+(dt.resulting_co?" ("+C.esc(dt.resulting_co)+")":""));
+    } else if(f==="MERGER"){
+      var yg=d.you_get||"";
+      hr("Do nothing","Vote when called"+(yg?"; "+C.esc(yg):""));
+      hr("After swap",C.esc(d.symbol)+(dt.transferor_co?" absorbs "+C.esc(dt.transferor_co):" stops trading"));
+    } else if(f==="GROUP_CONSOLIDATION"){
+      hr("Do nothing","Nothing changes for public holders");
+      hr("Effect","Subsidiary folds into the parent; operations continue");
+    } else if(f==="ACQUISITION"){
+      if(d.filer_side==="target"){
+        hr("What happens",C.esc(d.symbol)+" is being acquired");
+        if(dt.deal_value_cr) hr("Price offered","Rs "+C.esc(dt.deal_value_cr)+" Cr"+(dt.stake_pct?" for "+C.esc(dt.stake_pct)+"%":""));
+      } else {
+        hr("What happens",C.esc(d.symbol)+" is buying"+(dt.target_entity?" "+C.esc(dt.target_entity):""));
+        hr("Do nothing","Company uses its cash/shares; no holder action needed");
+      }
+    } else if(f==="DIVESTMENT"){
+      hr("What happens",C.esc(d.symbol)+" is selling"+(dt.target_entity?" "+C.esc(dt.target_entity):""));
+      hr("Do nothing","Company receives cash; no holder action needed");
+    } else if(f==="CAPITAL_REDUCTION"){
+      hr("Do nothing","No cash, shares unchanged");
+      hr("Effect","Accounting entry"+(dt.reduction_summary?": "+C.esc(dt.reduction_summary):""));
+    }
+    if(!rows.length) return "";
+    return '<div class="trk-sec-h">What it means for a holder</div><div class="trk-holder"><table>'+rows.join("")+'</table></div>';
+  }
+  function trkGaps(d,dt){
+    var f=d.family,gaps=[];
+    var _ex={BUYBACK:[[d.record_date,"Record date"],[d.tender_open,"Tender open date"],[d.tender_close,"Tender close date"],[d.offer_price,"Buyback price"]],
+      OPEN_OFFER:[[d.tender_open,"Tender open date"],[d.tender_close,"Tender close date"],[d.offer_price,"Offer price"],[dt.offer_pct,"Offer size %"]],
+      RIGHTS:[[dt.ratio,"Entitlement ratio"],[dt.issue_price,"Issue price"],[dt.issue_open,"Issue open date"],[dt.issue_close,"Issue close date"]],
+      DELISTING:[[dt.floor_price,"Floor price"],[dt.discovered_price,"Discovered price"],[d.tender_open,"Bidding dates"]],
+      DEMERGER:[[dt.demerged_business,"Business being demerged"],[dt.resulting_co,"New company name"],[d.record_date,"Record date"],[dt.turnover_pct,"Revenue share"]],
+      MERGER:[[d.you_get,"Swap ratio"],[d.record_date,"Record date"],[d.effective_date,"Effective date"],[dt.appointed_date,"Appointed date"]],
+      GROUP_CONSOLIDATION:[[dt.appointed_date,"Appointed date"],[d.effective_date,"Effective date"]],
+      ACQUISITION:[[dt.target_entity,"Target entity"],[dt.deal_value_cr,"Deal value"],[dt.stake_pct,"Stake %"],[dt.rationale,"Rationale"]],
+      DIVESTMENT:[[dt.target_entity,"Asset/entity sold"],[dt.deal_value_cr,"Sale value"],[dt.stake_pct,"Stake %"]],
+      CAPITAL_REDUCTION:[[dt.reduction_summary,"Reduction details"],[dt.nclt_order_date,"NCLT order"]]};
+    var checks=_ex[f]||[];
+    for(var i=0;i<checks.length;i++){if(!checks[i][0]) gaps.push(checks[i][1]);}
+    if(!gaps.length) return "";
+    return '<div class="trk-sec-h">Not known yet</div><div class="trk-gaps"><b>'+gaps.join(" &middot; ")+'</b></div>';
+  }
+  /* ── "How big is it?" proportional bars (Phase 6, 27-12-2026) ── */
+  function trkBig(d,dt){
+    var f=d.family,h=[];
+    function bar(label,pct,strong,sub){
+      var w=Math.max(0.5,Math.min(100,parseFloat(pct)||0));
+      h.push('<div class="trk-m"><div class="trk-m-h"><span>'+label+'</span><strong>'+strong+'</strong></div>'+
+        '<div class="trk-pbar"><i style="width:'+w.toFixed(1)+'%"></i></div>'+(sub?'<p class="trk-m-sub">'+sub+'</p>':'')+'</div>');
+    }
+    function word(t){h.push('<div class="trk-word">'+t+'</div>');}
+    if(f==="BUYBACK"){
+      var bb=d._bb; if(!bb) return "";
+      if(bb.pct_equity!=null) bar("Share of the company bought",bb.pct_equity,bb.pct_equity.toFixed(1)+"%",bb.shares?C.fmt(bb.shares)+" shares":"");
+      if(bb.size_rs&&d._mcap&&d._mcap>0){var szCr=Math.round(bb.size_rs/1e7),mp=(szCr/d._mcap)*100;
+        bar("Money against market value",mp,mp.toFixed(1)+"%","Rs "+C.fmt(szCr)+" Cr against Rs "+C.fmt(Math.round(d._mcap))+" Cr");}
+    } else if(f==="RIGHTS"){
+      var rp=String(dt.ratio||"").match(/^(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)$/);
+      if(rp){var rN=parseFloat(rp[1]),rO=parseFloat(rp[2]);
+        if(rO>0){var dilR=(rN/rO)*100,dilL=(rN/(rO+rN))*100;
+          bar("New shares against existing",dilR,dilR.toFixed(1)+"%",C.esc(rp[1])+" new for every "+C.esc(rp[2])+" held");
+          bar("Lost by a holder who does nothing",dilL,dilL.toFixed(1)+"%","of their share of the company, if the issue is fully taken up");}}
+      if(dt.issue_price&&d.cmp){var ip=parseFloat(dt.issue_price),cm=parseFloat(d.cmp);
+        if(ip>0&&cm>0){var disc=((cm-ip)/cm*100);if(Math.abs(disc)>=0.5)
+          bar("CMP vs issue price",Math.abs(disc),"Rs "+C.esc(String(ip))+" vs Rs "+C.esc(String(cm)),
+            disc>0?"Issue price is "+disc.toFixed(1)+"% below market":"Issue price is "+Math.abs(disc).toFixed(1)+"% above market");}}
+      if(dt.issue_size_cr&&d._mcap&&d._mcap>0){var sz2=parseFloat(dt.issue_size_cr);if(sz2>0){var szP=(sz2/d._mcap)*100;
+        bar("Money raised against market value",szP,szP.toFixed(1)+"%","Rs "+C.fmt(Math.round(sz2))+" Cr against Rs "+C.fmt(Math.round(d._mcap))+" Cr");}}
+    } else if(f==="OPEN_OFFER"){
+      var opct=parseFloat(dt.offer_pct);
+      if(opct>0){var amtS="";if(dt.consideration_cr) amtS=", Rs "+C.esc(dt.consideration_cr)+" Cr";
+        else if(d.offer_price&&d._mcap&&d._mcap>0) amtS=", ~Rs "+C.fmt(Math.round((opct/100)*d._mcap))+" Cr";
+        bar("Share of the company wanted",opct,opct.toFixed(1)+"%",(dt.acquirer?C.esc(dt.acquirer):"Acquirer")+" offers for "+opct.toFixed(1)+"%"+amtS);}
+      if(d.offer_price&&d.cmp){var opp=parseFloat(d.offer_price),cmpp=parseFloat(d.cmp);
+        if(opp>0&&cmpp>0){var prem=((opp-cmpp)/cmpp*100);
+          bar("Offer price vs market",Math.abs(prem),"Rs "+C.esc(String(opp))+" vs Rs "+C.esc(String(cmpp)),
+            prem>0?"Offer is "+prem.toFixed(1)+"% above market":"Offer is "+Math.abs(prem).toFixed(1)+"% below market");}}
+      if(dt.spa_price&&d.offer_price){var spa=parseFloat(dt.spa_price),off=parseFloat(d.offer_price);
+        if(spa>0&&off>0&&Math.abs(spa-off)>0.5){var spD=((off-spa)/spa*100);
+          bar("SPA price vs offer price",Math.abs(spD),"Rs "+C.esc(String(spa))+" vs Rs "+C.esc(String(off)),
+            spD>0?"Public gets "+spD.toFixed(1)+"% more than the promoter":"Promoter got "+Math.abs(spD).toFixed(1)+"% more than the public offer");}}
+    } else if(f==="DEMERGER"){
+      if(dt.turnover_pct){var tp=parseFloat(dt.turnover_pct);bar("Share of sales leaving",tp,C.esc(dt.turnover_pct)+"%",dt.turnover_rs?"Rs "+C.esc(dt.turnover_rs):"");}
+      if(dt.networth_pct){var np=parseFloat(dt.networth_pct);bar("Share of net worth leaving",np,C.esc(dt.networth_pct)+"%","");}
+      if(d.you_get){var dm=d.you_get.match(/(\d[\d,.]*)\s+.+?\s+for\s+(?:every\s+)?(\d[\d,.]*)/i);
+        if(dm){var gn=parseFloat(dm[1].replace(/,/g,"")),fn=parseFloat(dm[2].replace(/,/g,""));if(gn>0&&fn>0){
+          var dp2=(gn/(fn+gn)*100).toFixed(1);bar("New shares as % of total after split",parseFloat(dp2),dp2+"%",C.esc(dm[1])+" new for every "+C.esc(dm[2])+" held");}}}
+      if(!h.length) word("<b>Size not yet stated.</b> The filing has not disclosed the revenue or net worth share of the demerged business.");
+    } else if(f==="MERGER"){
+      if(d.you_get&&d.cmp){var mm=d.you_get.match(/(\d[\d,.]*)\s+.+?\s+for\s+(?:every\s+)?(\d[\d,.]*)/i);
+        if(mm){var mg=parseFloat(mm[1].replace(/,/g,"")),mf=parseFloat(mm[2].replace(/,/g,"")),mc2=parseFloat(d.cmp);
+          if(mg>0&&mf>0&&mc2>0){var sv=(mg/mf)*mc2;
+            bar("Shares received per 100 held",Math.min(100,(mg/mf)*100),C.esc(mm[1])+" for "+C.esc(mm[2]),
+              "At Rs "+mc2.toFixed(2)+" CMP, swap value = Rs "+sv.toFixed(2)+" per share");}}}
+      if(dt.turnover_pct) bar("Revenue of the merging entity",parseFloat(dt.turnover_pct),C.esc(dt.turnover_pct)+"%","");
+      if(!h.length) word("<b>Swap terms not yet stated</b> or not extracted from the scheme document.");
+    } else if(f==="GROUP_CONSOLIDATION"){
+      bar("New shares issued",0,"0","The parent already owns 100%; no dilution");
+      word("<b>Little change expected.</b> The subsidiary is already consolidated in the group accounts.");
+    } else if(f==="DELISTING"){
+      if(dt.promoter_pct){var pp=parseFloat(dt.promoter_pct);bar("Held by the promoter group",pp,C.esc(dt.promoter_pct)+"%","They need 90% for delisting to succeed");
+        if(pp<90){var pubS=100-pp,needP=((90-pp)/pubS*100).toFixed(0);bar("Public shares needed to get to 90%",parseFloat(needP),needP+"%","About "+(90-pp).toFixed(1)+"% of total from "+pubS.toFixed(1)+"% public");}}
+      if(dt.floor_price&&dt.discovered_price){var fp=parseFloat(dt.floor_price),dpx=parseFloat(dt.discovered_price);
+        if(fp>0&&dpx>0){var dpr=((dpx-fp)/fp*100).toFixed(1);word("<b>Floor Rs "+C.esc(dt.floor_price)+", discovered Rs "+C.esc(dt.discovered_price)+"</b> ("+(dpr>0?"+":"")+dpr+"% over floor).");}}
+      else if(dt.floor_price) word("<b>Floor price Rs "+C.esc(dt.floor_price)+".</b> The discovered price will be set by bidding.");
+      if(!h.length) word("<b>Promoter holding not known.</b> The filing has not disclosed the floor price or current holding.");
+    } else if(f==="ACQUISITION"||f==="DIVESTMENT"){
+      var dv=parseFloat(dt.deal_value_cr)||0,mcA=parseFloat(d._mcap)||0;
+      if(dv&&mcA){var dvP=(dv/mcA)*100;bar("Price against market value",dvP,dvP.toFixed(1)+"%","Rs "+C.fmt(Math.round(dv))+" Cr against Rs "+C.fmt(Math.round(mcA))+" Cr");}
+      else if(dv) bar("Deal value",0,"Rs "+C.fmt(Math.round(dv))+" Cr","");
+      if(dt.stake_pct){var sp=parseFloat(dt.stake_pct);if(sp>0) bar("Stake "+(f==="ACQUISITION"?"acquired":"sold"),sp,sp.toFixed(1)+"%",
+        (dt.pct_existing||dt.pct_post?(dt.pct_existing?"Before: "+C.esc(dt.pct_existing)+"%":"")+(dt.pct_post?" &rarr; After: "+C.esc(dt.pct_post)+"%":""):""));}
+    } else if(f==="CAPITAL_REDUCTION"){
+      if(dt.reduction_amount_cr&&dt.total_premium_cr){var ra=parseFloat(dt.reduction_amount_cr),tpc=parseFloat(dt.total_premium_cr);
+        if(ra>0&&tpc>0){var usP=(ra/tpc*100).toFixed(1);bar("Share premium used up",parseFloat(usP),usP+"%","Rs "+C.esc(dt.reduction_amount_cr)+" Cr of Rs "+C.esc(dt.total_premium_cr)+" Cr");}}
+      bar("Change in net worth",0,"0","One line falls, losses fall by the same amount");
+      word("<b>Accounting entry.</b> No cash changes hands and no shares are cancelled, on the terms filed.");
+    }
+    if(!h.length) return "";
+    return '<div class="trk-sec-h">How big is it?</div><div class="trk-big">'+h.join("")+'</div>';
+  }
+  /* ── "In short" contextual grid (Phase 6, 27-12-2026) ── */
+  function trkShort(d,dt){
+    var f=d.family,rows=[];
+    function sr(k,v){rows.push("<dt>"+k+"</dt><dd>"+v+"</dd>");}
+    if(f==="BUYBACK"){
+      var bb=d._bb; if(!bb) return "";
+      if(bb.small_shares&&bb.total_shares) sr("Small holder","Shares worth up to Rs 2 lakh at the record date close."+(bb.reserved_small?" "+C.fmt(bb.reserved_small)+" shares are kept for this group.":""));
+      var pn={excluded:"Promoters have said they will not tender.",capped:"Promoters tender at most "+C.fmt(bb.promoter_tender_max||0)+" shares.",all:"Promoters have said they will tender.",mixed:"Some promoters will tender and some will not.",unstated:"The promoters\u2019 intention is not stated."}[bb.promoter_basis||""];
+      if(pn) sr("Promoters",C.esc(pn));
+      if(bb.close!=null&&bb.close_date) sr("Last close","Rs "+Number(bb.close).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})+" on "+C.esc(dmy(bb.close_date))+(bb.premium_pct!=null?" ("+(bb.premium_pct>0?"+":"")+bb.premium_pct.toFixed(1)+"% vs offer)":""));
+    } else if(f==="RIGHTS"){
+      var rp2=String(dt.ratio||"").match(/^(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)$/);
+      if(rp2){var rN2=parseFloat(rp2[1]),rO2=parseFloat(rp2[2]);if(rO2>0&&rO2>rN2) sr("Under "+C.esc(String(Math.ceil(rO2/rN2)))+" shares","No entitlement, but you can apply and may get preference for one extra share");}
+      if(dt.objects) sr("Money is for",C.esc(String(dt.objects).substring(0,200)));
+      if(dt.partly_paid) sr("Share structure",C.esc(dt.partly_paid));
+      if(dt.sub_x) sr("Subscription",C.esc(dt.sub_x)+"x");
+    } else if(f==="OPEN_OFFER"){
+      if(dt.trigger) sr("Trigger",C.esc(dt.trigger));
+      if(d.verdict) sr("Verdict",'<b>'+C.esc(d.verdict)+'</b>');
+      if(dt.spa_price) sr("Promoter got","Rs "+C.esc(dt.spa_price)+" a share"+(dt.spa_pct?" for "+C.esc(dt.spa_pct)+"%":""));
+      if(dt.manager) sr("Offer manager",C.esc(dt.manager));
+      sr("Can it stop?","Yes, if an approval is refused or a condition of the deal fails");
+    } else if(f==="DEMERGER"){
+      if(dt.demerged_business) sr("What leaves",C.esc(dt.demerged_business));
+      if(dt.resulting_co) sr("New company",C.esc(dt.resulting_co)+(dt.listed_symbol?" ("+C.esc(dt.listed_symbol)+")":"")+(dt.listed_date?", listed "+C.esc(dmy(dt.listed_date)):""));
+      sr("What stays","The rest of "+C.esc(d.symbol));
+      if(d.you_get) sr("Swap",C.esc(d.you_get));
+      if(dt.appointed_date) sr("Appointed date",C.esc(dmy(dt.appointed_date)));
+    } else if(f==="MERGER"){
+      if(dt.transferor_co) sr("Merging into "+C.esc(d.symbol),C.esc(dt.transferor_co));
+      else if(dt.resulting_co) sr("Merging into",C.esc(dt.resulting_co));
+      if(d.you_get) sr("Swap ratio",C.esc(d.you_get));
+      if(dt.appointed_date) sr("Appointed date",C.esc(dmy(dt.appointed_date)));
+      if(dt.rationale) sr("Why",C.esc(String(dt.rationale).substring(0,200)));
+    } else if(f==="GROUP_CONSOLIDATION"){
+      var sn=dt.transferor_co||dt.demerged_co||"";
+      if(sn) sr("Subsidiary",C.esc(sn));
+      sr("Effect","Nothing changes for public holders");
+      sr("New shares","None &mdash; the parent already owns 100%");
+      if(dt.appointed_date) sr("Appointed date",C.esc(dmy(dt.appointed_date)));
+    } else if(f==="DELISTING"){
+      if(dt.floor_price) sr("Floor price","Rs "+C.esc(dt.floor_price));
+      if(dt.discovered_price) sr("Discovered price","Rs "+C.esc(dt.discovered_price));
+      if(d.tender_open||d.tender_close) sr("Bidding window",C.esc(dmy(d.tender_open||""))+" &rarr; "+C.esc(dmy(d.tender_close||"")));
+      sr("After delisting","1-year exit window at the discovered price");
+    } else if(f==="ACQUISITION"){
+      if(d.filer_side==="target"&&dt.buyer_entity) sr("Acquirer",C.esc(dt.buyer_entity));
+      else if(dt.target_entity) sr("Target",C.esc(dt.target_entity));
+      if(dt.consideration_nature) sr("Paid with",C.esc(dt.consideration_nature==="cash"?"Cash":(dt.consideration_nature==="shares"?"Shares":"Cash and shares")));
+      if(dt.related_party==="Y") sr("Related party","Yes");
+      if(dt.industry) sr("Industry",C.esc(dt.industry));
+      if(dt.completion_by) sr("Expected completion",C.esc(dt.completion_by));
+      if(dt.approvals_req) sr("Approvals needed",C.esc(dt.approvals_req));
+    } else if(f==="DIVESTMENT"){
+      if(dt.target_entity) sr("Asset / entity sold",C.esc(dt.target_entity));
+      if(dt.consideration_nature) sr("Consideration",C.esc(dt.consideration_nature==="cash"?"Cash":(dt.consideration_nature==="shares"?"Shares":"Cash and shares")));
+      if(dt.related_party==="Y") sr("Related party","Yes");
+      if(dt.rationale) sr("Rationale",C.esc(String(dt.rationale).substring(0,200)));
+    } else if(f==="CAPITAL_REDUCTION"){
+      if(dt.reduction_summary) sr("What it does",C.esc(String(dt.reduction_summary).substring(0,200)));
+      sr("Cash to holders","None on the terms filed");
+      sr("Shares cancelled","None on the terms filed");
+      if(dt.nclt_order_date) sr("NCLT order",C.esc(dmy(dt.nclt_order_date)));
+    }
+    if(!rows.length) return "";
+    return '<div class="trk-sec-h">In short</div><div class="trk-short"><dl>'+rows.join("")+'</dl></div>';
+  }
   function openTrackerModal(item){
     buClose();
     urlSet("item",String(item.file||"").replace(/\.json$/,""));
@@ -1877,15 +2208,21 @@ function anncMain(P, BASE){
       .then(function(d){
         if(!(BU_OPEN && BU_OPEN.bg===bg)) return;
         var md=bg.querySelector(".bu-modal");
+        d._bb=(d.family==="BUYBACK"&&item.bb)||null;
+        d._mcap=item.mcap||null;
+        var dt=d.details||{};
+
+        /* ── 1. Steps bar ── */
         var steps=(d.steps||[]).map(function(s,i){
           var cls=i<d.step_idx?"done":(i===d.step_idx?"cur":"");
           var mk=i<d.step_idx?"&#10003; ":(i===d.step_idx?"&#9679; ":"");
           return '<span class="trk-step '+cls+'">'+mk+C.esc(s)+'</span>';
         }).join("");
-        var dt=d.details||{};
+
+        /* ── 2. KPI tiles (same logic, reorganised) ── */
         var ov=[];
         function addKpi(lbl,val){if(val) ov.push('<div><span class="circ-lbl">'+lbl+'</span><b>'+C.esc(String(val))+'</b></div>');}
-        if(d.offer_price) addKpi('Offer Price','Rs '+d.offer_price);
+        if(d.offer_price) addKpi(d.bb_method==='open_market'?'Max Buyback Price':'Offer Price','Rs '+d.offer_price);
         if(d.cmp) addKpi('CMP','Rs '+d.cmp+(d.offer_vs_cmp_pct?' ('+d.offer_vs_cmp_pct+'%)':''));
         if(d.tender_open||d.tender_close) ov.push('<div><span class="circ-lbl">Tender Window</span><b>'+C.esc(dmy(d.tender_open||""))+' &rarr; '+C.esc(dmy(d.tender_close||""))+'</b></div>');
         if(dt.ratio) addKpi('Entitlement Ratio',dt.ratio);
@@ -1899,7 +2236,9 @@ function anncMain(P, BASE){
         if(dt.partly_paid) addKpi('Share Structure',dt.partly_paid);
         if(dt.resulting_co) addKpi('Resulting Entity',dt.resulting_co+(dt.listed_symbol?' ('+dt.listed_symbol+')':''));
         if(dt.listed_date) addKpi('Listing Date',dmy(dt.listed_date));
+        if(dt.scheme_parts) addKpi('Scheme',dt.scheme_parts);
         if(dt.demerged_business) addKpi('Demerged Business',dt.demerged_business);
+        else if(d.family==='DEMERGER') addKpi('Demerged Business','not stated');
         if(dt.turnover_pct) addKpi('% of Turnover',dt.turnover_pct);
         if(dt.turnover_rs) addKpi('Segment Turnover',dt.turnover_rs);
         if(dt.networth_pct) addKpi('% of Net Worth',dt.networth_pct);
@@ -1914,19 +2253,22 @@ function anncMain(P, BASE){
         if(dt.offer_pct) addKpi('Offer Size',dt.offer_pct+'%'+(dt.consideration_cr?' (Rs '+dt.consideration_cr+' Cr)':''));
         if(dt.spa_price) addKpi('SPA Price','Rs '+dt.spa_price+(dt.spa_pct?' ('+dt.spa_pct+'%)':''));
         if(dt.manager) addKpi('Offer Manager',dt.manager);
+        if(d.family==='ACQUISITION'&&dt.buyer_entity) addKpi('Acquirer',dt.buyer_entity);
         if(dt.target_entity) addKpi('Target Entity',dt.target_entity);
+        if(d.filer_side==='target') addKpi('Filer Role','Target (being acquired)');
         if(dt.deal_value_cr) addKpi('Deal Value','Rs '+dt.deal_value_cr+' Cr');
         if(dt.stake_pct) addKpi('Stake Acquired/Sold',dt.stake_pct+'%');
         if(dt.floor_price) addKpi('Floor Price','Rs '+dt.floor_price);
         if(dt.discovered_price) addKpi('Exit / Discovered Price','Rs '+dt.discovered_price);
         if(d.you_get||d.terms) addKpi('Terms / Entitlement',d.you_get||d.terms);
         if(d.verdict) addKpi('Verdict',d.verdict);
-        /* BUYBACK (owner 2026-12-24): the estimate rides on the INDEX item (price-derived), never the detail file */
-        var bb=(d.family==="BUYBACK"&&item.bb)||null, bbh="";
+
+        /* ── 3. Buyback estimate table (unchanged) ── */
+        var bb=d._bb, bbh="";
         if(bb){
-          var px=function(n){return n==null?"–":"Rs "+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});};
-          var rs=function(n){return n==null?"–":(n<0?"-":"")+"Rs "+C.fmt(Math.abs(Math.round(n)));};
-          var pc=function(n,sg){return n==null?"–":((sg&&n>0)?"+":"")+Number(n).toFixed(2)+"%";};
+          var px=function(n){return n==null?"\u2013":"Rs "+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});};
+          var rs=function(n){return n==null?"\u2013":(n<0?"-":"")+"Rs "+C.fmt(Math.abs(Math.round(n)));};
+          var pc=function(n,sg){return n==null?"\u2013":((sg&&n>0)?"+":"")+Number(n).toFixed(2)+"%";};
           addKpi('Method',bb.method);
           addKpi('Offer Size','Rs '+C.fmt(Math.round(bb.size_rs/1e7))+' Cr');
           addKpi('Shares to Buy Back',C.fmt(bb.shares)+(bb.shares_source==='derived'?' (size / price)':''));
@@ -1934,12 +2276,19 @@ function anncMain(P, BASE){
           if(bb.close!=null) addKpi('Last Close'+(bb.close_date?' ('+dmy(bb.close_date)+')':''),px(bb.close));
           if(bb.premium_pct!=null) addKpi('Buyback Price vs Close',pc(bb.premium_pct,1));
           if(bb.ratio_small!=null){
-            /* ONE scenario (owner 2026-12-25): buy at the last close, everyone tenders, cost basis of the shares left */
             var tr=function(k,v){return '<tr><td>'+k+'</td><td>'+v+'</td></tr>';};
-            /* 2026-12-25: an OFFICIAL ratio (Letter of Offer, saved by the ledger) replaces the all-tender estimate */
             var off=bb.ratio_source==="official";
-            var rl=off?' &middot; official (Letter of Offer)':' (all tender)';
-            bbh='<h4 style="margin:var(--sp-3) 0 0;font-size:var(--fs-sm)">If you buy at the last close and everyone tenders</h4>'+
+            var rl=off?' &middot; official (Letter of Offer)':' (estimate)';
+            var pb=bb.promoter_basis||"", psh=bb.promoter_shares?C.fmt(bb.promoter_shares)+' shares':'';
+            var pnote={
+              excluded:'Promoters'+(psh?' ('+psh+')':'')+' have said they will not tender: left out of the pool (filing).',
+              capped:'Promoters tender at most '+C.fmt(bb.promoter_tender_max||0)+' shares (filing); every other holder tenders.',
+              all:'Promoters have said they will tender; every holder tenders.',
+              mixed:'The filing says some promoters will tender and some will not; the amounts are not read, so this assumes all holders tender, promoters included.',
+              no_holding:'Promoters have said they will not tender; the shareholding pattern shows no promoter shares to leave out.',
+              unstated:'Assumes all holders tender, promoters included: the filing does not state the promoters\' intention.'
+            }[pb]||'';
+            bbh='<h4 style="margin:var(--sp-3) 0 0;font-size:var(--fs-sm)">If you buy at the last close and every eligible holder tenders</h4>'+
               '<div class="bu-tw"><table class="bu-t"><tbody>'+
               tr('Tender price',px(bb.price))+
               tr('Last close'+(bb.close_date?' ('+C.esc(dmy(bb.close_date))+')':''),px(bb.close))+
@@ -1952,18 +2301,22 @@ function anncMain(P, BASE){
               tr('Shares left',C.fmt(bb.left))+
               (bb.cost_left!=null?tr('<b>Cost basis of the shares left</b> (break-even)','<b>'+px(bb.cost_left)+'</b> ('+
                 pc(-bb.cost_left_pct)+' below close)'):'')+
-              '</tbody></table></div>';
+              '</tbody></table></div>'+
+              (pnote?'<div class="circ-co" style="margin-top:4px">'+C.esc(pnote)+
+                (bb.promoter_url&&pb!=='unstated'?' <a href="'+C.esc(bb.promoter_url)+'" target="_blank" rel="noopener">Filing &#8599;</a>':'')+'</div>':'');
           }
           bbh+='<div class="circ-co" style="margin-top:8px;padding:8px 10px;background:var(--bg-alt,#f8f9fb);border-radius:6px;line-height:1.45">'+
             (bb.ratio_source==="official"?
             'The ratio is the official entitlement from the Letter of Offer: what is accepted if every eligible holder '+
             'tenders; more can be accepted when others do not. The close and the cost basis are estimates. '+
             'Brokerage and taxes left out. ':
-            'Estimate: the ratio assumes every eligible holder tenders; the Letter of Offer gives the official ratio. '+
+            'Estimate: the ratio assumes every eligible holder tenders (promoters as stated above); the Letter of Offer gives the official ratio. '+
             'The small-holder pool from the shareholding pattern counts holdings up to Rs 2 lakh face value, so it is an '+
-            'upper bound on the pool and the ratio shown is a floor. Brokerage and taxes left out. ')+
+            'upper bound on the pool: the small-holder ratio shown is a floor and the general ratio a ceiling. Brokerage and taxes left out. ')+
             'For information only; not a recommendation.</div>';
         }
+
+        /* ── 4. Notes ── */
         var notes=[];
         if(dt.objects) notes.push('<div><b>Objects of Issue:</b> '+C.esc(dt.objects)+'</div>');
         if(dt.terms_note) notes.push('<div><b>Exchange Terms:</b> '+C.esc(dt.terms_note)+'</div>');
@@ -1971,19 +2324,31 @@ function anncMain(P, BASE){
         if(dt.reduction_summary) notes.push('<div><b>Capital Reduction Details:</b> '+C.esc(dt.reduction_summary)+'</div>');
         if(dt.trigger) notes.push('<div><b>Regulatory Trigger:</b> '+C.esc(dt.trigger)+'</div>');
         if(Array.isArray(dt.why)&&dt.why.length) notes.push('<div><b>Key Takeaways:</b> '+dt.why.map(C.esc).join(' &middot; ')+'</div>');
+
+        /* ── 5. Filings timeline ── */
         var tl=(d.timeline||[]).map(function(t){
-          var lk=t.link?'<a href="'+C.esc(t.link)+'" target="_blank" rel="noopener">Open PDF &#8599;</a>':'';
+          var lks=(t.links&&t.links.length)?t.links:(t.link?[t.link]:[]);
+          var lk=lks.map(function(u,i){return '<a href="'+C.esc(u)+'" target="_blank" rel="noopener">Open PDF'+(lks.length>1?' '+(i+1):'')+' &#8599;</a>';}).join(' ');
           return '<li><div><b>'+C.esc(dmy(t.date||""))+'</b> &middot; <span class="circ-tag">'+C.esc(t.stage||"Filing")+'</span> '+lk+'</div>'+
             (t.subject?'<div style="margin-top:2px">'+C.esc(t.subject)+'</div>':'')+
             (t.excerpt?'<div class="circ-co" style="margin-top:2px">'+C.esc(t.excerpt)+'</div>':'')+'</li>';
         }).join("")||'<li class="bu-empty">No filings cached.</li>';
-        md.innerHTML=BU_X+'<div class="bu-h" id="trk-h">'+C.esc(d.symbol)+' &mdash; '+C.esc(d.company||"")+
+
+        /* ── Assemble: universal layout ── */
+        md.innerHTML=BU_X+
+          '<div class="bu-h" id="trk-h">'+C.esc(d.symbol)+' &mdash; '+C.esc(d.company||"")+
           ' <span class="trk-st '+C.esc(d.status||"ACTIVE")+'">'+C.esc(d.status||"ACTIVE")+'</span></div>'+
-          '<div class="circ-co">'+C.esc(fmtFam(d.family))+' &middot; Step '+(d.step_idx+1)+' of '+d.step_total+': '+C.esc(d.stage_label||"")+'</div>'+
+          '<div class="trk-tags">'+trkTags(d,dt)+'</div>'+
+          '<div class="trk-lead">'+trkLead(d,dt)+'</div>'+
+          trkHolder(d,dt)+
+          '<div class="trk-sec-h">Progress</div>'+
+          '<div class="circ-co" style="margin-bottom:4px">Step '+(d.step_idx+1)+' of '+d.step_total+': '+C.esc(d.stage_label||"")+'</div>'+
           '<div class="trk-steps">'+steps+'</div>'+
-          (ov.length?'<div class="trk-ov">'+ov.join("")+'</div>':'')+bbh+
-          (notes.length?'<div class="circ-co" style="margin-top:8px;padding:8px 10px;background:var(--bg-alt,#f8f9fb);border-radius:6px;line-height:1.45">'+notes.join("")+'</div>':'')+
-          '<h4 style="margin:var(--sp-3) 0 0;font-size:var(--fs-sm)">Filings Timeline ('+(d.timeline||[]).length+')</h4>'+
+          (ov.length?'<div class="trk-sec-h">Details</div><div class="trk-ov">'+ov.join("")+'</div>':'')+bbh+
+          trkBig(d,dt)+trkShort(d,dt)+
+          (notes.length?'<div class="trk-sec-h">Background</div><div class="circ-co" style="padding:8px 10px;background:var(--bg-alt,#f8f9fb);border-radius:6px;line-height:1.45">'+notes.join("")+'</div>':'')+
+          trkGaps(d,dt)+
+          '<h4 style="margin:var(--sp-3) 0 0;font-size:var(--fs-sm)">Filings ('+(d.timeline||[]).length+')</h4>'+
           '<ul class="trk-tl">'+tl+'</ul>';
       })
       .catch(function(){
@@ -1996,7 +2361,7 @@ function anncMain(P, BASE){
     if(!TRK.loaded){loadTracker(); $('annc-trktbody').innerHTML='<tr><td colspan="5" class="circ-empty">Loading tracker&hellip;</td></tr>'; return;}
     var _mcLo=(mc._touched?mc.lo:"");
     var rows=TRK.items.filter(function(r){
-      if(!TRK.comp && r.status!=="ACTIVE") return false;
+      if(!TRK.comp && r.status!=="ACTIVE" && r.status!=="ON_HOLD") return false;
       if(TRK.fams.size && !TRK.fams.has(r.family)) return false;
       if(!C.mcapOk(r,_mcLo,mc.hi)) return false;
       if(TRK.q && (r.symbol+" "+r.company+" "+r.terms+" "+r.headline+" "+r.stage_label).toLowerCase().indexOf(TRK.q)<0) return false;
@@ -2012,7 +2377,7 @@ function anncMain(P, BASE){
       var fcls=r.status==="COMPLETED"?"done":(r.status==="WITHDRAWN"?"wd":"");
       var sub=[];
       if(r.terms) sub.push(r.terms);
-      if(r.offer_price) sub.push("Offer Rs "+r.offer_price+(r.cmp?" vs CMP "+r.cmp:""));
+      if(r.offer_price) sub.push((r.bb_method==='open_market'?"Max ":"Offer ")+"Rs "+r.offer_price+(r.cmp?" vs CMP "+r.cmp:""));
       if(r.record_date) sub.push("Rec "+dmy(r.record_date));
       if(r.tender_close) sub.push("Close "+dmy(r.tender_close));
       var ov=sub.length?sub.join(" · "):r.headline;
