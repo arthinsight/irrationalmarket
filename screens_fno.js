@@ -1,6 +1,6 @@
 /* /screens/fno/ — F&O v2: 3-tab layout (F&O Desk, Symbol Levels, All F&O Stocks).
  *
- * Tab 1 (F&O Desk): reads `data/screens_fno.json`.fut_scan and .opt_scan — signal cards for the
+ * Tab 1 (F&O Desk): reads `data/screens_fno.json`.fut_scan and .opt_scan — signal tables for the
  * futures breakout scanner and option early breakout scanner. All fields are whitelisted in
  * fno_public.py; nothing here can show a field the producer did not publish.
  *
@@ -14,6 +14,7 @@
   'use strict';
   var CFG = window.__FNO__ || {}, UP = CFG.up || '../../';
   var MINUS = '\u2212';
+  var ROW_CAP = 15;
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -36,11 +37,15 @@
   }
   function day(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
-    return m ? (m[3] + ' ' + MON[Number(m[2]) - 1] + ' ' + m[1]) : '\u2014';
+    return m ? (m[3] + '-' + m[2] + '-' + m[1]) : '\u2014';
   }
   function dayShort(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
-    return m ? (m[3] + ' ' + MON[Number(m[2]) - 1]) : '';
+    return m ? (m[3] + '-' + m[2]) : '';
+  }
+  function dayLong(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    return m ? (m[3] + ' ' + MON[Number(m[2]) - 1] + ' ' + m[1]) : '\u2014';
   }
 
   /* ═══════════════════ TAB MANAGEMENT ═══════════════════ */
@@ -64,170 +69,597 @@
     });
   }
 
-  /* ═══════════════════ TAB 1: F&O DESK ═══════════════════ */
+  /* ═══════════════════ V2 HELPERS ═══════════════════ */
 
-  function tierPill(tier) {
-    if (tier === 'A+') { return '<span class="fno-pill sync">A+</span>'; }
-    if (tier === 'A') { return '<span class="fno-pill info">A</span>'; }
-    return '';
+  function symBtn(sym) {
+    return '<button class="sym-link" data-sym="' + esc(sym) + '">' + esc(sym) + '</button>';
   }
+
+  function futSrcPill(r) {
+    if (r.oi_trend_sync) { return '<span class="pill sync">\u2605 IN SYNC</span>'; }
+    if (r._src === 'ANCHORED') { return '<span class="pill anc">ANCHORED</span>'; }
+    return '<span class="pill flat">COIL</span>';
+  }
+
   function sidePill(side) {
     if (!side) { return ''; }
     var up = side === 'LONG' || side === 'UP';
-    return '<span class="fno-pill ' + (up ? 'bull' : 'bear') + '">' + esc(side) + '</span>';
-  }
-  function syncPill(sync) {
-    return sync ? '<span class="fno-pill sync">OI Sync</span>' : '';
-  }
-  function profilePill(p) {
-    if (!p) { return ''; }
-    return '<span class="fno-pill flat">' + esc(p) + '</span>';
+    return '<span class="pill ' + (up ? 'bull' : 'bear') + '">' + (up ? '\u25B2 ' : '\u25BC ') + esc(side) + '</span>';
   }
 
-  function futSignalCard(r, type) {
-    var side_cls = r.side === 'LONG' ? 'up' : 'dn';
-    var border = type === 'fresh' ? 'fresh' : side_cls;
-    var pills = sidePill(r.side) + tierPill(r.tier) + syncPill(r.oi_trend_sync) + profilePill(r.oi_profile);
-    var detail = '';
-    if (type === 'fresh' || type === 'active') {
-      detail = '<div class="fsc-row"><span class="fsc-k">Entry</span>' + esc(dayShort(r.entry_date)) +
-        ' \u20B9' + fmt(r.entry_px, 1) + '</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Current</span>\u20B9' + fmt(r.current_px, 1) + '</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Range</span>' + fmt(r.range_pct, 1) + '% (' +
-        fmt(r.oi_build_pct, 1) + '% OI build)</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Days</span>' + fmt(r.days_held, 0) + ' held, ' +
-        fmt(r.days_left, 0) + ' left</div>';
-    } else if (type === 'watchlist') {
-      detail = '<div class="fsc-row"><span class="fsc-k">Current</span>\u20B9' + fmt(r.current_px, 1) + '</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Trigger</span>\u20B9' + fmt(r.trigger_px, 1) +
-        ' (' + signed(r.dist_to_trigger_pct, 1, '%') + ')</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Range</span>' + fmt(r.range_pct, 1) + '% (' +
-        fmt(r.oi_build_pct, 1) + '% OI build)</div>';
-    } else if (type === 'anchor_radar') {
-      detail = '<div class="fsc-row"><span class="fsc-k">OI start</span>' + esc(dayShort(r.start_date)) +
-        ' (' + fmt(r.days_coiling, 0) + 'd coiling)</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Trigger</span>\u20B9' + fmt(r.trigger_px, 1) +
-        ' (' + signed(r.dist_to_trigger_pct, 1, '%') + ')</div>';
-    } else if (type === 'anchor_active') {
-      detail = '<div class="fsc-row"><span class="fsc-k">OI start</span>' + esc(dayShort(r.start_date)) +
-        ' (' + fmt(r.days_coiling, 0) + 'd coiling)</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Entry</span>' + esc(dayShort(r.entry_date)) +
-        ' \u20B9' + fmt(r.entry_px, 1) + '</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Days</span>' + fmt(r.days_held, 0) + ' held, ' +
-        fmt(r.days_left, 0) + ' left</div>';
+  function futProfHtml(r) {
+    if (!r.oi_profile) { return '\u2014'; }
+    var aligned = r.oi_profile_aligned;
+    var mixed = r.oi_profile === 'MIXED' || r.oi_profile === 'NONE';
+    var c = aligned ? 'bull' : (mixed ? 'flat' : 'warn');
+    return '<span class="pill ' + c + '">' + esc(r.oi_profile) + '</span>' +
+      '<span class="mono-sub">' + (r.oi_heavy_up || 0) + 'U/' + (r.oi_heavy_dn || 0) + 'D (' + signed(r.oi_heavy_net_pct, 1, '%') + ')</span>';
+  }
+
+  function futCliHtml(r) {
+    var s = r.cli_status;
+    if (!s || s === 'NONE') { return '<span style="color:#64748b">NONE</span>'; }
+    var c = s === 'ENTERING' ? 'bull' : s === 'HELD' ? 'info' : s === 'EXITING' ? 'bear' : 'flat';
+    var detail = isNum(r.pct_mwpl) ? fmt(r.pct_mwpl, 1) + '%' : '';
+    if (isNum(r.cli_active_days)) { detail += ' (' + r.cli_active_days + 'd)'; }
+    return '<span class="pill ' + c + '">' + esc(s) + '</span>' +
+      (detail ? '<span class="mono-sub">' + detail + '</span>' : '');
+  }
+
+  function boxBarHtml(lo, hi, cur) {
+    if (!isNum(lo) || !isNum(hi) || !isNum(cur)) { return '\u2014'; }
+    lo = Number(lo); hi = Number(hi); cur = Number(cur);
+    var span = (hi - lo) || 1;
+    var pos = Math.max(4, Math.min(96, 22 + ((cur - lo) / span) * 56));
+    var col = cur > hi ? '#16a34a' : cur < lo ? '#dc2626' : '#2563eb';
+    return '<div style="font-size:10.5px;color:#64748b">' + fmt(lo, 0) + ' \u2013 ' + fmt(hi, 0) + '</div>' +
+      '<div class="box-bar"><div class="range"></div><div class="dot" style="left:' + pos.toFixed(1) + '%;background:' + col + '"></div></div>';
+  }
+
+  function boxNowPill(lo, hi, cur) {
+    if (!isNum(lo) || !isNum(hi) || !isNum(cur)) { return '\u2014'; }
+    lo = Number(lo); hi = Number(hi); cur = Number(cur);
+    if (cur > hi) { return '<span class="pill bull">Above Box</span>'; }
+    if (cur < lo) { return '<span class="pill bear">Below Box</span>'; }
+    return '<span class="pill flat">Inside</span>';
+  }
+
+  function regimePill(r) {
+    if (r.oi_regime === 'UPTREND OI') { return '<span class="pill bull">UPTREND OI</span>'; }
+    if (r.oi_regime === 'DOWNTREND OI') { return '<span class="pill bear">DOWNTREND OI</span>'; }
+    return '<span class="pill flat">' + esc(r.day_regime || '\u2014') + '</span>';
+  }
+
+  function levelsBtn(sym) {
+    return '<button class="btn sm" data-sym="' + esc(sym) + '">Levels \u2192</button>';
+  }
+
+  function cappedTable(rows, renderRow, cap, tableId) {
+    var capped = cap && rows.length > cap;
+    var show = capped ? rows.slice(0, cap) : rows;
+    var html = show.map(renderRow).join('');
+    if (capped) {
+      html += '</tbody></table><div class="more-bar"><button class="more-btn" data-tbl="' + tableId + '">Show all ' + rows.length + ' rows (+' + (rows.length - cap) + ')</button></div>';
     }
-    var context = '';
-    if (r.cli_entering) { context += '<span class="fno-pill info">Clients entering</span>'; }
-    if (isNum(r.pct_mwpl) && Number(r.pct_mwpl) > 50) { context += '<span class="fno-pill warn">MWPL ' + fmt(r.pct_mwpl, 0) + '%</span>'; }
-    if (isNum(r.delivery_pct) && Number(r.delivery_pct) > 40) { context += '<span class="fno-pill flat">Del ' + fmt(r.delivery_pct, 0) + '%</span>'; }
-
-    return '<button type="button" class="fsc ' + border + '" data-sym="' + esc(r.symbol) + '">' +
-      '<div class="fsc-top"><b>' + esc(r.symbol) + '</b><div class="fsc-pills">' + pills + '</div></div>' +
-      detail +
-      (context ? '<div class="fsc-ctx">' + context + '</div>' : '') +
-      '</button>';
+    return { html: html, capped: capped };
   }
 
-  function optSignalCard(r) {
-    var border = r.is_fresh_today ? 'fresh' : (r.direction === 'UP' ? 'up' : r.direction === 'DN' ? 'dn' : 'fo');
-    var pills = '';
-    if (r.direction) { pills += sidePill(r.direction === 'UP' ? 'LONG' : 'SHORT'); }
-    if (r.opt_type) { pills += '<span class="fno-pill fo">' + esc(r.opt_type) + '</span>'; }
-    if (r.kind === 'INDEX') { pills += '<span class="fno-pill flat">INDEX</span>'; }
-    var detail = '';
-    if (r.has_strict) {
-      detail = '<div class="fsc-row"><span class="fsc-k">Break</span>' + esc(dayShort(r.break_date)) +
-        ' at \u20B9' + fmt(r.break_fut, 1) + ' (DTE ' + fmt(r.break_dte, 0) + ')</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Current</span>\u20B9' + fmt(r.cur_fut, 1) +
-        ' (DTE ' + fmt(r.cur_dte, 0) + ')</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Skew</span>' + esc(r.skew_confirm) + '</div>';
-    } else if (r.watch_sig) {
-      detail = '<div class="fsc-row"><span class="fsc-k">Watch</span>' + esc(dayShort(r.watch_date)) +
-        ' (DTE ' + fmt(r.watch_dte, 0) + ')</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Current</span>\u20B9' + fmt(r.cur_fut, 1) + '</div>';
-    } else {
-      detail = '<div class="fsc-row"><span class="fsc-k">Near edge</span>' + esc(r.nearest_edge_side) +
-        ' ' + fmt(r.nearest_edge_pct, 1) + '%</div>' +
-        '<div class="fsc-row"><span class="fsc-k">Current</span>\u20B9' + fmt(r.cur_fut, 1) + '</div>';
-    }
-    var box = '';
-    if (isNum(r.box_lo) && isNum(r.box_hi) && isNum(r.cur_fut)) {
-      var lo = Number(r.box_lo), hi = Number(r.box_hi), cur = Number(r.cur_fut);
-      var span = Math.max(hi - lo, 1);
-      var pad = span * 0.15;
-      var vlo = lo - pad, vhi = hi + pad, vspan = vhi - vlo;
-      var bL = Math.max(0, (lo - vlo) / vspan * 100);
-      var bR = Math.max(0, (vhi - hi) / vspan * 100);
-      var pct = Math.max(0, Math.min(100, (cur - vlo) / vspan * 100));
-      var dotC = cur > hi ? '#dc2626' : cur < lo ? '#15803d' : '#1d4ed8';
-      box = '<div class="fsc-box"><div class="fsc-bar">' +
-        '<div class="fsc-band" style="left:' + bL.toFixed(1) + '%;right:' + bR.toFixed(1) + '%"></div>' +
-        '<div class="fsc-dot" style="left:' + pct.toFixed(1) + '%;background:' + dotC + '"></div>' +
-        '</div><div class="fsc-blbl"><span>' + fmt(lo, 0) + '</span><span>' + fmt(hi, 0) + '</span></div></div>';
-    }
-    return '<button type="button" class="fsc ' + border + '" data-sym="' + esc(r.symbol) + '">' +
-      '<div class="fsc-top"><b>' + esc(r.symbol) + '</b><div class="fsc-pills">' + pills + '</div></div>' +
-      detail + box + '</button>';
+  function wireMoreBtns() {
+    document.querySelector('.fno-page').addEventListener('click', function (e) {
+      var mb = e.target.closest('.more-btn[data-tbl]');
+      if (!mb) { return; }
+      var id = mb.getAttribute('data-tbl');
+      var wrap = mb.closest('.sec') || mb.closest('.fno-pane');
+      if (!wrap) { return; }
+      var fn = window['__fno_expand_' + id];
+      if (fn) { fn(); }
+    });
   }
 
-  function renderSection(containerId, cards, emptyMsg) {
-    var el = $(containerId);
-    if (!el) { return; }
-    el.innerHTML = cards.length ? cards.join('') : '<p class="fno-empty">' + esc(emptyMsg) + '</p>';
-  }
+  /* ═══════════════════ TAB 1: F&O DESK ═══════════════════ */
 
   function renderDesk(data) {
-    var fs = data.fut_scan, os = data.opt_scan;
-    var asof = $('fno-desk-asof');
-    if (asof) { asof.textContent = fs ? 'as of ' + day(fs.as_of) : (os ? 'as of ' + day(os.as_of) : ''); }
+    var fs = data.fut_scan || {}, os = data.opt_scan || {};
+    var futFresh = fs.fresh || [];
+    var futActive = fs.active || [];
+    var futWatch = fs.watchlist || [];
+    var futAncRadar = fs.anchored_radar || [];
+    var futAncActive = fs.anchored_active || [];
+    var optFresh = os.fresh || [];
+    var optActive = os.active_early || [];
+    var optWatch = os.watch_early || [];
 
-    /* Pulse counts */
-    var c = (fs && fs.counts) || {};
-    var setN = function (id, v) { var e = $(id); if (e) { e.textContent = isNum(v) ? String(v) : '\u2014'; } };
-    setN('fno-p-fresh', c.fresh);
-    setN('fno-p-active', c.active);
-    setN('fno-p-watch', c.watchlist);
-    setN('fno-p-anchor', ((c.anchored_radar || 0) + (c.anchored_active || 0)) || null);
-    setN('fno-p-opt', os ? ((os.active_early || []).length + (os.watch_early || []).length) : null);
+    var allActive = futActive.concat(futAncActive.map(function (r) { var o = {}; for (var k in r) { o[k] = r[k]; } o._src = 'ANCHORED'; return o; }));
+    var allRadar = futWatch.map(function (r) { var o = {}; for (var k in r) { o[k] = r[k]; } o._src = 'COIL'; return o; })
+      .concat(futAncRadar.map(function (r) { var o = {}; for (var k in r) { o[k] = r[k]; } o._src = 'ANCHORED'; return o; }));
 
-    /* Fut scanner sections */
-    if (fs) {
-      renderSection('fno-fresh-cards',
-        (fs.fresh || []).map(function (r) { return futSignalCard(r, 'fresh'); }),
-        'No new breakout signals today.');
-      renderSection('fno-active-cards',
-        (fs.active || []).map(function (r) { return futSignalCard(r, 'active'); }),
-        'No active positions.');
-      renderSection('fno-watch-cards',
-        (fs.watchlist || []).map(function (r) { return futSignalCard(r, 'watchlist'); }),
-        'No stocks currently coiling.');
-      var anchorCards = (fs.anchored_radar || []).map(function (r) { return futSignalCard(r, 'anchor_radar'); })
-        .concat((fs.anchored_active || []).map(function (r) { return futSignalCard(r, 'anchor_active'); }));
-      renderSection('fno-anchor-cards', anchorCards, 'No OI-anchored signals.');
+    var futFreshSyms = {}; futFresh.forEach(function (r) { futFreshSyms[r.symbol] = 1; });
+    var optFreshSyms = {}; optFresh.forEach(function (r) { optFreshSyms[r.symbol] = 1; });
+    var futAllSyms = {}; futFresh.concat(futActive).concat(futAncActive).forEach(function (r) { futAllSyms[r.symbol] = 1; });
+    var optAllSyms = {}; optFresh.concat(optActive).concat(optWatch).forEach(function (r) { optAllSyms[r.symbol] = 1; });
+    var alignedSyms = Object.keys(futAllSyms).filter(function (s) { return optAllSyms[s]; });
+
+    var syncActive = allActive.filter(function (r) { return r.oi_trend_sync; }).length;
+    var syncRadar = allRadar.filter(function (r) { return r.oi_trend_sync; }).length;
+    var syncTotal = syncActive + syncRadar;
+
+    /* Pulse strip */
+    var asofStr = fs.as_of ? day(fs.as_of) : (os.as_of ? day(os.as_of) : '\u2014');
+    var pulseEl = $('fno-pulse');
+    if (pulseEl) {
+      var pcards = [];
+      var alignNote = alignedSyms.length ? alignedSyms.slice(0, 3).join(', ') + (alignedSyms.length > 3 ? ' +' + (alignedSyms.length - 3) : '') : 'None aligned today';
+      pcards.push({ lbl: 'F+O Aligned', val: alignedSyms.length, color: '#5b21b6', note: alignNote, cls: 'fo', scroll: 'fno-active-sec' });
+      pcards.push({ lbl: 'Fresh Signals Today', val: futFresh.length + optFresh.length, color: '#1d4ed8',
+        note: 'Live ' + asofStr + ' \u00B7 ' + optFresh.length + ' Opt \u00B7 ' + futFresh.length + ' Fut', cls: 'fresh', scroll: 'fno-fresh-sec' });
+      pcards.push({ lbl: 'Early Radar (Coiling)', val: allRadar.length, color: '#0369a1', note: 'Heads-up before trigger', cls: 'up', scroll: 'fno-radar-sec' });
+      pcards.push({ lbl: 'Active Signals', val: allActive.length + optActive.length, color: '#b45309',
+        note: allActive.length + ' Fut \u00B7 ' + optActive.length + ' Opt', cls: 'early', scroll: 'fno-active-sec' });
+      pcards.push({ lbl: '\u2605 IN SYNC (Fut)', val: syncTotal, color: '#92400e',
+        note: syncActive + ' Active \u00B7 ' + syncRadar + ' Radar', cls: 'dn', scroll: 'fno-active-sec' });
+
+      pulseEl.innerHTML = pcards.map(function (p) {
+        return '<button class="pcard ' + p.cls + '" data-scroll="' + p.scroll + '">' +
+          '<div class="pcard-lbl">' + esc(p.lbl) + '</div>' +
+          '<div class="pcard-val" style="color:' + p.color + '">' + p.val + '</div>' +
+          '<div class="pcard-note">' + esc(p.note) + '</div></button>';
+      }).join('');
+
+      pulseEl.addEventListener('click', function (e) {
+        var card = e.target.closest('.pcard[data-scroll]');
+        if (!card) { return; }
+        var target = $(card.getAttribute('data-scroll'));
+        if (target) { target.scrollIntoView({ behavior: smooth(), block: 'start' }); }
+      });
     }
 
-    /* Option scanner section */
-    if (os) {
-      var optInfo = $('fno-opt-info');
-      if (optInfo) {
-        optInfo.textContent = 'Expiry ' + day(os.active_expiry) + ' \u00B7 ' + fmt(os.active_dte, 0) + ' days left';
+    /* As-of line */
+    var asof = $('fno-desk-asof');
+    if (asof) { asof.textContent = 'as of ' + asofStr + (os.active_expiry ? ' \u00B7 Active Expiry ' + day(os.active_expiry) + ' (' + fmt(os.active_dte, 0) + ' DTE)' : ''); }
+
+    /* Index Watch */
+    renderIndexWatch(os);
+
+    /* Fresh Signals */
+    renderFreshTable(futFresh, optFresh, futFreshSyms, optFreshSyms);
+
+    /* Active Signals */
+    renderActiveSection(allActive, optActive, alignedSyms);
+
+    /* Early Radar */
+    renderRadarTable(allRadar);
+  }
+
+  /* ── Index Watch ── */
+  function renderIndexWatch(os) {
+    var sec = $('fno-idx-sec');
+    if (!sec) { return; }
+    var indices = os.indices || [];
+    if (!indices.length) { sec.style.display = 'none'; return; }
+    sec.style.display = '';
+    var grid = $('fno-idx-grid');
+    if (!grid) { return; }
+    grid.innerHTML = indices.map(function (r) {
+      var span = (Number(r.box_hi) - Number(r.box_lo)) || 1;
+      var pad = span * 0.25;
+      var lo = Number(r.box_lo) - pad, hi = Number(r.box_hi) + pad;
+      var range = hi - lo;
+      var px = function (v) { return Math.max(2, Math.min(98, ((Number(v) - lo) / range) * 100)); };
+      var bandL = px(r.box_lo), bandW = Math.max(2, px(r.box_hi) - bandL);
+      var mkL = px(r.cur_fut);
+      var badge = '';
+      if (r.has_strict) {
+        var bc = (r.break_sig || '').indexOf('bull') >= 0 ? 'bull' : 'bear';
+        badge = '<span class="pill ' + bc + '">' + esc((r.break_sig || '').replace(/_/g, ' ')) + '</span>';
+      } else if (isNum(r.nearest_edge_pct)) {
+        badge = '<span class="pill flat">Inside Box \u00B7 ' + fmt(Math.abs(Number(r.nearest_edge_pct)), 1) + '% to ' + esc(r.nearest_edge_side) + '</span>';
       }
-      var optCards = (os.fresh || []).concat(os.active_early || []).concat(os.watch_early || []);
-      renderSection('fno-opt-cards',
-        optCards.map(function (r) { return optSignalCard(r); }),
-        'No option breakout signals this cycle.');
+
+      var peOtm = isNum(r.cur_pe_otm_cr) ? Number(r.cur_pe_otm_cr) : null;
+      var ceOtm = isNum(r.cur_ce_otm_cr) ? Number(r.cur_ce_otm_cr) : null;
+
+      return '<div class="idx-card">' +
+        '<div class="idx-top"><span class="idx-name">' + symBtn(r.symbol) + ' ' + badge + '</span>' +
+        levelsBtn(r.symbol) + '</div>' +
+        '<div class="ladder"><div class="axis"></div>' +
+        '<div class="band" style="left:' + bandL.toFixed(1) + '%;width:' + bandW.toFixed(1) + '%"></div>' +
+        '<div class="mk" style="left:' + mkL.toFixed(1) + '%"></div></div>' +
+        '<div class="ladder-lbls"><span>Lo ' + fmt(r.box_lo, 0) + '</span><span><b>Fut ' + fmt(r.cur_fut, 1) + '</b></span><span>Hi ' + fmt(r.box_hi, 0) + '</span></div>' +
+        '<div class="idx-stats">' +
+        '<div><div class="idx-slbl">OTM PE Net</div><div class="idx-sval ' + (peOtm !== null && peOtm >= 0 ? 'pos' : 'neg') + '">' + (peOtm !== null ? '\u20B9' + fmt(peOtm, 1) + ' Cr' : '\u2014') + '</div></div>' +
+        '<div><div class="idx-slbl">OTM CE Net</div><div class="idx-sval ' + (ceOtm !== null && ceOtm >= 0 ? 'pos' : 'neg') + '">' + (ceOtm !== null ? '\u20B9' + fmt(ceOtm, 1) + ' Cr' : '\u2014') + '</div></div>' +
+        '<div><div class="idx-slbl">Current Skew</div><div class="idx-sval">' + esc(r.skew_confirm || '\u2014') + '</div></div>' +
+        '<div><div class="idx-slbl">PE Floor</div><div class="idx-sval pos">' + (isNum(r.pe_wall) ? fmt(r.pe_wall, 0) : '\u2014') + '</div></div>' +
+        '<div><div class="idx-slbl">CE Ceiling</div><div class="idx-sval neg">' + (isNum(r.ce_wall) ? fmt(r.ce_wall, 0) : '\u2014') + '</div></div>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  /* ── Fresh Signals TABLE ── */
+  function renderFreshTable(futFresh, optFresh, futFreshSyms, optFreshSyms) {
+    var area = $('fno-fresh-area');
+    if (!area) { return; }
+    var pill = $('fno-fresh-pill');
+
+    var merged = [];
+    futFresh.forEach(function (r) {
+      merged.push({ sym: r.symbol, type: 'fut', r: r, both: !!optFreshSyms[r.symbol] });
+    });
+    optFresh.forEach(function (r) {
+      if (!futFreshSyms[r.symbol]) {
+        merged.push({ sym: r.symbol, type: 'opt', r: r, both: false });
+      } else {
+        merged.push({ sym: r.symbol, type: 'opt', r: r, both: true });
+      }
+    });
+
+    if (pill) { pill.textContent = merged.length; }
+
+    if (!merged.length) {
+      area.innerHTML = '<div class="empty-box">No fresh breakout signals today. Watch the Early Radar for stocks coiling near trigger.</div>';
+      return;
+    }
+
+    var hasFut = futFresh.length > 0;
+    var th = '<thead><tr>' +
+      '<th class="l" scope="col">Symbol</th>' +
+      '<th class="c" scope="col">Source</th>' +
+      '<th class="c" scope="col">Signal</th>' +
+      '<th class="c" scope="col">DTE / Box</th>' +
+      '<th scope="col">Ref Price</th>' +
+      (hasFut ? '<th scope="col">OI Profile (\u0394OI&gt;3%)</th><th scope="col">Client MWPL (\u22653% OI)</th>' : '') +
+      '<th class="c" scope="col">Levels</th>' +
+      '</tr></thead>';
+
+    var rows = merged.map(function (m) {
+      var r = m.r;
+      var src, sig, dteBox, refPx;
+      if (m.type === 'fut') {
+        src = m.both ? '<span class="pill fo">F+O BOTH</span>' : '<span class="pill flat">FUT</span> ' + futSrcPill(r);
+        sig = r.side === 'LONG' ? '<span class="pill bull">\u25B2 LONG</span>' : '<span class="pill bear">\u25BC SHORT</span>';
+        dteBox = 'Box ' + fmt(r.range_pct, 1) + '%<span class="mono-sub">OI +' + fmt(r.oi_build_pct, 1) + '%</span>';
+        refPx = '\u20B9' + fmt(r.entry_px, 1);
+      } else {
+        src = m.both ? '<span class="pill fo">F+O BOTH</span>' : '<span class="pill info">OPTION</span>';
+        var upDir = r.direction === 'UP';
+        sig = upDir ? '<span class="pill bull">\u25B2 UP ' + esc(r.opt_type) + '</span>' :
+                      '<span class="pill bear">\u25BC DN ' + esc(r.opt_type) + '</span>';
+        dteBox = 'D' + fmt(r.break_dte, 0);
+        refPx = '\u20B9' + fmt(r.break_fut, 1);
+      }
+      return '<tr data-sym="' + esc(m.sym) + '">' +
+        '<td class="l">' + symBtn(m.sym) + '</td>' +
+        '<td class="c">' + src + '</td>' +
+        '<td class="c">' + sig + '</td>' +
+        '<td class="c">' + dteBox + '</td>' +
+        '<td>' + refPx + '</td>' +
+        (hasFut ? '<td>' + (m.type === 'fut' ? futProfHtml(r) : '\u2014') + '</td><td>' + (m.type === 'fut' ? futCliHtml(r) : '\u2014') + '</td>' : '') +
+        '<td class="c">' + levelsBtn(m.sym) + '</td></tr>';
+    });
+
+    area.innerHTML = '<div class="tbl-wrap"><table>' + th + '<tbody>' + rows.join('') + '</tbody></table></div>';
+  }
+
+  /* ── Active Signals (sub-tabbed: Futures / Option Early) ── */
+  var activeState = { tab: 'fut', futFilter: 'all', optFilter: 'all' };
+
+  function renderActiveSection(allActive, optActive, alignedSyms) {
+    var sec = $('fno-active-sec');
+    if (!sec) { return; }
+    var pill = $('fno-active-pill');
+    if (pill) { pill.textContent = allActive.length + optActive.length; }
+
+    var alignedSet = {};
+    alignedSyms.forEach(function (s) { alignedSet[s] = 1; });
+
+    window.__fno_activeData = { allActive: allActive, optActive: optActive, alignedSet: alignedSet };
+    renderActiveSubTabs();
+    renderActiveFutTable();
+
+    var tabs = $('fno-active-tabs');
+    if (tabs) {
+      tabs.addEventListener('click', function (e) {
+        var b = e.target.closest('.fpill');
+        if (!b) { return; }
+        activeState.tab = b.getAttribute('data-atab');
+        renderActiveSubTabs();
+        if (activeState.tab === 'fut') { renderActiveFutTable(); } else { renderActiveOptTable(); }
+      });
+    }
+    var futFilters = $('fno-active-fut-filters');
+    if (futFilters) {
+      futFilters.addEventListener('click', function (e) {
+        var b = e.target.closest('.fpill');
+        if (!b) { return; }
+        activeState.futFilter = b.getAttribute('data-af');
+        renderActiveFutTable();
+      });
+    }
+    var optFilters = $('fno-active-opt-filters');
+    if (optFilters) {
+      optFilters.addEventListener('click', function (e) {
+        var b = e.target.closest('.fpill');
+        if (!b) { return; }
+        activeState.optFilter = b.getAttribute('data-of');
+        renderActiveOptTable();
+      });
     }
   }
 
-  /* ═══════════════════ TAB 3: ALL F&O STOCKS (existing scanner) ═══════════════════ */
+  function renderActiveSubTabs() {
+    var d = window.__fno_activeData;
+    var tabs = $('fno-active-tabs');
+    if (!tabs) { return; }
+    tabs.innerHTML = '<button class="fpill' + (activeState.tab === 'fut' ? ' active' : '') + '" data-atab="fut">Futures (' + d.allActive.length + ')</button>' +
+      '<button class="fpill' + (activeState.tab === 'opt' ? ' active' : '') + '" data-atab="opt">Option Early (' + d.optActive.length + ')</button>';
+  }
+
+  function renderActiveFutTable() {
+    var d = window.__fno_activeData;
+    var rows = d.allActive;
+    var area = $('fno-active-area');
+    if (!area) { return; }
+
+    var sync = rows.filter(function (r) { return r.oi_trend_sync; }).length;
+    var longs = rows.filter(function (r) { return r.side === 'LONG'; }).length;
+    var shorts = rows.filter(function (r) { return r.side === 'SHORT'; }).length;
+
+    var filters = $('fno-active-fut-filters');
+    if (filters) {
+      filters.style.display = '';
+      filters.innerHTML =
+        '<button class="fpill' + (activeState.futFilter === 'all' ? ' active' : '') + '" data-af="all">All (' + rows.length + ')</button>' +
+        '<button class="fpill' + (activeState.futFilter === 'sync' ? ' active' : '') + '" data-af="sync">\u2605 IN SYNC (' + sync + ')</button>' +
+        '<button class="fpill' + (activeState.futFilter === 'long' ? ' active' : '') + '" data-af="long">LONG (' + longs + ')</button>' +
+        '<button class="fpill' + (activeState.futFilter === 'short' ? ' active' : '') + '" data-af="short">SHORT (' + shorts + ')</button>';
+    }
+    var optF = $('fno-active-opt-filters');
+    if (optF) { optF.style.display = 'none'; }
+
+    var filtered = rows.filter(function (r) {
+      if (activeState.futFilter === 'sync') { return r.oi_trend_sync; }
+      if (activeState.futFilter === 'long') { return r.side === 'LONG'; }
+      if (activeState.futFilter === 'short') { return r.side === 'SHORT'; }
+      return true;
+    });
+
+    if (!filtered.length) {
+      area.innerHTML = '<div class="empty-box">No active futures signals match this filter.</div>';
+      return;
+    }
+
+    var th = '<thead><tr>' +
+      '<th class="l" scope="col">Symbol</th>' +
+      '<th class="c" scope="col">Type</th>' +
+      '<th class="c" scope="col">Side</th>' +
+      '<th class="c" scope="col">Entry Date</th>' +
+      '<th scope="col">Entry \u2192 LTP</th>' +
+      '<th class="c" scope="col">Box / OI Build</th>' +
+      '<th class="c" scope="col">Hold</th>' +
+      '<th scope="col">OI Profile (\u0394OI&gt;3%)</th>' +
+      '<th scope="col">Client MWPL (\u22653% OI)</th>' +
+      '<th class="c" scope="col">Levels</th>' +
+      '</tr></thead>';
+
+    var renderRow = function (r) {
+      var hold = isNum(r.days_held) && isNum(r.days_left) ? (Number(r.days_held) + Number(r.days_left)) : 45;
+      return '<tr data-sym="' + esc(r.symbol) + '">' +
+        '<td class="l">' + symBtn(r.symbol) + '</td>' +
+        '<td class="c">' + futSrcPill(r) + '</td>' +
+        '<td class="c">' + sidePill(r.side) + '</td>' +
+        '<td class="c"><b>' + dayShort(r.entry_date) + '</b></td>' +
+        '<td>\u20B9' + fmt(r.entry_px, 1) + ' \u2192 <b>\u20B9' + fmt(r.current_px, 1) + '</b></td>' +
+        '<td class="c">Box ' + fmt(r.range_pct, 1) + '%<span class="mono-sub">OI ' + fmt(r.oi_build_pct, 1) + '%</span></td>' +
+        '<td class="c"><b>D' + fmt(r.days_held, 0) + '/' + hold + '</b></td>' +
+        '<td>' + futProfHtml(r) + '</td>' +
+        '<td>' + futCliHtml(r) + '</td>' +
+        '<td class="c">' + levelsBtn(r.symbol) + '</td></tr>';
+    };
+
+    var cap = cappedTable(filtered, renderRow, ROW_CAP, 'activeFut');
+    var html = '<div class="tbl-wrap"><table>' + th + '<tbody>' + cap.html;
+    if (!cap.capped) { html += '</tbody></table>'; }
+    html += '</div>';
+    area.innerHTML = html;
+
+    if (cap.capped) {
+      window['__fno_expand_activeFut'] = function () {
+        area.innerHTML = '<div class="tbl-wrap"><table>' + th + '<tbody>' + filtered.map(renderRow).join('') + '</tbody></table></div>';
+      };
+    }
+  }
+
+  function renderActiveOptTable() {
+    var d = window.__fno_activeData;
+    var rows = d.optActive;
+    var area = $('fno-active-area');
+    if (!area) { return; }
+
+    var ups = rows.filter(function (r) { return r.direction === 'UP'; }).length;
+    var dns = rows.filter(function (r) { return r.direction === 'DN'; }).length;
+
+    var filters = $('fno-active-opt-filters');
+    if (filters) {
+      filters.style.display = '';
+      filters.innerHTML =
+        '<button class="fpill' + (activeState.optFilter === 'all' ? ' active' : '') + '" data-of="all">All (' + rows.length + ')</button>' +
+        '<button class="fpill' + (activeState.optFilter === 'up' ? ' active' : '') + '" data-of="up">UP (' + ups + ')</button>' +
+        '<button class="fpill' + (activeState.optFilter === 'dn' ? ' active' : '') + '" data-of="dn">DN (' + dns + ')</button>';
+    }
+    var futF = $('fno-active-fut-filters');
+    if (futF) { futF.style.display = 'none'; }
+
+    var filtered = rows.filter(function (r) {
+      if (activeState.optFilter === 'up') { return r.direction === 'UP'; }
+      if (activeState.optFilter === 'dn') { return r.direction === 'DN'; }
+      return true;
+    });
+
+    if (!filtered.length) {
+      area.innerHTML = '<div class="empty-box">No active option early breakout signals match this filter.</div>';
+      return;
+    }
+
+    var th = '<thead><tr>' +
+      '<th class="l" scope="col">Symbol</th>' +
+      '<th class="c" scope="col">Signal</th>' +
+      '<th class="c" scope="col">Break Date (DTE)</th>' +
+      '<th class="c" scope="col">Skew</th>' +
+      '<th scope="col">Fut Break \u2192 Now</th>' +
+      '<th class="c" scope="col">Opening Box</th>' +
+      '<th class="c" scope="col">Box Now</th>' +
+      '<th class="c" scope="col">Levels</th>' +
+      '</tr></thead>';
+
+    var renderRow = function (r) {
+      var upDir = r.direction === 'UP';
+      var subNote = r.kind === 'INDEX' ? 'INDEX' : (isNum(r.liq_rank) ? 'Liq #' + r.liq_rank : '');
+      return '<tr data-sym="' + esc(r.symbol) + '">' +
+        '<td class="l">' + symBtn(r.symbol) +
+          (d.alignedSet[r.symbol] ? ' <span class="pill fo">F+O</span>' : '') +
+          (subNote ? '<span class="mono-sub">' + esc(subNote) + '</span>' : '') + '</td>' +
+        '<td class="c">' + (upDir ? '<span class="pill bull">\u25B2 UP ' + esc(r.opt_type) + '</span>' :
+                                     '<span class="pill bear">\u25BC DN ' + esc(r.opt_type) + '</span>') + '</td>' +
+        '<td class="c"><b>' + dayShort(r.break_date) + '</b><span class="mono-sub">D' + fmt(r.break_dte, 0) + '</span></td>' +
+        '<td class="c"><b>' + esc(r.skew_confirm || '\u2014') + '</b></td>' +
+        '<td>' + fmt(r.break_fut, 1) + ' \u2192 <b>' + fmt(r.cur_fut, 1) + '</b></td>' +
+        '<td class="c">' + boxBarHtml(r.box_lo, r.box_hi, r.cur_fut) + '</td>' +
+        '<td class="c">' + boxNowPill(r.box_lo, r.box_hi, r.cur_fut) + '</td>' +
+        '<td class="c">' + levelsBtn(r.symbol) + '</td></tr>';
+    };
+
+    var cap = cappedTable(filtered, renderRow, ROW_CAP, 'activeOpt');
+    var html = '<div class="tbl-wrap"><table>' + th + '<tbody>' + cap.html;
+    if (!cap.capped) { html += '</tbody></table>'; }
+    html += '</div>';
+    area.innerHTML = html;
+
+    if (cap.capped) {
+      window['__fno_expand_activeOpt'] = function () {
+        area.innerHTML = '<div class="tbl-wrap"><table>' + th + '<tbody>' + filtered.map(renderRow).join('') + '</tbody></table></div>';
+      };
+    }
+  }
+
+  /* ── Early Radar TABLE ── */
+  var radarState = { f: 'all' };
+
+  function renderRadarTable(allRadar) {
+    var sec = $('fno-radar-sec');
+    if (!sec) { return; }
+    var pill = $('fno-radar-pill');
+    if (pill) { pill.textContent = allRadar.length; }
+
+    window.__fno_radarData = allRadar;
+    renderRadarFilters();
+    paintRadarTable();
+
+    var filters = $('fno-radar-filters');
+    if (filters) {
+      filters.addEventListener('click', function (e) {
+        var b = e.target.closest('.fpill');
+        if (!b) { return; }
+        radarState.f = b.getAttribute('data-rf');
+        renderRadarFilters();
+        paintRadarTable();
+      });
+    }
+  }
+
+  function renderRadarFilters() {
+    var rows = window.__fno_radarData || [];
+    var el = $('fno-radar-filters');
+    if (!el) { return; }
+    var longs = rows.filter(function (r) { return r.side === 'LONG'; }).length;
+    var shorts = rows.filter(function (r) { return r.side === 'SHORT'; }).length;
+    var sync = rows.filter(function (r) { return r.oi_trend_sync; }).length;
+    el.innerHTML =
+      '<button class="fpill' + (radarState.f === 'all' ? ' active' : '') + '" data-rf="all">All (' + rows.length + ')</button>' +
+      '<button class="fpill' + (radarState.f === 'long' ? ' active' : '') + '" data-rf="long">LONG (' + longs + ')</button>' +
+      '<button class="fpill' + (radarState.f === 'short' ? ' active' : '') + '" data-rf="short">SHORT (' + shorts + ')</button>' +
+      '<button class="fpill' + (radarState.f === 'sync' ? ' active' : '') + '" data-rf="sync">\u2605 IN SYNC (' + sync + ')</button>';
+  }
+
+  function paintRadarTable() {
+    var rows = (window.__fno_radarData || []).filter(function (r) {
+      if (radarState.f === 'long') { return r.side === 'LONG'; }
+      if (radarState.f === 'short') { return r.side === 'SHORT'; }
+      if (radarState.f === 'sync') { return r.oi_trend_sync; }
+      return true;
+    });
+    var area = $('fno-radar-area');
+    if (!area) { return; }
+
+    if (!rows.length) {
+      area.innerHTML = '<div class="empty-box">No stocks coiling near a breakout trigger match this filter.</div>';
+      return;
+    }
+
+    var th = '<thead><tr>' +
+      '<th class="l" scope="col">Symbol</th>' +
+      '<th class="c" scope="col">Type</th>' +
+      '<th class="c" scope="col">Bias</th>' +
+      '<th scope="col">Setup</th>' +
+      '<th scope="col">LTP</th>' +
+      '<th scope="col">Trigger</th>' +
+      '<th scope="col">Away</th>' +
+      '<th scope="col">Box %</th>' +
+      '<th class="c" scope="col">OI Profile (\u0394OI&gt;3%)</th>' +
+      '<th class="c" scope="col">Client MWPL (\u22653% OI)</th>' +
+      '<th class="c" scope="col">Levels</th>' +
+      '</tr></thead>';
+
+    var renderRow = function (r) {
+      var setup, away;
+      if (r._src === 'ANCHORED') {
+        setup = 'Anchor ' + dayShort(r.start_date) + ' (' + fmt(r.days_coiling, 0) + 'd)<span class="mono-sub">OI +' + fmt(r.oi_build_pct, 1) + '%</span>';
+      } else {
+        setup = '20d box' + (isNum(r.tight_5d_pct) ? ' (5d: ' + fmt(r.tight_5d_pct, 1) + '%)' : '') +
+          '<span class="mono-sub">OI +' + fmt(r.oi_build_pct, 1) + '%</span>';
+      }
+      var dist = isNum(r.dist_to_trigger_pct) ? Number(r.dist_to_trigger_pct) : null;
+      if (dist !== null && Math.abs(dist) <= 1.5) {
+        away = '<b>' + fmt(dist, 1) + '%</b> <span class="pill near">NEAR</span>';
+      } else {
+        away = fmt(dist, 1) + '%';
+      }
+      return '<tr data-sym="' + esc(r.symbol) + '">' +
+        '<td class="l">' + symBtn(r.symbol) + '</td>' +
+        '<td class="c">' + futSrcPill(r) + '</td>' +
+        '<td class="c">' + sidePill(r.side) + '</td>' +
+        '<td>' + setup + '</td>' +
+        '<td>\u20B9' + fmt(r.current_px, 1) + '</td>' +
+        '<td><b>\u20B9' + fmt(r.trigger_px, 1) + '</b></td>' +
+        '<td>' + away + '</td>' +
+        '<td>' + fmt(r.range_pct, 1) + '%</td>' +
+        '<td class="c">' + futProfHtml(r) + '</td>' +
+        '<td class="c">' + futCliHtml(r) + '</td>' +
+        '<td class="c">' + levelsBtn(r.symbol) + '</td></tr>';
+    };
+
+    var cap = cappedTable(rows, renderRow, ROW_CAP, 'radar');
+    var html = '<div class="tbl-wrap"><table>' + th + '<tbody>' + cap.html;
+    if (!cap.capped) { html += '</tbody></table>'; }
+    html += '</div>';
+    area.innerHTML = html;
+
+    if (cap.capped) {
+      window['__fno_expand_radar'] = function () {
+        area.innerHTML = '<div class="tbl-wrap"><table>' + th + '<tbody>' + rows.map(renderRow).join('') + '</tbody></table></div>';
+      };
+    }
+  }
+
+  /* ═══════════════════ TAB 3: ALL F&O STOCKS ═══════════════════ */
   var ROWS = [], state = { f: 'all', q: '', sort: null, dir: -1 };
+
   function regimeTag(r) {
-    if (r.oi_regime === 'UPTREND OI') { return '<span class="fno-tag up">UPTREND OI</span>'; }
-    if (r.oi_regime === 'DOWNTREND OI') { return '<span class="fno-tag down">DOWNTREND OI</span>'; }
-    return '<span class="fno-day">' + esc(r.day_regime || '\u2014') + '</span>';
+    if (r.oi_regime === 'UPTREND OI') { return '<span class="pill bull">UPTREND OI</span>'; }
+    if (r.oi_regime === 'DOWNTREND OI') { return '<span class="pill bear">DOWNTREND OI</span>'; }
+    return '<span class="pill flat">' + esc(r.day_regime || '\u2014') + '</span>';
   }
   function flagTags(flags) {
-    return (flags || []).length ? flags.map(function (f) { return '<span class="fno-tag flag">' + esc(f) + '</span>'; }).join('')
+    return (flags || []).length ? flags.map(function (f) { return '<span class="pill flag">' + esc(f) + '</span>'; }).join(' ')
                                 : '\u2014';
   }
 
@@ -240,28 +672,34 @@
     ['del_val_month_cr', 'Mo del val (Cr)', 'sgn1']
   ];
   function isNumKind(k) { return k !== 'sym' && k !== 'reg' && k !== 'txt' && k !== 'flags'; }
-  function cell(c, r) {
+  function scanCell(c, r) {
     var v = r[c[0]], k = c[2];
     if (k === 'sym') {
-      return '<td><a class="fno-sym" href="?sym=' + encodeURIComponent(r.symbol) + '">' + esc(r.symbol) + '</a></td>';
+      return '<td class="l">' + symBtn(r.symbol) + '</td>';
     }
-    if (k === 'reg') { return '<td>' + regimeTag(r) + '</td>'; }
-    if (k === 'flags') { return '<td>' + flagTags(r.flags) + '</td>'; }
-    if (k === 'pct') { return '<td class="num">' + signed(v, 1, '%') + '</td>'; }
-    if (k === 'sgn1') { return '<td class="num">' + signed(v, 1) + '</td>'; }
-    if (k === 'n2') { return '<td class="num">' + fmt(v, 2) + '</td>'; }
-    if (k === 'n0') { return '<td class="num">' + (isNum(v) && Number(v) > 0 ? fmt(v, 0) : '\u2014') + '</td>'; }
-    return '<td class="num">' + fmt(v, 1) + '</td>';
+    if (k === 'reg') { return '<td class="c">' + regimeTag(r) + '</td>'; }
+    if (k === 'flags') { return '<td class="l">' + flagTags(r.flags) + '</td>'; }
+    if (k === 'pct') { return '<td>' + signed(v, 1, '%') + '</td>'; }
+    if (k === 'sgn1') { return '<td>' + signed(v, 1) + '</td>'; }
+    if (k === 'n2') { return '<td>' + fmt(v, 2) + '</td>'; }
+    if (k === 'n0') { return '<td>' + (isNum(v) && Number(v) > 0 ? fmt(v, 0) : '\u2014') + '</td>'; }
+    return '<td>' + fmt(v, 1) + '</td>';
   }
-  function head(id, cols, sortable) {
+  function scanHead(id, cols, sortable) {
     $(id).innerHTML = cols.map(function (c) {
+      var cls = [];
+      if (c[2] === 'sym' || c[2] === 'flags') { cls.push('l'); }
+      else if (c[2] === 'reg') { cls.push('c'); }
+      if (sortable) { cls.push('sort'); }
       var arr = sortable && state.sort === c[0] ? '<span class="fno-arr">' + (state.dir < 0 ? '\u25BC' : '\u25B2') + '</span>' : '';
-      return '<th' + (isNumKind(c[2]) ? ' class="num"' : '') + (sortable ? ' data-k="' + c[0] + '"' : '') +
+      return '<th' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') +
+        (sortable ? ' data-k="' + c[0] + '"' : '') +
         ' scope="col">' + esc(c[1]) + arr + '</th>';
-    }).join('');
+    }).join('') + '<th class="c" scope="col">Levels</th>';
   }
-  function rowHtml(cols, r) {
-    return '<tr data-sym="' + esc(r.symbol) + '">' + cols.map(function (c) { return cell(c, r); }).join('') + '</tr>';
+  function scanRow(cols, r) {
+    return '<tr data-sym="' + esc(r.symbol) + '">' + cols.map(function (c) { return scanCell(c, r); }).join('') +
+      '<td class="c">' + levelsBtn(r.symbol) + '</td></tr>';
   }
   function renderScanner() {
     var q = state.q.toUpperCase();
@@ -286,10 +724,10 @@
         return d * (Number(x) - Number(y));
       });
     }
-    head('fno-scan-h', SCOLS, true);
+    scanHead('fno-scan-h', SCOLS, true);
     $('fno-count').textContent = out.length + ' of ' + ROWS.length + ' stocks';
-    $('fno-scan-b').innerHTML = out.length ? out.map(function (r) { return rowHtml(SCOLS, r); }).join('')
-      : '<tr><td colspan="' + SCOLS.length + '">No stocks match these filters.</td></tr>';
+    $('fno-scan-b').innerHTML = out.length ? out.map(function (r) { return scanRow(SCOLS, r); }).join('')
+      : '<tr><td colspan="' + (SCOLS.length + 1) + '">No stocks match these filters.</td></tr>';
   }
 
   function renderAllTab(data) {
@@ -301,6 +739,7 @@
     $('fno-n-down').textContent = String(down);
     $('fno-n-all').textContent = String(ROWS.length);
     renderScanner();
+    renderAnomalies();
     window.__FNO_ROWS__ = ROWS;
     document.dispatchEvent(new CustomEvent('fno:rows', { detail: ROWS }));
   }
@@ -321,6 +760,75 @@
       if (state.sort === k) { state.dir = -state.dir; } else { state.sort = k; state.dir = (k === 'symbol' || k === 'oi_regime') ? 1 : -1; }
       renderScanner();
     });
+    var anomMin = $('fno-anom-min');
+    if (anomMin) {
+      anomMin.addEventListener('change', function () { renderAnomalies(); });
+    }
+  }
+
+  /* ── Anomalies table ── */
+  function renderAnomalies() {
+    var area = $('fno-anom-area');
+    if (!area) { return; }
+    var minSel = $('fno-anom-min');
+    var minVal = minSel ? Number(minSel.value) : 50;
+    var pill = $('fno-anom-pill');
+
+    var eligible = ROWS.filter(function (r) {
+      return isNum(r.ce_month_cr) || isNum(r.pe_month_cr);
+    });
+    var filtered = eligible.filter(function (r) {
+      return !minVal || (isNum(r.net_opt_cr) && Math.abs(Number(r.net_opt_cr)) >= minVal);
+    });
+    filtered.sort(function (a, b) {
+      var av = isNum(a.net_opt_cr) ? Math.abs(Number(a.net_opt_cr)) : 0;
+      var bv = isNum(b.net_opt_cr) ? Math.abs(Number(b.net_opt_cr)) : 0;
+      return bv - av;
+    });
+
+    if (pill) { pill.textContent = filtered.length; }
+
+    if (!filtered.length) {
+      area.innerHTML = '<div class="empty-box">No stocks match the selected filter.</div>';
+      return;
+    }
+
+    var th = '<thead><tr>' +
+      '<th class="l" scope="col">Symbol</th>' +
+      '<th scope="col">Spot</th>' +
+      '<th class="c" scope="col">OI regime</th>' +
+      '<th scope="col">CE month (Cr)</th>' +
+      '<th scope="col">PE month (Cr)</th>' +
+      '<th scope="col">Net opt PE\u2212CE (Cr)</th>' +
+      '<th scope="col">Del val (Cr)</th>' +
+      '<th class="l" scope="col">Activity flags</th>' +
+      '<th class="c" scope="col">Levels</th>' +
+      '</tr></thead>';
+
+    var renderRow = function (r) {
+      return '<tr data-sym="' + esc(r.symbol) + '">' +
+        '<td class="l">' + symBtn(r.symbol) + '</td>' +
+        '<td>' + fmt(r.spot, 1) + '</td>' +
+        '<td class="c">' + regimeTag(r) + '</td>' +
+        '<td>' + fmt(r.ce_month_cr, 1) + '</td>' +
+        '<td>' + fmt(r.pe_month_cr, 1) + '</td>' +
+        '<td>' + signed(r.net_opt_cr, 1) + '</td>' +
+        '<td>' + fmt(r.del_val_month_cr, 1) + '</td>' +
+        '<td class="l">' + flagTags(r.flags) + '</td>' +
+        '<td class="c">' + levelsBtn(r.symbol) + '</td></tr>';
+    };
+
+    var cap = cappedTable(filtered, renderRow, ROW_CAP, 'anom');
+    var html = '<div class="tbl-wrap"><table>' + th + '<tbody>' + cap.html;
+    if (!cap.capped) { html += '</tbody></table>'; }
+    html += '</div>';
+    area.innerHTML = html;
+
+    if (cap.capped) {
+      window['__fno_expand_anom'] = function () {
+        area.innerHTML = '<div class="tbl-wrap"><table>' + th + '<tbody>' + filtered.map(renderRow).join('') + '</tbody></table></div>';
+      };
+    }
   }
 
   /* ═══════════════════ TAB 2: SYMBOL LEVELS (existing deep-dive) ═══════════════════ */
@@ -358,7 +866,7 @@
     return up && add ? 'LB' : !up && add ? 'SB' : up ? 'SC' : 'LU';
   }
   function buildupTag(code) {
-    return code ? '<span class="fno-tag ' + code.toLowerCase() + '">' + MARK[code].t + '</span>' : '\u2014';
+    return code ? '<span class="pill ' + code.toLowerCase() + '">' + MARK[code].t + '</span>' : '\u2014';
   }
 
   var MCOLS = [
@@ -378,15 +886,20 @@
   function ddCell(c, r) {
     var v = r[c[0]], k = c[2];
     if (k === 'exp') {
-      return '<td><b>' + esc(day(v)) + '</b>' + (r.is_cur ? ' <span class="fno-tag live">Live</span>' : '') + '</td>';
+      return '<td><b>' + esc(dayLong(v)) + '</b>' + (r.is_cur ? ' <span class="pill info">Live</span>' : '') + '</td>';
     }
     if (k === 'date') { return '<td>' + esc(day(v)) + '</td>'; }
     if (k === 'bu') { return '<td>' + buildupTag(v) + '</td>'; }
-    return cell(c, r);
+    if (k === 'flags') { return '<td class="l">' + flagTags(r.flags) + '</td>'; }
+    if (k === 'pct') { return '<td>' + signed(v, 1, '%') + '</td>'; }
+    if (k === 'sgn1') { return '<td>' + signed(v, 1) + '</td>'; }
+    if (k === 'n2') { return '<td>' + fmt(v, 2) + '</td>'; }
+    if (k === 'n0') { return '<td>' + (isNum(v) && Number(v) > 0 ? fmt(v, 0) : '\u2014') + '</td>'; }
+    return '<td>' + fmt(v, 1) + '</td>';
   }
   function ddHead(id, cols) {
     $(id).innerHTML = cols.map(function (c) {
-      return '<th' + (isNumKind(c[2]) && c[2] !== 'exp' && c[2] !== 'date' && c[2] !== 'bu' ? ' class="num"' : '') +
+      return '<th' + (c[2] === 'flags' ? ' class="l"' : '') +
         ' scope="col">' + esc(c[1]) + '</th>';
     }).join('');
   }
@@ -494,13 +1007,13 @@
       var i = idx[t];
       if (i === undefined) { return; }
       var m = markAt[t];
-      $('fno-lg-px').innerHTML = '<b>' + esc(day(t)) + '</b>' +
+      $('fno-lg-px').innerHTML = '<b>' + esc(dayLong(t)) + '</b>' +
         sw(P.spot) + 'Spot <b>\u20B9' + fmt(c.spot[i], 1) + '</b>' +
         sw(P.d50, 1) + '50D \u20B9' + fmt(c.dma50[i], 1) + sw(P.d200, 1) + '200D \u20B9' + fmt(c.dma200[i], 1) +
         sw(P.foi) + 'FUT OI <b>' + unit(c.fut_oi_m[i], 2, 'M') + '</b>' + sw(P.cli, 1) + 'Cli MWPL <b>' + unit(c.cli_mwpl[i], 1, '%') + '</b>' +
         (m ? ' \u00B7 <b>' + MARK[m.regime].t + '</b> \u0394OI ' + signed(m.doi_m, 2, 'M') + ' (' + signed(m.pct_oi, 1, '%') + ')' : '');
-      $('fno-lg-flow').innerHTML = '<b>' + esc(day(t)) + '</b>' +
-        (c.exp && c.exp[i] ? ' <span>(expiry ' + esc(day(c.exp[i])) + ')</span>' : '') +
+      $('fno-lg-flow').innerHTML = '<b>' + esc(dayLong(t)) + '</b>' +
+        (c.exp && c.exp[i] ? ' <span>(expiry ' + esc(dayLong(c.exp[i])) + ')</span>' : '') +
         sw(alpha(P.good, 0.55)) + 'Delivery this expiry <b>\u20B9' + fmt(cum.del[i], 0) + ' Cr</b> (day \u20B9' + fmt(c.del_val_cr[i], 0) + ' Cr)' +
         sw(P.flow) + 'Net option flow PE\u2212CE <b>\u20B9' + fmt(cum.opt[i], 0) + ' Cr</b>';
     }
@@ -577,7 +1090,7 @@
         }).join('')
       : '<tr><td colspan="' + MCOLS.length + '">No expiry history for this stock.</td></tr>';
     $('fno-exp').innerHTML = rows.map(function (m) {
-      return '<option value="' + esc(m.exp) + '">' + esc(day(m.exp)) + (m.is_cur ? ' (live)' : '') + '</option>';
+      return '<option value="' + esc(m.exp) + '">' + esc(dayLong(m.exp)) + (m.is_cur ? ' (live)' : '') + '</option>';
     }).join('');
     return rows.length ? rows[0].exp : null;
   }
@@ -661,7 +1174,7 @@
       list.innerHTML = hits.length ? hits.map(function (s, i) {
         var r = rowOf[s] || {};
         return '<li role="option" id="fno-opt-' + i + '" data-pick="' + esc(s) + '"><span>' + mark(s, q) + '</span>' +
-          (r.oi_regime ? '<span class="fno-tag ' + (r.oi_regime === 'UPTREND OI' ? 'up' : 'down') + '">' + esc(r.oi_regime) + '</span>' : '') + '</li>';
+          (r.oi_regime ? '<span class="pill ' + (r.oi_regime === 'UPTREND OI' ? 'bull' : 'bear') + '">' + esc(r.oi_regime) + '</span>' : '') + '</li>';
       }).join('') : '<li class="fno-pick-none" role="option" aria-disabled="true">No F&amp;O stock matches "' + esc(inp.value.trim()) + '"</li>';
       active = hits.length && q ? 0 : -1;
       list.hidden = false;
@@ -750,6 +1263,7 @@
   wireTabBar();
   wireTab3();
   wireClicks();
+  wireMoreBtns();
   fetch(UP + 'data/screens_fno.json').then(function (r) {
     if (!r.ok) { throw new Error('HTTP ' + r.status); }
     return r.json();

@@ -569,21 +569,106 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .fno-tabs .tab-btn:hover{color:var(--g900,#0f172a)}
 .fno-tabs .tab-btn.active{background:#fff;color:var(--g900,#0f172a);box-shadow:0 1px 3px rgba(15,23,42,.08)}
 .fno-pane{display:none}.fno-pane.active{display:block}
-/* ═══ v2 signal cards ═══ */
-.fsc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:0 0 6px}
-.fsc{display:block;width:100%;text-align:left;font:inherit;font-size:var(--fs-sm,12.5px);line-height:1.45;
-  padding:10px 12px;border:1px solid #e2e8f0;border-left:4px solid #e2e8f0;border-radius:8px;background:#fff;color:inherit;cursor:pointer}
-.fsc.up{border-left-color:#15803d}.fsc.dn{border-left-color:#dc2626}
-.fsc.fresh{border-left-color:#2563eb;background:rgba(37,99,235,.03)}
-.fsc.fo{border-left-color:#7c3aed}
-.fsc:hover,.fsc:focus-visible{border-color:#1d4ed8;box-shadow:0 2px 8px rgba(37,99,235,.08)}
-.fsc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.fsc-top b{font:600 15px Outfit,sans-serif}
-.fsc-pills{display:flex;flex-wrap:wrap;gap:3px}
-.fsc-row{display:flex;gap:6px;line-height:1.5}
-.fsc-k{color:#64748b;min-width:5.5em}
-.fsc-ctx{margin-top:4px;display:flex;flex-wrap:wrap;gap:3px}
+
+/* ═══ v2 pulse strip (.pulse5 / .pcard) ═══ */
+.pulse5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.pcard{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#fbfdff;cursor:pointer;
+  text-align:left;width:100%;font:inherit;transition:border-color .15s}
+.pcard:hover{border-color:#93c5fd;box-shadow:0 4px 12px rgba(15,23,42,.06)}
+.pcard.fo{border-left:3px solid #7c3aed}
+.pcard.up{border-left:3px solid #16a34a}
+.pcard.dn{border-left:3px solid #dc2626}
+.pcard.fresh{border-left:3px solid #2563eb}
+.pcard.early{border-left:3px solid #d97706}
+.pcard-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+.pcard-val{font-size:24px;font-weight:800;margin:2px 0;font-variant-numeric:tabular-nums}
+.pcard-note{font-size:11px;color:#64748b}
+
+/* ═══ v2 glossary ═══ */
+.glossary{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin:0 0 16px}
+.glossary b{color:#0f172a}
+
+/* ═══ v2 section cards ═══ */
+.sec{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px 18px;box-shadow:0 2px 10px rgba(15,23,42,.04);margin-bottom:16px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sec-head h2{margin:0;font-size:15px;font-weight:800;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sub{font-size:12px;color:#64748b;margin:0}
+
 /* ═══ v2 pills ═══ */
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.pill.bull{background:#dcfce7;color:#166534}
+.pill.bear{background:#fee2e2;color:#991b1b}
+.pill.warn{background:#fef3c7;color:#92400e}
+.pill.info{background:#dbeafe;color:#1e40af}
+.pill.flat{background:#f1f5f9;color:#475569}
+.pill.sync{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
+.pill.anc{background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc}
+.pill.fo{background:#ede9fe;color:#5b21b6}
+.pill.flag{background:#f1f5f9;color:#334155;font-size:10px;padding:1px 6px}
+.pill.near{background:#ffedd5;color:#9a3412;border:1px solid #fb923c;font-size:9.5px;padding:1px 5px;margin-left:4px}
+.pill.lb{background:#dcfce7;color:#166534}
+.pill.sb{background:#fee2e2;color:#991b1b}
+.pill.sc{background:#dbeafe;color:#1e40af}
+.pill.lu{background:#fef3c7;color:#92400e}
+
+/* ═══ v2 tables ═══ */
+.tbl-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:10px}
+.sec table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.sec th,.sec td{padding:7px 9px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap}
+.sec th{background:#f8fafc;color:#475569;font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em}
+.sec th.l,.sec td.l{text-align:left}
+.sec th.c,.sec td.c{text-align:center}
+.sec tbody tr:hover td{background:#f8fafc}
+.sec th.sort{cursor:pointer;user-select:none}
+.sec th.sort:hover{color:#1d4ed8}
+.sym-link{background:none;border:0;padding:0;font:inherit;font-weight:800;color:#1d4ed8;cursor:pointer;font-size:12.5px}
+.sym-link:hover{text-decoration:underline}
+.mono-sub{font-size:10.5px;color:#64748b;display:block;margin-top:1px}
+.pos{color:#15803d;font-weight:600}
+.neg{color:#b91c1c;font-weight:600}
+
+/* ═══ v2 box bar (inline in table cells) ═══ */
+.box-bar{position:relative;width:112px;height:8px;background:#e2e8f0;border-radius:99px;margin:3px auto 0}
+.box-bar .range{position:absolute;top:0;bottom:0;left:22%;right:22%;background:rgba(59,130,246,.25);border-left:1px solid #3b82f6;border-right:1px solid #3b82f6}
+.box-bar .dot{position:absolute;top:50%;width:9px;height:9px;border-radius:99px;transform:translate(-50%,-50%);border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(15,23,42,.25)}
+
+/* ═══ v2 filter pills ═══ */
+.fpill{border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
+.fpill.active{background:#0f172a;border-color:#0f172a;color:#fff}
+.fpill:hover:not(.active){background:#f8fafc;border-color:#94a3b8}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.search{border:1px solid #cbd5e1;border-radius:8px;padding:5px 10px;font-size:12px;width:165px}
+
+/* ═══ v2 empty state ═══ */
+.empty-box{border:1px dashed #cbd5e1;border-radius:12px;padding:14px 16px;background:#f8fafc;color:#475569;font-size:12.5px}
+.fno-empty{color:#64748b;font-size:var(--fs-sm,12.5px);margin:0}
+
+/* ═══ v2 show-more ═══ */
+.more-bar{display:flex;justify-content:center;padding:10px 12px;border-top:1px solid #f1f5f9;background:#f8fafc;border-radius:0 0 10px 10px}
+.more-btn{border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:12px;font-weight:600;padding:5px 14px;border-radius:999px;cursor:pointer}
+.more-btn:hover{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+
+/* ═══ v2 button ═══ */
+.btn{background:#f8fafc;border:1px solid #cbd5e1;color:#334155;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.btn:hover{background:#f1f5f9;color:#0f172a}
+.btn.sm{padding:4px 9px;font-size:11px;border-radius:7px}
+
+/* ═══ v2 index watch ═══ */
+.idx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.idx-card{border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;background:#fbfdff}
+.idx-card:hover{border-color:#93c5fd}
+.idx-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.idx-name{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ladder{position:relative;height:32px;margin:8px 0 3px}
+.ladder .axis{position:absolute;left:0;right:0;top:16px;height:2px;background:#cbd5e1}
+.ladder .band{position:absolute;top:9px;height:16px;border-radius:4px;background:rgba(59,130,246,.16);border:1px solid rgba(59,130,246,.55)}
+.ladder .mk{position:absolute;top:16px;transform:translate(-50%,-50%);width:11px;height:11px;border-radius:99px;background:#1d4ed8;border:2px solid #fff;box-shadow:0 0 0 1px #1d4ed8}
+.ladder-lbls{display:flex;justify-content:space-between;font-size:10.5px;color:#64748b;font-variant-numeric:tabular-nums}
+.idx-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.idx-slbl{font-size:9.5px;font-weight:700;text-transform:uppercase;color:#64748b}
+.idx-sval{font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
+
+/* ═══ existing .fno-pill (used in Tab 2 deep-dive and old Tab 3 tags) ═══ */
 .fno-pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:var(--fs-xs,11px);font-weight:700;
   letter-spacing:.02em;white-space:nowrap}
 .fno-pill.bull{background:rgba(21,128,61,.10);color:#15803d}
@@ -593,28 +678,18 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .fno-pill.warn{background:rgba(217,119,6,.10);color:#b45309}
 .fno-pill.flat{background:#eef2f8;color:#334155;font-weight:600}
 .fno-pill.fo{background:rgba(124,58,237,.10);color:#7c3aed}
-/* ═══ v2 pulse strip ═══ */
-.fno-pulse{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 20px}
-.fno-pulse>div{padding:12px 14px;border-radius:8px;background:var(--g50,#f8fafc);border:1px solid var(--g200,#e2e8f0);text-align:center}
-.fno-pulse span{display:block;font-size:var(--fs-xs,11px);color:var(--g500,#64748b);margin-bottom:2px}
-.fno-pulse b{font:600 24px Outfit,sans-serif;color:var(--g900,#0f172a)}
-/* ═══ v2 option box bar ═══ */
-.fsc-box{margin-top:6px}
-.fsc-bar{position:relative;height:8px;border-radius:4px;background:var(--g100,#f1f5f9);overflow:visible}
-.fsc-band{position:absolute;top:0;bottom:0;border-radius:4px;background:rgba(37,99,235,.12)}
-.fsc-dot{position:absolute;top:50%;width:8px;height:8px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff}
-.fsc-blbl{display:flex;justify-content:space-between;font-size:10px;color:#64748b;margin-top:2px}
-/* ═══ v2 section heads ═══ */
-.fno-sh{font:600 15px Outfit,sans-serif;color:var(--g900,#0f172a);margin:18px 0 8px}
-.fno-sh:first-child{margin-top:0}
-.fno-sh-sub{font-size:var(--fs-sm,12.5px);color:#64748b;font-weight:400;margin-left:6px}
-.fno-empty{color:#64748b;font-size:var(--fs-sm,12.5px);margin:0}
-/* ═══ existing tags (tab 3 scanner table) ═══ */
+
+/* ═══ existing .fno-tag (tab 2/3 regime and flags) ═══ */
 .fno-tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:var(--fs-xs,11px);font-weight:700;
   letter-spacing:.02em;white-space:nowrap}
 .fno-tag.up{background:rgba(21,128,61,.10);color:#15803d}
 .fno-tag.down{background:rgba(185,28,28,.09);color:#b91c1c}
 .fno-tag.flag{background:#eef2f8;color:#334155;font-weight:600;margin:0 4px 2px 0}
+.fno-tag.live{background:rgba(37,99,235,.10);color:#1d4ed8}
+.fno-tag.lb,.fno-tag.sc{background:rgba(21,128,61,.10);color:#15803d}
+.fno-tag.sb,.fno-tag.lu{background:rgba(185,28,28,.09);color:#b91c1c}
+
+/* ═══ existing Tab 3 scanner table support ═══ */
 .screen-top h2.fno-h{margin-top:22px}
 .screen-top th.num,.screen-top td.num{text-align:right;font-variant-numeric:tabular-nums}
 .screen-top th[data-k]{cursor:pointer;user-select:none}
@@ -624,7 +699,10 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .screen-top tr[data-sym]:hover td{background:rgba(37,99,235,.05)}
 .screen-top td .fno-day{color:#64748b}
 .screen-top .screen-scroll.fno-tall{max-height:520px}
+
+/* ═══ disclaimer ═══ */
 .fno-disclaimer{margin:18px 0 0;font-size:var(--fs-xs,11px);color:#64748b}
+
 /* ═══ deep-dive (tab 2) ═══ */
 .fno-dd{scroll-margin-top:72px}
 .fno-dd .fno-dd-title{font:600 30px/1.1 Outfit,sans-serif;margin:0}
@@ -646,7 +724,6 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .fno-dd .fno-back{height:46px;padding:0 16px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#1d4ed8;
   font:600 14px Inter,sans-serif;cursor:pointer}
 .fno-dd .fno-back:hover,.fno-dd .fno-back:focus-visible{border-color:#1d4ed8}
-@media(max-width:560px){.fno-pick{flex-basis:100%}}
 .fno-dd .fno-dd-strip{grid-template-columns:repeat(5,minmax(0,1fr))}
 .fno-dd .fno-dd-strip b{text-transform:none;letter-spacing:0}
 .fno-dd .fno-dd-strip b span{display:inline;color:inherit;font:inherit;text-transform:none;letter-spacing:0}
@@ -666,20 +743,23 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
 .fno-credit a{text-decoration:underline}
 .screen-top tr[data-exp]{cursor:pointer}
 .screen-top tr.fno-sel td{background:rgba(37,99,235,.08)}
-.fno-tag.live{background:rgba(37,99,235,.10);color:#1d4ed8}
-.fno-tag.lb,.fno-tag.sc{background:rgba(21,128,61,.10);color:#15803d}
-.fno-tag.sb,.fno-tag.lu{background:rgba(185,28,28,.09);color:#b91c1c}
+
+/* ═══ float button ═══ */
 .fno-float{position:fixed;right:18px;bottom:18px;z-index:120;padding:8px 14px;border:1px solid #cbd5e1;border-radius:999px;
   background:#fff;color:#1d4ed8;font:600 12.5px Inter,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.14)}
 .fno-float:hover,.fno-float:focus-visible{border-color:#1d4ed8}
 .fno-float[hidden]{display:none}
-@media(max-width:700px){.fno-float{bottom:calc(76px + env(safe-area-inset-bottom))}}
+
+/* ═══ responsive ═══ */
+@media(max-width:960px){.pulse5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:900px){.fno-tabs{flex-wrap:wrap}.fno-tabs .tab-btn{flex:1 1 auto;min-width:0;font-size:13px;padding:7px 10px}
-  .fno-pulse{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fno-dd .fno-dd-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fno-dd .fno-dd-strip>div:last-child{grid-column:span 2}
   .fno-chart.tall{height:380px}}
-@media(max-width:560px){.fno-pulse{grid-template-columns:repeat(2,minmax(0,1fr))}.fsc-grid{grid-template-columns:1fr}}
+@media(max-width:780px){.idx-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.fno-float{bottom:calc(76px + env(safe-area-inset-bottom))}}
+@media(max-width:600px){.idx-stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.pulse5{grid-template-columns:repeat(2,minmax(0,1fr))}.fno-pick{flex-basis:100%}}
 
 
 .site-header{background:rgba(248,250,252,.94);border-bottom-color:rgba(15,23,42,.08)}
@@ -722,24 +802,51 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
   </div>
   <!-- ═══ TAB 1: F&O DESK ═══ -->
   <div class="fno-pane active" id="fno-pane-desk">
-    <div class="fno-pulse">
-      <div><span>Fresh today</span><b id="fno-p-fresh">&mdash;</b></div>
-      <div><span>Active signals</span><b id="fno-p-active">&mdash;</b></div>
-      <div><span>Watchlist</span><b id="fno-p-watch">&mdash;</b></div>
-      <div><span>OI anchored</span><b id="fno-p-anchor">&mdash;</b></div>
-      <div><span>Option signals</span><b id="fno-p-opt">&mdash;</b></div>
+    <!-- Pulse strip (JS-rendered) -->
+    <div class="pulse5" id="fno-pulse"></div>
+    <!-- Glossary -->
+    <div class="glossary">
+      <span><b>COIL</b> = Tight-range OI breakout</span>
+      <span><b>ANCHORED</b> = Post-OI-Trend coil</span>
+      <span><b>&#9733; IN SYNC</b> = Breakout + OI Trend agree</span>
+      <span><b>D5/45</b> = Day 5 of 45d hold</span>
+      <span><b>OI Profile</b> = Up/Down days with &Delta;OI &gt; 3%</span>
+      <span><b>CliMWPL &ge;3%</b> = Large clients holding &ge;3% OI</span>
     </div>
-    <p class="screen-subnote" id="fno-desk-asof"></p>
-    <h3 class="fno-sh">Fresh breakout signals</h3>
-    <div class="fsc-grid" id="fno-fresh-cards"></div>
-    <h3 class="fno-sh">Active signals</h3>
-    <div class="fsc-grid" id="fno-active-cards"></div>
-    <h3 class="fno-sh">Watchlist &mdash; coiling near trigger</h3>
-    <div class="fsc-grid" id="fno-watch-cards"></div>
-    <h3 class="fno-sh">OI-anchored radar &amp; active</h3>
-    <div class="fsc-grid" id="fno-anchor-cards"></div>
-    <h3 class="fno-sh">Option early breakout<span class="fno-sh-sub" id="fno-opt-info"></span></h3>
-    <div class="fsc-grid" id="fno-opt-cards"></div>
+    <!-- Index Watch (hidden unless data exists) -->
+    <section class="sec" id="fno-idx-sec" hidden>
+      <div class="sec-head">
+        <h2>Index Watch <span class="pill flat">NIFTY &amp; BANKNIFTY</span></h2>
+        <span class="sub">Current expiry opening straddle box, futures position &amp; active walls</span>
+      </div>
+      <div class="idx-grid" id="fno-idx-grid"></div>
+    </section>
+    <!-- Fresh Signals -->
+    <section class="sec" id="fno-fresh-sec">
+      <div class="sec-head">
+        <h2>Fresh Signals Today <span class="pill flat" id="fno-fresh-pill">0</span></h2>
+        <span class="sub" id="fno-desk-asof"></span>
+      </div>
+      <div id="fno-fresh-area"></div>
+    </section>
+    <!-- Active Signals -->
+    <section class="sec" id="fno-active-sec">
+      <div class="sec-head">
+        <h2>Active Signals <span class="pill info" id="fno-active-pill">&mdash;</span></h2>
+        <div class="filters" id="fno-active-tabs"></div>
+      </div>
+      <div class="filters" id="fno-active-fut-filters" style="margin-bottom:10px"></div>
+      <div class="filters" id="fno-active-opt-filters" style="margin-bottom:10px"></div>
+      <div id="fno-active-area"></div>
+    </section>
+    <!-- Early Radar -->
+    <section class="sec" id="fno-radar-sec">
+      <div class="sec-head">
+        <h2>Early Radar &mdash; Coiling Before Entry <span class="pill info" id="fno-radar-pill">0</span></h2>
+        <div class="filters" id="fno-radar-filters"></div>
+      </div>
+      <div id="fno-radar-area"></div>
+    </section>
   </div>
   <!-- ═══ TAB 2: SYMBOL LEVELS (deep-dive) ═══ -->
   <div class="fno-pane" id="fno-pane-levels">
@@ -793,23 +900,43 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
   </div>
   <!-- ═══ TAB 3: ALL F&O STOCKS ═══ -->
   <div class="fno-pane" id="fno-pane-all">
-    <div class="decision-strip" style="margin-bottom:16px">
-      <div><span>OI uptrend regimes</span><b id="fno-n-up">&mdash;</b></div>
-      <div><span>OI downtrend regimes</span><b id="fno-n-down">&mdash;</b></div>
-      <div><span>F&amp;O stocks tracked</span><b id="fno-n-all">&mdash;</b></div>
-    </div>
-    <p class="screen-subnote" id="fno-all-asof"></p>
-    <div class="screen-filters">
-      <label>Show<span class="seg" id="fno-f">
-        <button class="segbtn on" data-f="all">All stocks</button>
-        <button class="segbtn" data-f="up">OI uptrend regime</button>
-        <button class="segbtn" data-f="down">OI downtrend regime</button>
-        <button class="segbtn" data-f="extra">Extraordinary monthly activity</button></span></label>
-      <label>Search<input id="fno-q" type="search" placeholder="Symbol"></label>
-      <span class="screen-count" id="fno-count"></span>
-    </div>
-    <div class="screen-scroll fno-tall"><table id="fno-scan"><thead><tr id="fno-scan-h"></tr></thead>
-      <tbody id="fno-scan-b"><tr><td>Loading&hellip;</td></tr></tbody></table></div>
+    <section class="sec">
+      <div class="decision-strip" style="margin-bottom:16px">
+        <div><span>OI uptrend regimes</span><b id="fno-n-up">&mdash;</b></div>
+        <div><span>OI downtrend regimes</span><b id="fno-n-down">&mdash;</b></div>
+        <div><span>F&amp;O stocks tracked</span><b id="fno-n-all">&mdash;</b></div>
+      </div>
+      <p class="sub" id="fno-all-asof"></p>
+      <div class="filters" style="margin-bottom:12px">
+        <span id="fno-f" style="display:inline-flex;flex-wrap:wrap;gap:4px">
+          <button class="fpill active" data-f="all">All stocks</button>
+          <button class="fpill" data-f="up">OI uptrend</button>
+          <button class="fpill" data-f="down">OI downtrend</button>
+          <button class="fpill" data-f="extra">Extraordinary</button>
+        </span>
+        <input id="fno-q" type="search" class="search" placeholder="Search symbol..." style="margin-left:auto">
+        <span class="sub" id="fno-count"></span>
+      </div>
+      <div class="tbl-wrap"><table id="fno-scan"><thead><tr id="fno-scan-h"></tr></thead>
+        <tbody id="fno-scan-b"><tr><td>Loading&hellip;</td></tr></tbody></table></div>
+    </section>
+    <!-- Anomalies: CE/PE & delivery activity -->
+    <section class="sec" id="fno-anom-sec">
+      <div class="sec-head">
+        <h2>Current expiry CE/PE &amp; delivery activity <span class="pill flat" id="fno-anom-pill">&mdash;</span></h2>
+        <div class="filters">
+          <label class="sub" style="font-weight:700">Min |Net opt|</label>
+          <select id="fno-anom-min" style="font:inherit;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-size:12px;font-weight:700;color:#0f172a">
+            <option value="0">All</option>
+            <option value="25">&ge; &#8377;25 Cr</option>
+            <option value="50" selected>&ge; &#8377;50 Cr</option>
+            <option value="100">&ge; &#8377;100 Cr</option>
+            <option value="250">&ge; &#8377;250 Cr</option>
+          </select>
+        </div>
+      </div>
+      <div id="fno-anom-area"></div>
+    </section>
   </div>
   <button type="button" class="segbtn fno-float" id="fno-float" hidden>&uarr; Back to scanner</button>
   <p class="fno-disclaimer">For information and education only. This page describes futures &amp; options market
@@ -817,7 +944,7 @@ a:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:var
     sell or hold any security.</p>
 </section>
 </div>
-<script>window.__FNO__={up:"../../"};</script><script src="../../vendor/lightweight-charts-4.2.1.js"></script><script src="../../screens_fno.js?v=ea01e46ad0"></script><script id="nav-sticky-js">
+<script>window.__FNO__={up:"../../"};</script><script src="../../vendor/lightweight-charts-4.2.1.js"></script><script src="../../screens_fno.js?v=0a48640037"></script><script id="nav-sticky-js">
 (function(){
   /* Publish row 1's REAL height as --nav1-h so row 2 pins exactly under it. Measured, not assumed:
      the bucket row wraps at narrow widths and the standalone nav carries a logo the dashboard does
